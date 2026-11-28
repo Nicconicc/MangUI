@@ -802,26 +802,28 @@ local function AuraVisibilityMarker(parent)
     marker:SetAllPoints();marker:EnableMouse(false)
     return marker
 end
-local function ListenForCountdownEnd(slot,timer)
+local function ListenForCountdownEnd(slot,timer,auraTracker)
     timer:HookScript("OnCooldownDone",function()
         local state,entry=slot.skillSound,slot.entry
+        if auraTracker and not slot.resettingSoundTimer and entry and entry.type=="debuff"
+            and entry.soundEnabled and entry.soundWhen=="finish" and slot.spellID
+            and slot.nativeSpellID==slot.spellID and slot:IsVisible()
+            and GetTime()-(slot.targetSoundChangedAt or -1)>.05 then
+            for _,current in ipairs(slot.nativeGlows or {})do
+                if current==auraTracker then
+                    if not state or state.entry~=entry then state={entry=entry};slot.skillSound=state end
+                    -- This widget is bound to the filtered aura itself.
+                    -- Its completion can arrive without a readable start edge.
+                    state.completedTimer=timer
+                    return
+                end
+            end
+        end
         if not slot.resettingSoundTimer and state and state.entry==entry and (entry.soundEnabled or entry.onlyWhenTriggered)
             and state.nativeTimer==timer and state.active then
             if timer==slot.soundTimer then state.soundTimerArmed=nil end
             state.completedTimer=timer
         end
-    end)
-end
-local function ObserveNativeAuraSound(slot,frame,timer)
-    local function ObserveStart()
-        if not slot.resettingSoundTimer and slot.entry and (slot.entry.soundEnabled or slot.entry.onlyWhenTriggered) then
-            slot.auraSoundTimer=timer
-        end
-    end
-    frame:HookScript("OnShow",ObserveStart)
-    timer:HookScript("OnShow",ObserveStart)
-    frame:HookScript("OnHide",function()
-        if slot.auraSoundTimer==timer then slot.auraSoundTimer=nil end
     end)
 end
 local function ApplySkillGlowBorder(glow,border)
@@ -922,8 +924,7 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
         timer:SetAllPoints();timer:EnableMouse(false)
         timer:SetDrawEdge(false);timer:SetDrawBling(false);timer:SetDrawSwipe(false)
         M.CustomMonitor.SetVisual(timer,"SetHideCountdownNumbers",true);timer.noCooldownCount=true
-        ListenForCountdownEnd(slot,timer)
-        ObserveNativeAuraSound(slot,frame,timer)
+        ListenForCountdownEnd(slot,timer,tracker)
         tracker.timer=timer;frame:SetDurationCooldown(timer)
     end
     local display={frame=frame}
@@ -1116,6 +1117,7 @@ local function BindAura(slot,enabled)
         if slot.nativeAuras then slot.nativeAuras:SetEnabled(false)end
         return
     end
+    slot.resettingSoundTimer=true
     SelectNativeAura(slot,aura)
     slot.nativeAuras:SetEnabled(false)
     if slot.nativeAuraType~=slot.entry.type then
@@ -1141,6 +1143,7 @@ local function BindAura(slot,enabled)
     slot.nativeAuras:SetAuraGroupMaxFrameCount("monitor",1)
     slot.nativeSpellID=slot.spellID
     slot.nativeAuras:SetEnabled(true);slot.nativeAuras:UpdateAllAuras()
+    slot.resettingSoundTimer=nil
 end
 local function BindEffect(slot)
     if InCombatLockdown() then return end
@@ -1180,7 +1183,6 @@ local function BindEffect(slot)
                 swipe:SetDrawSwipe(slot.showCooldownSwipe)
                 slot.effectNativeSwipe=swipe
                 ListenForCountdownEnd(slot,swipe)
-                ObserveNativeAuraSound(slot,frame,swipe)
                 frame:SetDurationCooldown(swipe)
             end
             local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
@@ -1340,6 +1342,7 @@ function S.Configure(view,o)
     for i,entry in ipairs(o.entries)do
         o.skillKinds[entry.type]=true
         local slot=Icon(view,o,i);Resolve(slot,entry);slot.duration=nil;slot.expires=nil;slot.active=false;slot.stacks=nil
+        slot.directDebuffSound,slot.directDebuffEnd=nil,nil
         slot.baseIconFrame:SetAlpha(1)
         slot.texture:SetVertexColor(1,1,1)
         slot.appliedSpellR,slot.appliedSpellG,slot.appliedSpellB=1,1,1
@@ -1916,7 +1919,10 @@ local function UpdateSkillSound(slot,now,active,expires,nativeTimer)
     local oldEnd=state.expires
     if not state.ended and (completed or (oldEnd and oldEnd<=now)) then
         state.ended=true
-        if entry.soundEnabled and entry.soundWhen=="finish" then M.PlayerOtherMonitor.Play(entry)end
+        if entry.soundEnabled and entry.soundWhen=="finish" and now-(slot.lastSoundFinishAt or -1)>.25 then
+            slot.lastSoundFinishAt=now
+            M.PlayerOtherMonitor.Play(entry)
+        end
     end
     if active==nil then return end
     if active and not state.active then
@@ -1941,7 +1947,47 @@ local function AuraDurationEnd(duration,now)
     local remaining=Number(Safe(function()return duration:GetRemainingDuration()end))
     if remaining and remaining>0 then return now+remaining end
 end
-local function NativeSoundTimer(slot,marker,timer,now,auraFrame)
+local function OwnTargetDebuff(aura,instance)
+    if AuraSourceIsPlayer(aura) then return true end
+    if Readable(aura.sourceUnit) and aura.sourceUnit~=nil then return false end
+    if not instance then return false end
+    local filtered=Safe(C_UnitAuras and C_UnitAuras.IsAuraFilteredOutByInstanceID,"target",instance,"HARMFUL|PLAYER")
+    return Readable(filtered) and filtered==false
+end
+local function ReadTargetDebuffForSound(slot,now)
+    local api=C_UnitAuras
+    if not api then return end
+    local onlyMine=slot.entry.onlyMine~=false
+    local function Match(aura,hasHarmfulFilter)
+        if not Readable(aura) or type(aura)~="table"
+            or (canaccesstable and not canaccesstable(aura))then return end
+        local harmful=aura.isHarmful
+        if not hasHarmfulFilter and (not Readable(harmful) or harmful~=true)then return end
+        local instance=Number(aura.auraInstanceID)
+        if onlyMine and not OwnTargetDebuff(aura,instance)then return end
+        local expires=Number(aura.expirationTime)
+        if not expires and instance then expires=AuraDurationEnd(Safe(api.GetAuraDuration,"target",instance),now)end
+        if expires and expires>0 and expires<=now then return end
+        return true,expires and expires>0 and expires or nil
+    end
+    if slot.auraMatchName and api.GetAuraDataBySpellName then
+        local aura=Safe(api.GetAuraDataBySpellName,"target",slot.auraMatchName,
+            onlyMine and "HARMFUL|PLAYER" or "HARMFUL")
+        local active,expires=Match(aura,true)
+        if active then return active,expires end
+    end
+    if api.GetUnitAuraBySpellID then
+        local active,expires=Match(Safe(api.GetUnitAuraBySpellID,"target",slot.spellID))
+        if active then return active,expires end
+        for id in pairs(slot.boundAuraIDs or {})do
+            if id~=slot.spellID then
+                active,expires=Match(Safe(api.GetUnitAuraBySpellID,"target",id))
+                if active then return active,expires end
+            end
+        end
+    end
+end
+local function NativeSoundTimer(marker,timer,now,auraFrame)
     local expires=CountdownEnd(timer)
     if not expires and auraFrame and not M.Compat.Bool(Safe(auraFrame.IsForbidden,auraFrame))then
         local duration=Safe(auraFrame.GetAuraDuration,auraFrame)
@@ -1955,7 +2001,6 @@ local function NativeSoundTimer(slot,marker,timer,now,auraFrame)
             return false
         end
     end
-    if timer and slot.auraSoundTimer==timer then return true,nil,timer end
     if expires then return false end
 end
 
@@ -1970,9 +2015,9 @@ local function TargetDebuffSoundEvent(o,update)
         if not (id and (id==slot.spellID or (slot.boundAuraIDs and slot.boundAuraIDs[id])))
             and not (slot.auraMatchName and Readable(aura.name) and aura.name==slot.auraMatchName)then return end
         if not Readable(aura.isHarmful) or aura.isHarmful~=true then return end
-        if slot.entry.onlyMine~=false and not AuraSourceIsPlayer(aura) then return end
         local instance=Number(aura.auraInstanceID)
         if not instance then return end
+        if slot.entry.onlyMine~=false and not OwnTargetDebuff(aura,instance)then return end
         local expires=Number(aura.expirationTime)
         if not expires then
             local duration=Safe(C_UnitAuras and C_UnitAuras.GetAuraDuration,"target",instance)
@@ -2159,7 +2204,16 @@ function S.Paint(view,o,animateOnly)
             end
         end
         for _,kind in ipairs(auraKinds)do
-            if kinds[kind] and S.MonitorRefreshDue(o,kind,now,1) then ScanAuras(o,kind)end
+            if kinds[kind] and S.MonitorRefreshDue(o,kind,now,1) then
+                ScanAuras(o,kind)
+                if kind=="debuff" then
+                    for _,slot in ipairs(o.skillIcons)do
+                        if slot.entry and slot.entry.type=="debuff" and slot.entry.soundEnabled then
+                            slot.directDebuffSound,slot.directDebuffEnd=ReadTargetDebuffForSound(slot,now)
+                        end
+                    end
+                end
+            end
         end
         if (kinds.stance or kinds.equipment) and S.MonitorRefreshDue(o,"special",now,.25) then
             M.PlayerOtherMonitor.RefreshSkillEntries(o,now)
@@ -2349,12 +2403,12 @@ function S.Paint(view,o,animateOnly)
                 if effectVisible then
                     soundActive,expires=true,slot.effectExpires
                 elseif useNativeEffect then
-                    local nativeActive,finish,timer=NativeSoundTimer(slot,slot.effectPresence,slot.effectNativeSwipe,now)
+                    local nativeActive,finish,timer=NativeSoundTimer(slot.effectPresence,slot.effectNativeSwipe,now)
                     if nativeActive then soundActive,expires,nativeTimer=true,finish,timer
                     else auraUnknown=nativeActive==nil and slot.effectPresence~=nil end
                 elseif useNative and not active then
                     for _,watch in ipairs(slot.nativeGlows or {})do
-                        local nativeActive,finish,timer=NativeSoundTimer(slot,watch.marker,watch.timer,now,watch.auraFrame)
+                        local nativeActive,finish,timer=NativeSoundTimer(watch.marker,watch.timer,now,watch.auraFrame)
                         if nativeActive then soundActive,expires,nativeTimer=true,finish,timer;break end
                         if nativeActive==nil then auraUnknown=true end
                     end
@@ -2364,6 +2418,9 @@ function S.Paint(view,o,animateOnly)
                     if not tracked.expires or tracked.expires>now then
                         soundActive,expires=true,expires or tracked.expires
                     else slot.soundAura=nil end
+                end
+                if slot.directDebuffSound and (not slot.directDebuffEnd or slot.directDebuffEnd>now) then
+                    soundActive,expires=true,expires or slot.directDebuffEnd
                 end
                 if slot.blizzardEnd and slot.blizzardEnd>now and not expires then
                     soundActive,expires=true,slot.blizzardEnd
@@ -2465,7 +2522,9 @@ function S.Event(view,event,unit,castGUID,spellID)
             if slot.effect and (slot.effect.unit=="target" or slot.effect.alternate)then slot.effectAura=nil end
             local aura=slot.entry and auraTypes[slot.entry.type]
             if (aura and aura.unit=="target") or (slot.effect and slot.effect.unit=="target")then
-                slot.skillSound,slot.soundAura,slot.auraSoundTimer=nil,nil,nil
+                slot.skillSound,slot.soundAura=nil,nil
+                slot.directDebuffSound,slot.directDebuffEnd=nil,nil
+                slot.targetSoundChangedAt=GetTime()
             end
         end
         S.InvalidateMonitor(o,"cooldown",true)
