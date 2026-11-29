@@ -1185,6 +1185,7 @@ local function BindEffect(slot)
             slot.effectNativeStack={frame=frame}
             BindNativeStackGlow(slot,slot.effectNativeStack)
             local timer=frame:CreateFontString(nil,"OVERLAY");Font(timer)
+            slot.effectNativeTime=timer
             timer:SetPoint("BOTTOM",frame,"TOP",0,7)
             frame:SetDurationText(timer,S.DurationTextOptions())
             if frame.SetDurationCooldown then
@@ -2014,18 +2015,40 @@ local function PaintEffect(slot,now,reversed)
 
     local native=slot.effectNative
     local useNative=effect and native and slot.boundEffect and not active and not slot.effectNeedsBind
-    if native then native:SetAlpha(useNative and 1 or 0)end
+    local present
+    if useNative and slot.effectPresence then
+        present=Safe(slot.effectPresence.IsVisible,slot.effectPresence)
+    end
+    local preferAura=slot.auraBeforeCooldownName~=nil
+    if preferAura and useNative and slot.effectNativeTime then
+        -- Use the timer's own visibility when available. A native aura can
+        -- provide the countdown even when Lua cannot read the aura snapshot.
+        local label=slot.effectNativeTime
+        local visible=Safe(label.IsVisible,label)
+        if type(visible)=="boolean" then present=visible end
+        if not Readable(present) or present~=false then
+            local nativeEnd=CountdownEnd(slot.effectNativeSwipe)
+            if nativeEnd and nativeEnd>0 then present=nativeEnd>now end
+        end
+    end
+    local nativeTimed=preferAura and useNative and Readable(present) and present==true
+    local protectedTimer=preferAura and useNative and type(present)=="boolean" and not Readable(present)
+    if native then
+        if protectedTimer and native.SetAlphaFromBoolean and slot.timerGate.SetAlphaFromBoolean then
+            native:SetAlphaFromBoolean(present,1,0)
+        else
+            native:SetAlpha(useNative and (not preferAura or nativeTimed) and 1 or 0)
+        end
+    end
     if native then slot.baseIconFrame:SetAlpha(1)end
     slot.countGate:SetAlpha(1)
     slot.timerGate:SetAlpha(1)
-    if slot.auraBeforeCooldownName then slot.gcd:SetAlpha(1)end
-    M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",timed and 0 or 1)
-    -- Some clients keep the cooldown's native countdown FontString visible
-    -- after its frame is faded. The aura timer uses slot.text at the same
-    -- position, so explicitly show only the timer for the active aura.
-    if slot.nativeTime then M.CustomMonitor.SetVisual(slot.nativeTime,"SetAlpha",timed and 0 or 1)end
+    if preferAura then slot.gcd:SetAlpha((timed or nativeTimed) and 0 or 1)end
+    M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",(timed or nativeTimed) and 0 or 1)
     if timed then
         Remaining(slot,expires-now)
+    elseif nativeTimed then
+        M.CustomMonitor.SetText(slot.text,"")
     elseif slot.blizzardTimer then
         M.CustomMonitor.SetText(slot.text,slot.blizzardTimer)
     end
@@ -2033,10 +2056,10 @@ local function PaintEffect(slot,now,reversed)
         M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)
         return true,timed or slot.blizzardTimer~=nil
     end
-    if useNative and slot.effectPresence then
-        local present=Safe(slot.effectPresence.IsVisible,slot.effectPresence)
+    if useNative then
         if type(present)=="boolean" then
-            if slot.timerGate.SetAlphaFromBoolean then
+            if not Readable(present) and slot.timerGate.SetAlphaFromBoolean
+                and (not preferAura or native.SetAlphaFromBoolean) then
                 slot.timerGate:SetAlphaFromBoolean(present,0,1)
                 slot.countGate:SetAlphaFromBoolean(present,0,1)
                 if effect.timedOnly then slot.gcd:SetAlphaFromBoolean(present,0,1)end
@@ -2048,6 +2071,10 @@ local function PaintEffect(slot,now,reversed)
                 if reversed then slot.baseIconFrame:SetAlpha(alpha)end
             end
         end
+    end
+    if nativeTimed then return false,true end
+    if protectedTimer and native.SetAlphaFromBoolean and slot.timerGate.SetAlphaFromBoolean then
+        return false,false,present
     end
     if slot.blizzardTimer then return false,true end
 end
@@ -2493,6 +2520,7 @@ function S.Paint(view,o,animateOnly)
         local slot=o.skillIcons[i]
         local textureAlpha=1
         local useCooldownNumbers=false
+        local protectedAuraPresence
         local spellFaded
         local reversed=slot.entry.reverseDisplay==true
         -- On Forever, a readable match can draw the complete faded icon even
@@ -2583,7 +2611,7 @@ function S.Paint(view,o,animateOnly)
         local effectVisible
         if not view.preview and IsSpellIcon(slot.entry) then
             local hasTextTimer
-            effectVisible,hasTextTimer=PaintEffect(slot,now,reversed)
+            effectVisible,hasTextTimer,protectedAuraPresence=PaintEffect(slot,now,reversed)
             if hasTextTimer then useCooldownNumbers=false end
             if effectVisible then textureAlpha=1;spellFaded=reversed
             elseif slot.blizzardDesaturated~=nil then
@@ -2715,6 +2743,13 @@ function S.Paint(view,o,animateOnly)
             if slot.bindingRevision~=S.bindingRevision or slot.shortcutEffectSpell~=slot.effectSpell then Shortcut(slot,group)end
         end
         M.CustomMonitor.SetVisual(slot.cooldown,"SetHideCountdownNumbers",not useCooldownNumbers)
+        if slot.nativeTime then
+            if useCooldownNumbers and type(protectedAuraPresence)=="boolean" and slot.nativeTime.SetAlphaFromBoolean then
+                slot.nativeTime:SetAlphaFromBoolean(protectedAuraPresence,0,1)
+            else
+                slot.nativeTime:SetAlpha(useCooldownNumbers and 1 or 0)
+            end
+        end
         M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
     end
     LayoutSkillRow(view,o,entries,group)
