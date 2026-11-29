@@ -291,6 +291,8 @@ function M:InitStore()
     self.db=db
     self:ApplyClientFontScale()
     self.PlayerSkillMonitor.InitCharacterStore()
+    self.DisplayModes.RecoverSkillAppearance(db,self.PlayerSkillMonitor.recoveredModeSkills)
+    self.PlayerSkillMonitor.recoveredModeSkills=nil
     self:BindDesignMonitors()
     self:Index()
     self.DisplayModes.InitProfiles(db)
@@ -299,6 +301,7 @@ function M:InitStore()
         self.DisplayModes.ApplyDefaults(minimal.design)
         self.DisplayModes.ApplyDefaults(minimal.moduleDefaults)
     end
+    self.DisplayModes.SaveInactiveLayout(db,db.inactiveDesign)
 end
 function M:BindDesignMonitors()
     if self.BindPlayerSkillMonitorClass then self:BindPlayerSkillMonitorClass()end

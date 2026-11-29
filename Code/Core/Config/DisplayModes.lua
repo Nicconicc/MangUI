@@ -120,7 +120,7 @@ end
 -- The mode picker renders a copy of each profile, without applying it.
 function D.MainPreviewDesign(mode)
     local minimal=mode=="minimal"
-    local profile=(minimal==D.Minimal()) and M.db or M.db.inactiveDesign
+    local profile=(minimal==D.Minimal()) and M.db or D.InactiveProfile(M.db)
     if not profile or not profile.design then return end
     local index,include={},{}
     for _,n in ipairs(profile.design.nodes) do index[n.id]=n end
@@ -160,6 +160,10 @@ function D.Profile(source)
     return result
 end
 
+local function HasMovePosition(node)
+    return M.moduleIDs[node.id] or node.id=="targetDistanceNumber"
+end
+
 local function SharedDesign(active,inactive)
     local activeByID,inactiveByID={},{}
     for _,node in ipairs(active.nodes)do activeByID[node.id]=node end
@@ -169,11 +173,11 @@ local function SharedDesign(active,inactive)
     for _,node in ipairs(active.nodes)do
         local saved=inactiveByID[node.id]
         local module=M:ModuleID(node,activeByID)
-        local separate=module=="mainComposite" or module=="playerSkillMonitor" or module=="playerSkillMonitor2"
+        local separate=module=="mainComposite"
         local copy=M.Copy(separate and saved or node)
-        if saved and not separate and M.moduleIDs[node.id] then
-            -- Unlock movement changes the module root offsets. Child offsets
-            -- are part of the shared design, including guide and text offsets.
+        if saved and not separate and HasMovePosition(node) then
+            -- Preserve positions written by unlock movement, including the
+            -- distance label offset changed by its reset button.
             copy.x,copy.y=saved.x,saved.y
             copy.moveX,copy.moveY=saved.moveX,saved.moveY
         end
@@ -191,11 +195,48 @@ function D.InactiveProfile(db)
     D.InitProfiles(db)
     local incoming=D.Profile(db)
     local saved=db.inactiveDesign
-    M:EnsurePlayerSkillMonitor(saved.design)
-    if saved.moduleDefaults then M:EnsurePlayerSkillMonitor(saved.moduleDefaults) end
     incoming.design=SharedDesign(db.design,saved.design)
     incoming.moduleDefaults=SharedDesign(db.moduleDefaults,saved.moduleDefaults or db.moduleDefaults)
     return incoming
+end
+
+local function LayoutOnly(design)
+    local index,layout={}, {nodes={}}
+    for _,node in ipairs(design.nodes)do index[node.id]=node end
+    for _,node in ipairs(design.nodes)do
+        if M:ModuleID(node,index)=="mainComposite" then
+            layout.nodes[#layout.nodes+1]=M.Copy(node)
+        elseif HasMovePosition(node) or node.id=="playerOtherMonitor" then
+            -- The retired monitor's position is used for Monitor 2 in older saves.
+            local id=node.id=="playerOtherMonitor" and "playerSkillMonitor2" or node.id
+            if id==node.id or not index[id] then
+                layout.nodes[#layout.nodes+1]={id=id,x=node.x,y=node.y,moveX=node.moveX,moveY=node.moveY}
+            end
+        end
+    end
+    return layout
+end
+
+function D.SaveInactiveLayout(db,profile)
+    db.inactiveDesign={design=LayoutOnly(profile.design),
+        moduleDefaults=LayoutOnly(profile.moduleDefaults or profile.design)}
+end
+
+function D.RecoverSkillAppearance(db,recovered)
+    local inactive=db.inactiveDesign
+    if not next(recovered or {}) or not inactive or not inactive.design then return end
+    local alternate,index={},{}
+    for _,node in ipairs(inactive.design.nodes)do alternate[node.id]=node end
+    for _,node in ipairs(db.design.nodes)do index[node.id]=node end
+    for i,node in ipairs(db.design.nodes)do
+        local id=M:ModuleID(node,index)
+        local saved=alternate[node.id]
+        if recovered[id] and saved and saved.kind==node.kind then
+            local copy=M.Copy(saved)
+            if node.id==id then copy.x,copy.y,copy.moveX,copy.moveY=node.x,node.y,node.moveX,node.moveY end
+            db.design.nodes[i]=copy
+        end
+    end
 end
 
 -- Preset from the Forever minimal layout. Other modules only supply layout values.
@@ -301,7 +342,7 @@ function D.Switch(mode)
     if M.EditorUndo then M.EditorUndo.Clear() end
     local db=M.db
     local incoming=D.InactiveProfile(db)
-    db.inactiveDesign=D.Profile(db)
+    D.SaveInactiveLayout(db,db)
     db.design,db.moduleDefaults=incoming.design,incoming.moduleDefaults
     db.displayMode=mode
     M.PlayerSkillMonitor.profileBindings={}

@@ -264,7 +264,7 @@ local function GuardCharacterStore(root)
         -- save the visible account layout over them on this character.
         if type(root.quarantinedMonitors)~="table"then root.quarantinedMonitors={}end
         root.quarantinedMonitors[#root.quarantinedMonitors+1]={owner=M.Copy(owner),monitors=M.Copy(root.monitors),
-            designModes=M.Copy(root.designModes),sharedDesign=M.Copy(root.sharedDesign)}
+            designModes=M.Copy(root.designModes),sharedDesign=M.Copy(root.sharedDesign),skillMonitorModes=M.Copy(root.skillMonitorModes)}
         root.monitors={}
         root.attackVoiceID=nil;root.designModes=nil;root.designModesSeeded=nil;root.sharedDesign=nil;root.skillMonitorModes=nil
         for _,id in ipairs(characterModules)do
@@ -281,15 +281,63 @@ local function GuardCharacterStore(root)
         root.owner={character=character,name=name or(same and owner.name or nil),class=class or(same and owner.class or nil)}
     end
 end
+local function HasConfiguredSkills(entries)
+    if not S.ValidEntries(entries) then return false end
+    for _,entry in ipairs(entries)do
+        if entry.type=="custom" or entry.type=="equipment" or entry.value~="" then return true end
+    end
+    return false
+end
+
+function S.MergeSkillModeStore(primary,alternate)
+    local function Entries(store,profile)
+        local profiles=store.profiles or {}
+        local spec=profile:match("^(spec:%d+):loadout:%d+$")
+        return profiles[profile] or (spec and profiles[spec]) or store.template
+    end
+    local profile=S.TalentContext()
+    if not primary then return M.Copy(alternate),alternate and HasConfiguredSkills(Entries(alternate,profile)) end
+    if not alternate then return M.Copy(primary),false end
+    local preferAlternate=not HasConfiguredSkills(Entries(primary,profile)) and HasConfiguredSkills(Entries(alternate,profile))
+    local result=M.Copy(preferAlternate and alternate or primary)
+    result.profiles=result.profiles or {}
+    -- Prefer the current mode for conflicts. Recover populated talent lists
+    -- that were absent or empty on that side of the old split.
+    for key,entries in pairs(primary.profiles or {})do
+        if HasConfiguredSkills(entries) or result.profiles[key]==nil then result.profiles[key]=M.Copy(entries)end
+    end
+    for key,entries in pairs(alternate.profiles or {})do
+        if HasConfiguredSkills(entries) and not HasConfiguredSkills(result.profiles[key]) then
+            result.profiles[key]=M.Copy(entries)
+        end
+    end
+    if preferAlternate then result.profiles[profile]=M.Copy(Entries(alternate,profile))end
+    if not HasConfiguredSkills(result.template) and HasConfiguredSkills(alternate.template) then result.template=M.Copy(alternate.template)end
+    return result,preferAlternate
+end
+
 function S.InitCharacterStore()
     local loaded=type(MangUICharacterDB)=="table"
     if type(MangUICharacterDB)~="table"then MangUICharacterDB={}end
     local root=MangUICharacterDB
     if type(root.schema)=="number"and root.schema>3 then error("角色配置由更新版本创建，请更新 MangUI；现有配置未修改。")end
     root.schema=3
-    if M.characterDB~=root then M.characterDB=root;S.profileBindings={};S.characterStorageLoaded=loaded end
+    if M.characterDB~=root then M.characterDB=root;S.profileBindings={};S.characterStorageLoaded=loaded;S.recoveredModeSkills=nil end
     GuardCharacterStore(root)
-    M.DisplayModes.CharacterProfile(root)
+    local shared=M.DisplayModes.CharacterProfile(root)
+    if root.skillMonitorModes and M.db then
+        local mode=M.DisplayModes.Minimal() and "minimal" or "standard"
+        local primary=root.skillMonitorModes[mode] or {}
+        local alternate=root.skillMonitorModes[M.DisplayModes.Other(mode)] or {}
+        S.recoveredModeSkills={}
+        for _,id in ipairs(characterModules)do
+            if primary[id] or alternate[id] then
+                shared.monitors[id],S.recoveredModeSkills[id]=S.MergeSkillModeStore(primary[id],alternate[id])
+            end
+        end
+        root.skillMonitorModes=nil
+        S.profileBindings={}
+    end
     if not M.characterSaveEvents then
         local frame=CreateFrame("Frame");M.characterSaveEvents=frame;frame:RegisterEvent("PLAYER_LOGOUT")
         frame:SetScript("OnEvent",function()
@@ -300,20 +348,9 @@ function S.InitCharacterStore()
     end
     return root
 end
-local function SkillMonitorStores(root,mode)
-    mode=mode or (M.DisplayModes.Minimal() and "minimal" or "standard")
-    root.skillMonitorModes=root.skillMonitorModes or {}
-    local stores=root.skillMonitorModes[mode]
-    if not stores then
-        local shared=M.DisplayModes.CharacterProfile(root).monitors
-        stores={playerSkillMonitor=M.Copy(shared.playerSkillMonitor),playerSkillMonitor2=M.Copy(shared.playerSkillMonitor2)}
-        root.skillMonitorModes[mode]=stores
-    end
-    return stores
-end
-local function CharacterStore(id,mode)
+local function CharacterStore(id)
     local root=S.InitCharacterStore()
-    local stores=id=="playerOtherMonitor" and M.DisplayModes.CharacterProfile(root).monitors or SkillMonitorStores(root,mode)
+    local stores=M.DisplayModes.CharacterProfile(root).monitors
     local d=CharacterDefinition(id);local store=stores[id]
     if type(store)~="table"then store={};stores[id]=store end
     if type(store.profiles)~="table"then store.profiles={}end
@@ -410,7 +447,7 @@ function S.BlizzardSyncEnabled(key,id)
         return false
     end
     id=id or "playerSkillMonitor"
-    local store=M.characterDB and SkillMonitorStores(M.characterDB)[id]
+    local store=M.characterDB and M.DisplayModes.CharacterProfile(M.characterDB).monitors[id]
     if not key then
         for _,category in ipairs(S.BlizzardCategories or {})do
             if S.BlizzardSyncEnabled(category.key,id)then return true end
@@ -431,9 +468,8 @@ function S.SetBlizzardSyncEnabled(enabled,key,id)
     if type(store.blizzardSyncCategories)~="table"then store.blizzardSyncCategories={} end
     store.blizzardSyncCategories[key]=enabled==true
     observed[id..key]=nil
-    local mode=M.DisplayModes.Minimal() and "minimal:" or "standard:"
     local profile=S.CurrentProfile()
-    requestedSync[id..key]=enabled and profile and mode..profile or nil
+    requestedSync[id..key]=enabled and profile or nil
     if enabled then S.QueueBlizzardSync()end
 end
 
@@ -452,7 +488,6 @@ local BLIZZARD_STARTER_RETRIES=12
 local function ObserveBlizzardModule(id)
     if not M.db or not S.IsProfileBound(id)then return false,false end
     local profile=S.CurrentProfile()
-    if profile then profile=(M.DisplayModes.Minimal() and "minimal:" or "standard:")..profile end
     local group=CharacterGroup(id,M.db.design)
     if not group or not profile then return false,false end
     local store=CharacterStore(id)
@@ -575,31 +610,20 @@ function S.CleanCharacterSettings(settings)
     end
     return result
 end
-function S.ExportCharacterSettings(mode)
+function S.ExportCharacterSettings()
     local result={}
     for _,id in ipairs(characterModules)do
-        if not mode then S.SaveCharacter(id) end
-        local store=CharacterStore(id,mode)
+        S.SaveCharacter(id)
+        local store=CharacterStore(id)
         result[id]={profiles=M.Copy(store.profiles),template=store.template and M.Copy(store.template),
             useBlizzardCooldownManager=store.useBlizzardCooldownManager,blizzardSyncCategories=store.blizzardSyncCategories}
     end
     return S.CleanCharacterSettings(result)
 end
-function S.FillInactiveCharacterLists(design,mode)
-    for _,id in ipairs(characterModules) do
-        local store,d=CharacterStore(id,mode)
-        local group=CharacterGroup(id,design)
-        if group then
-            local profile=S.TalentContext()
-            local spec=profile:match("^(spec:%d+):loadout:%d+$")
-            group[d.list]=M.Copy(store.profiles[profile] or (spec and store.profiles[spec]) or store.template or group[d.list])
-        end
-    end
-end
-function S.ImportCharacter(id,config,mode)
+function S.ImportCharacter(id,config)
     local root=S.InitCharacterStore()
-    local stores=id=="playerOtherMonitor" and M.DisplayModes.CharacterProfile(root).monitors or SkillMonitorStores(root,mode)
-    local d=CharacterDefinition(id);local group=CharacterGroup(id,mode and config.design or M.db.design);if not group then return end
+    local stores=M.DisplayModes.CharacterProfile(root).monitors
+    local d=CharacterDefinition(id);local group=CharacterGroup(id,M.db.design);if not group then return end
     local store
     if config.characterMonitors and config.characterMonitors[id]then
         store=M.Copy(config.characterMonitors[id])
@@ -610,13 +634,13 @@ function S.ImportCharacter(id,config,mode)
             store.profiles[profile]=M.Copy(group[d.list])
         end
     else
-        local existing=CharacterStore(id,mode);store={profiles=M.Copy(existing.profiles)}
+        local existing=CharacterStore(id);store={profiles=M.Copy(existing.profiles)}
         LegacyCharacterProfiles(id,config,store,true)
         -- Old exports carry one visible list; bind that list to the receiving talent.
         store.profiles[S.TalentContext()]=M.Copy(group[d.list])
     end
     store.migrated=true;stores[id]=store
-    if not mode then S.profileBindings[id]=nil;S.BindCharacter(id) end
+    S.profileBindings[id]=nil;S.BindCharacter(id)
 end
 function S.AccountSnapshot(db)
     local result=M.Copy(db)
@@ -624,8 +648,6 @@ function S.AccountSnapshot(db)
         local d=CharacterDefinition(id);local group=CharacterGroup(id,result.design)
         if group then group[d.list]={}end
         if result.inactiveDesign then
-            local inactive=CharacterGroup(id,result.inactiveDesign.design)
-            if inactive then inactive[d.list]={} end
             result.inactiveDesign[d.owner]=nil;result.inactiveDesign[d.revision]=nil
         end
         result[d.owner]=nil;result[d.revision]=nil

@@ -336,11 +336,10 @@ function M:ExportConfigString()
         local serializer,deflate=Libraries()
         self:SaveDesignMonitors()
         self.DisplayModes.InitProfiles(self.db)
-        local other=self.DisplayModes.Other(self.db.displayMode)
         local inactive=self.DisplayModes.InactiveProfile(self.db)
-        self.PlayerSkillMonitor.FillInactiveCharacterLists(inactive.design,other)
-        inactive.characterMonitors=self.PlayerSkillMonitor.ExportCharacterSettings(other)
-        inactive.attackVoiceID=self.AttackVoice.SelectedVoice(other)
+        for _,node in ipairs(inactive.design.nodes)do
+            if node.id=="playerSkillMonitor" or node.id=="playerSkillMonitor2" then node.monitors={} end
+        end
         inactive.otherMonitorEquipmentTimers=nil
         for _,prefix in ipairs({"playerSkillMonitor","playerOtherMonitor"}) do
             inactive[prefix.."sByCharacter"]=nil
@@ -419,13 +418,16 @@ function M:ApplyConfigString(input)
     self.PlayerSkillMonitor.profileBindings={}
     if self.EditorUndo then self.EditorUndo.Clear() end
     if config.attackVoiceID then self.AttackVoice.StoreVoice(config.attackVoiceID) end
-    self:ImportPlayerSkillMonitorClasses(config)
-    if config.inactiveDesign then
-        local mode=self.DisplayModes.Other(config.displayMode)
+    if config.inactiveDesign and config.inactiveDesign.characterMonitors then
+        local recovered={}
+        config.characterMonitors=config.characterMonitors or {}
         for _,id in ipairs({"playerSkillMonitor","playerSkillMonitor2"})do
-            self.PlayerSkillMonitor.ImportCharacter(id,config.inactiveDesign,mode)
+            config.characterMonitors[id],recovered[id]=self.PlayerSkillMonitor.MergeSkillModeStore(
+                config.characterMonitors[id],config.inactiveDesign.characterMonitors[id])
         end
+        self.DisplayModes.RecoverSkillAppearance(self.db,recovered)
     end
+    self:ImportPlayerSkillMonitorClasses(config)
     self:ImportCommonItems(config)
     self:ImportReceivedBuffs(config)
     self:ImportRaidBuffMonitor(config)
@@ -442,6 +444,7 @@ function M:ApplyConfigString(input)
     self.db.globalFontPath=config.globalFontPath;self.db.globalFontName=config.globalFontName
     self:Index()
     self.DisplayModes.InitProfiles(self.db)
+    self.DisplayModes.SaveInactiveLayout(self.db,self.db.inactiveDesign)
     if not self.byID[self.selection] then self.selection="mainComposite";self.multi={mainComposite=true} end
     self:Commit();self:CreateMinimap();self:RefreshLanguage()
     return true
