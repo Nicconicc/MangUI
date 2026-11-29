@@ -337,8 +337,7 @@ function M:ExportConfigString()
         self:SaveDesignMonitors()
         self.DisplayModes.InitProfiles(self.db)
         local other=self.DisplayModes.Other(self.db.displayMode)
-        local inactive=self.DisplayModes.Profile(self.db.inactiveDesign)
-        inactive.design=self.Copy(inactive.design)
+        local inactive=self.DisplayModes.InactiveProfile(self.db)
         self.PlayerSkillMonitor.FillInactiveCharacterLists(inactive.design,other)
         inactive.characterMonitors=self.PlayerSkillMonitor.ExportCharacterSettings(other)
         inactive.attackVoiceID=self.AttackVoice.SelectedVoice(other)
@@ -416,9 +415,6 @@ function M:ApplyConfigString(input)
     self.db.inactiveDesign=nil
     if config.inactiveDesign then
         self.db.inactiveDesign=self.DisplayModes.Profile(config.inactiveDesign)
-        local other=self.DisplayModes.Other(config.displayMode)
-        self.PlayerSkillMonitor.ImportInactiveCharacterSettings(config.inactiveDesign,other)
-        if config.inactiveDesign.attackVoiceID then self.AttackVoice.StoreVoice(config.inactiveDesign.attackVoiceID,other) end
     end
     self.PlayerSkillMonitor.profileBindings={}
     if self.EditorUndo then self.EditorUndo.Clear() end

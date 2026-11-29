@@ -159,6 +159,41 @@ function D.Profile(source)
     return result
 end
 
+local function SharedDesign(active,inactive)
+    local activeByID,inactiveByID={},{}
+    for _,node in ipairs(active.nodes)do activeByID[node.id]=node end
+    for _,node in ipairs(inactive.nodes)do inactiveByID[node.id]=node end
+    local result=M.Copy(active)
+    result.nodes={}
+    for _,node in ipairs(active.nodes)do
+        local saved=inactiveByID[node.id]
+        local module=M:ModuleID(node,activeByID)
+        local copy=M.Copy(module=="mainComposite" and saved or node)
+        if saved and module~="mainComposite" and M.moduleIDs[node.id] then
+            -- Unlock movement changes the module root offsets. Child offsets
+            -- are part of the shared design, including guide and text offsets.
+            copy.x,copy.y=saved.x,saved.y
+            copy.moveX,copy.moveY=saved.moveX,saved.moveY
+        end
+        result.nodes[#result.nodes+1]=copy
+    end
+    for _,node in ipairs(inactive.nodes)do
+        if not activeByID[node.id] and M:ModuleID(node,inactiveByID)=="mainComposite" then
+            result.nodes[#result.nodes+1]=M.Copy(node)
+        end
+    end
+    return result
+end
+
+function D.InactiveProfile(db)
+    D.InitProfiles(db)
+    local incoming=D.Profile(db)
+    local saved=db.inactiveDesign
+    incoming.design=SharedDesign(db.design,saved.design)
+    incoming.moduleDefaults=SharedDesign(db.moduleDefaults,saved.moduleDefaults or db.moduleDefaults)
+    return incoming
+end
+
 -- Preset from the Forever minimal layout. Other modules only supply layout values.
 local monitorScale=0.66000004053116
 local fontPath="Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"
@@ -235,19 +270,14 @@ function D.InitProfiles(db)
     db.modeLayouts=nil
 end
 
-function D.CharacterProfile(root,mode)
-    if not root.designModes then
-        local original={monitors=type(root.monitors)=="table" and root.monitors or {},attackVoiceID=root.attackVoiceID}
-        root.designModes={standard=original,minimal=M.Copy(original)}
-        root.monitors=nil;root.attackVoiceID=nil
+function D.CharacterProfile(root)
+    if not root.sharedDesign then
+        local prior=root.designModes and root.designModes[D.Minimal() and "minimal" or "standard"]
+        root.sharedDesign={monitors=M.Copy(prior and prior.monitors or root.monitors or {}),
+            attackVoiceID=prior and prior.attackVoiceID}
+        if not prior then root.sharedDesign.attackVoiceID=root.attackVoiceID end
     end
-    return root.designModes[mode or (D.Minimal() and "minimal" or "standard")]
-end
-
-function D.SeedCharacterProfiles(root)
-    if root.designModesSeeded then return end
-    root.designModes[D.Other(M.db.displayMode)]=M.Copy(D.CharacterProfile(root))
-    root.designModesSeeded=true
+    return root.sharedDesign
 end
 
 function D.FlushEditors()
@@ -266,10 +296,9 @@ function D.Switch(mode)
     M:SaveDesignMonitors()
     if M.EditorUndo then M.EditorUndo.Clear() end
     local db=M.db
-    D.InitProfiles(db)
-    local incoming=db.inactiveDesign
+    local incoming=D.InactiveProfile(db)
     db.inactiveDesign=D.Profile(db)
-    for _,key in ipairs(profileFields) do db[key]=incoming[key] end
+    db.design,db.moduleDefaults=incoming.design,incoming.moduleDefaults
     db.displayMode=mode
     M.PlayerSkillMonitor.profileBindings={}
     M:BindDesignMonitors()

@@ -294,7 +294,6 @@ function M:InitStore()
     self:ApplyClientFontScale()
     self.PlayerSkillMonitor.InitCharacterStore()
     self:BindDesignMonitors()
-    self.DisplayModes.SeedCharacterProfiles(self.characterDB)
     if self.UpgradePlayerOtherMonitorDefaults then self:UpgradePlayerOtherMonitorDefaults(db)end
     self:Index()
     self.DisplayModes.InitProfiles(db)

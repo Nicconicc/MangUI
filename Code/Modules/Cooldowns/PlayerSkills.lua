@@ -261,9 +261,10 @@ local function GuardCharacterStore(root)
         -- Preserve the foreign lists in the character file, but never bind or
         -- save the visible account layout over them on this character.
         if type(root.quarantinedMonitors)~="table"then root.quarantinedMonitors={}end
-        root.quarantinedMonitors[#root.quarantinedMonitors+1]={owner=M.Copy(owner),monitors=M.Copy(root.monitors),designModes=M.Copy(root.designModes)}
+        root.quarantinedMonitors[#root.quarantinedMonitors+1]={owner=M.Copy(owner),monitors=M.Copy(root.monitors),
+            designModes=M.Copy(root.designModes),sharedDesign=M.Copy(root.sharedDesign)}
         root.monitors={}
-        root.attackVoiceID=nil;root.designModes=nil;root.designModesSeeded=nil
+        root.attackVoiceID=nil;root.designModes=nil;root.designModesSeeded=nil;root.sharedDesign=nil
         for _,id in ipairs(characterModules)do
             root.monitors[id]={migrated=true,profiles={},template={}}
         end
@@ -578,9 +579,6 @@ function S.ImportCharacter(id,config,mode)
     end
     store.migrated=true;root.monitors[id]=store
     if not mode then S.profileBindings[id]=nil;S.BindCharacter(id) end
-end
-function S.ImportInactiveCharacterSettings(config,mode)
-    for _,id in ipairs(characterModules) do S.ImportCharacter(id,config,mode) end
 end
 function S.AccountSnapshot(db)
     local result=M.Copy(db)
