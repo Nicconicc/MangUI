@@ -477,9 +477,8 @@ local function RefreshProperties(self)
             elseif n.compound=="playerSkillMonitor" then
                 if e.skillEntry then visible=row.key=="skillMonitorEntry"
                 else
-                    visible=row.key=="skillMonitorAppearance" or row.key=="skillIconScale" or row.key=="skillIconSpacing" or row.key=="skillMonitorDirection"
-                        or row.key=="skillMonitorHideWithoutTarget" or row.key=="skillCooldownSwipe" or row.key=="skillShowGCD"
-                        or row.key=="skillShowShortcut" or row.key=="skillRangeRed" or row.key=="skillMonitorSharing"
+                    visible=row.key=="skillMonitorAppearance" or row.key=="skillIconScale" or row.key=="skillMonitorDirection"
+                        or (row.key and row.key:match("^skillMonitorChecks[123]$")) or row.key=="skillMonitorSharing"
                         or (row.key=="skillMonitorImport" and e.skillMonitorImport.available~=nil)
                 end
             elseif n.compound=="raidBuffs"then

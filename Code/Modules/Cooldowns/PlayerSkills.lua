@@ -2875,7 +2875,8 @@ function S.BuildControls(e,parent,Row)
     local import=W.Button(share,"导入配置",150,function()Flush();M:ShowConfigStringDialog("import","skills")end)
     export:SetPoint("TOPLEFT",0,-24);import:SetPoint("LEFT",export,"RIGHT",8,0)
     local globals={}
-    for _,option in ipairs({
+    local iconSizeControls={}
+    for index,option in ipairs({
         {"图标缩放","skillIconScale",.05},{"图标间距","skillIconSpacing",1},
     })do
         local label,key,step=option[1],option[2],option[3]
@@ -2887,10 +2888,13 @@ function S.BuildControls(e,parent,Row)
                 local owner=Current()
                 if not self.updating and owner and M:CanEdit()then owner[key]=value;M:Commit()end
             end)
-            Row(53,{{caption,0,0},{slider,12,-22}}, {},key)
+            local x=(index-1)*250
+            table.insert(iconSizeControls,{caption,x,0})
+            table.insert(iconSizeControls,{slider,x+12,-22})
             globals[key]=slider
         end
     end
+    Row(53,iconSizeControls,{},"skillIconScale")
     local checkOptions={
         {"无目标时隐藏","hideWithoutTarget"},{"显示冷却刷","skillCooldownSwipe"},
         {"显示GCD","skillShowGCD"},{"显示快捷键","skillShowShortcut"},
