@@ -1332,7 +1332,7 @@ function S.MonitorRefreshDue(o, key, now, fallback)
     return true
 end
 function S.Configure(view,o)
-    o.skillIcons=o.skillIcons or {};o.nativeTargetGeneration=nil
+    o.skillIcons=o.skillIcons or {};o.nativeTargetGeneration=nil;o.targetDebuffRestricted=nil
     S.ResetMonitorRefresh(o)
     o.skillKinds={}
     local group=view.byID[o.spec.parent]
@@ -1343,6 +1343,7 @@ function S.Configure(view,o)
         o.skillKinds[entry.type]=true
         local slot=Icon(view,o,i);Resolve(slot,entry);slot.duration=nil;slot.expires=nil;slot.active=false;slot.stacks=nil
         slot.directDebuffSound,slot.directDebuffEnd=nil,nil
+        if slot.debuffCast and slot.debuffCast.entry~=entry then slot.debuffCast=nil end
         slot.baseIconFrame:SetAlpha(1)
         slot.texture:SetVertexColor(1,1,1)
         slot.appliedSpellR,slot.appliedSpellG,slot.appliedSpellB=1,1,1
@@ -1631,9 +1632,17 @@ local function ScanAuras(o,kind)
         end
     end
     if not next(byID) and not next(byName) then return end
-    if o.usesNativeAuras and C_Secrets and M.Compat.Bool(Safe(C_Secrets.ShouldAurasBeSecret,auraType.unit)) then return end
+    local secrecy=Safe(C_Secrets and C_Secrets.ShouldAurasBeSecret,auraType.unit)
+    local restricted=not Readable(secrecy) or secrecy==true
+    if kind=="debuff" then o.targetDebuffRestricted=restricted end
+    if o.usesNativeAuras and restricted then return end
     local filter=AuraFilter(auraType,false)
-    for _,aura in ipairs(M.Compat.AuraSnapshot(auraType.unit,filter))do
+    local snapshot=M.Compat.AuraSnapshot(auraType.unit,filter)
+    if kind=="debuff" and snapshot.complete==false then o.targetDebuffRestricted=true end
+    for _,aura in ipairs(snapshot)do
+        if kind=="debuff" and (not Readable(aura.spellId) or not Readable(aura.name) or not Readable(aura.sourceUnit))then
+            o.targetDebuffRestricted=true
+        end
         local id=Number(aura.spellId) or Number(aura.spellID)
         local named=Readable(aura.name) and byName[aura.name]
         local numbered=id and byID[id]
@@ -1906,12 +1915,19 @@ local function PaintTriggerGlow(slot,shouldGlow,watchCooldown,now,color)
     end
 end
 
+local function PlayDebuffStart(slot,now)
+    -- The cast fallback and the aura path can report the same application.
+    if now-(slot.lastDebuffStart or -1)<.6 then return end
+    slot.lastDebuffStart=now
+    M.PlayerOtherMonitor.Play(slot.entry)
+end
+
 local function UpdateSkillSound(slot,now,active,expires,nativeTimer)
     local entry=slot.entry
     if not entry.soundEnabled and not entry.onlyWhenTriggered then slot.skillSound=nil;return end
     local state=slot.skillSound
     if not state or state.entry~=entry then
-        state={entry=entry,active=active==true}
+        state={entry=entry,active=entry.type~="debuff" and active==true}
         slot.skillSound=state
     end
     local completed=state.completedTimer
@@ -1927,7 +1943,12 @@ local function UpdateSkillSound(slot,now,active,expires,nativeTimer)
     if active==nil then return end
     if active and not state.active then
         state.ended=nil
-        if entry.soundEnabled and entry.soundWhen~="finish" then M.PlayerOtherMonitor.Play(entry)end
+        if entry.soundEnabled and entry.soundWhen~="finish" then
+            if entry.type=="debuff" then
+                -- Selecting a unit with an existing debuff is not an application.
+                if slot.debuffCast or now-(slot.targetSoundChangedAt or -1)>.18 then PlayDebuffStart(slot,now)end
+            else M.PlayerOtherMonitor.Play(entry)end
+        end
     end
     if expires and expires>now and (not oldEnd or expires>oldEnd+.25) then state.ended=nil end
     if active then
@@ -1958,13 +1979,13 @@ local function ReadTargetDebuffForSound(slot,now)
     local api=C_UnitAuras
     if not api then return end
     local onlyMine=slot.entry.onlyMine~=false
-    local function Match(aura,hasHarmfulFilter)
+    local function Match(aura,hasHarmfulFilter,hasPlayerFilter)
         if not Readable(aura) or type(aura)~="table"
             or (canaccesstable and not canaccesstable(aura))then return end
         local harmful=aura.isHarmful
         if not hasHarmfulFilter and (not Readable(harmful) or harmful~=true)then return end
         local instance=Number(aura.auraInstanceID)
-        if onlyMine and not OwnTargetDebuff(aura,instance)then return end
+        if onlyMine and not hasPlayerFilter and not OwnTargetDebuff(aura,instance)then return end
         local expires=Number(aura.expirationTime)
         if not expires and instance then expires=AuraDurationEnd(Safe(api.GetAuraDuration,"target",instance),now)end
         if expires and expires>0 and expires<=now then return end
@@ -1973,7 +1994,7 @@ local function ReadTargetDebuffForSound(slot,now)
     if slot.auraMatchName and api.GetAuraDataBySpellName then
         local aura=Safe(api.GetAuraDataBySpellName,"target",slot.auraMatchName,
             onlyMine and "HARMFUL|PLAYER" or "HARMFUL")
-        local active,expires=Match(aura,true)
+        local active,expires=Match(aura,true,onlyMine)
         if active then return active,expires end
     end
     if api.GetUnitAuraBySpellID then
@@ -2024,7 +2045,11 @@ local function TargetDebuffSoundEvent(o,update)
             expires=AuraDurationEnd(duration,now)
         end
         if expires and expires>0 and expires<=now then return end
+        local prior=slot.soundAura
         slot.soundAura={entry=slot.entry,id=instance,expires=expires and expires>0 and expires or nil}
+        local refreshed=prior and prior.entry==slot.entry and
+            (prior.id~=instance or (prior.expires and slot.soundAura.expires and slot.soundAura.expires>prior.expires+.25))
+        if refreshed and slot.entry.soundWhen~="finish" then PlayDebuffStart(slot,now)end
         if not slot.skillSound or slot.skillSound.entry~=slot.entry then
             slot.skillSound={entry=slot.entry,active=false}
         end
@@ -2432,6 +2457,15 @@ function S.Paint(view,o,animateOnly)
                 if not soundActive and auraUnknown then soundActive=nil end
                 if slot.effectGlow==true or slot.blizzardAuraActive==true then soundActive=true end
                 UpdateSkillSound(slot,now,soundActive,expires,nativeTimer)
+                local pending=slot.debuffCast
+                if pending and now>=pending.at+.25 then
+                    if pending.entry==entry and entry.soundEnabled and entry.soundWhen~="finish"
+                        and (o.targetDebuffRestricted or auraUnknown or (soundActive==true and expires==nil))
+                        and M.Compat.Bool(Safe(UnitExists,"target")) then
+                        PlayDebuffStart(slot,now)
+                    end
+                    slot.debuffCast=nil
+                end
                 local tracking=slot.skillSound
                 slot.triggerVisible=soundActive==true or (soundActive==nil and tracking and tracking.active and not tracking.ended)
             elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
@@ -2475,6 +2509,18 @@ function S.Event(view,event,unit,castGUID,spellID)
         local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,spellID))
         for _,slot in ipairs(o.skillIcons)do
             local entry=slot.entry
+            if M.Compat.interface==16001 and entry and entry.type=="debuff"
+                and entry.soundEnabled and entry.soundWhen~="finish"
+                and M.Compat.Bool(Safe(UnitExists,"target")) then
+                local castName=Safe(M.PetBuffs.SpellInfo,spellID)
+                local matches=slot.spellID==spellID or (base and base==slot.spellID)
+                    or (slot.boundAuraIDs and slot.boundAuraIDs[spellID])
+                    or (Readable(castName) and castName and castName==slot.auraMatchName)
+                if matches then
+                    slot.debuffCast={entry=entry,at=now}
+                    S.InvalidateMonitor(o,"debuff",true)
+                end
+            end
             if entry and (entry.type=="cooldown" or (entry.type=="blizzard" and entry.blizzardCategory~="TrackedBuff")
                 or (entry.type=="usable" and entry.onlyWhenTriggered))
                 and (entry.onlyWhenTriggered or (entry.soundEnabled and (entry.type=="cooldown" or entry.soundWhen=="finish")))
@@ -2516,13 +2562,13 @@ function S.Event(view,event,unit,castGUID,spellID)
     elseif event=="PLAYER_EQUIPMENT_CHANGED" or event=="UPDATE_SHAPESHIFT_FORM" or event=="UPDATE_SHAPESHIFT_FORMS" then
         S.InvalidateMonitor(o,"special",true)
     elseif event=="PLAYER_TARGET_CHANGED" then
-        o.nativeTargetGeneration=nil
+        o.nativeTargetGeneration=nil;o.targetDebuffRestricted=nil
         S.InvalidateMonitor(o,"debuff",true);S.InvalidateMonitor(o,"targetBuff",true)
         for _,slot in ipairs(o.skillIcons)do
             if slot.effect and (slot.effect.unit=="target" or slot.effect.alternate)then slot.effectAura=nil end
             local aura=slot.entry and auraTypes[slot.entry.type]
             if (aura and aura.unit=="target") or (slot.effect and slot.effect.unit=="target")then
-                slot.skillSound,slot.soundAura=nil,nil
+                slot.skillSound,slot.soundAura,slot.debuffCast,slot.lastDebuffStart=nil,nil,nil,nil
                 slot.directDebuffSound,slot.directDebuffEnd=nil,nil
                 slot.targetSoundChangedAt=GetTime()
             end
