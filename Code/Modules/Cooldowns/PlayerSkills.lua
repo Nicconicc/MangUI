@@ -11,7 +11,7 @@ local auraKinds={"buff","debuff","targetBuff","playerDebuff"}
 local skillNumeric={skillIconScale={.5,2,1},skillIconSpacing={0,10,4}}
 local skillChecks={"skillCooldownSwipe","skillShowGCD","skillShowShortcut"}
 local function SkillChecked(group,key)
-    if key=="skillRangeRed" then return group[key]==true end
+    if key=="skillRangeRed" or key=="hideWithoutTarget" then return group[key]==true end
     return group[key]~=false
 end
 local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true}
@@ -2020,6 +2020,10 @@ local function PaintEffect(slot,now,reversed)
     slot.timerGate:SetAlpha(1)
     if slot.auraBeforeCooldownName then slot.gcd:SetAlpha(1)end
     M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",timed and 0 or 1)
+    -- Some clients keep the cooldown's native countdown FontString visible
+    -- after its frame is faded. The aura timer uses slot.text at the same
+    -- position, so explicitly show only the timer for the active aura.
+    if slot.nativeTime then M.CustomMonitor.SetVisual(slot.nativeTime,"SetAlpha",timed and 0 or 1)end
     if timed then
         Remaining(slot,expires-now)
     elseif slot.blizzardTimer then
@@ -2873,8 +2877,6 @@ function S.BuildControls(e,parent,Row)
     local globals={}
     for _,option in ipairs({
         {"图标缩放","skillIconScale",.05},{"图标间距","skillIconSpacing",1},
-        {"显示冷却刷","skillCooldownSwipe"},{"显示GCD","skillShowGCD"},{"显示快捷键","skillShowShortcut"},
-        {"超出法术距离变红","skillRangeRed"},
     })do
         local label,key,step=option[1],option[2],option[3]
         if step then
@@ -2887,15 +2889,29 @@ function S.BuildControls(e,parent,Row)
             end)
             Row(53,{{caption,0,0},{slider,12,-22}}, {},key)
             globals[key]=slider
-        else
-            local check=W.Check(parent,label,function(value)
-                local owner=Current()
-                if owner and M:CanEdit()then owner[key]=not not value;M:Commit()
-                elseif owner then globals[key]:SetChecked(SkillChecked(owner,key))end
-            end)
-            Row(30,{{check,-4,0}}, {},key)
-            globals[key]=check
         end
+    end
+    local checkOptions={
+        {"无目标时隐藏","hideWithoutTarget"},{"显示冷却刷","skillCooldownSwipe"},
+        {"显示GCD","skillShowGCD"},{"显示快捷键","skillShowShortcut"},
+        {"超出法术距离变红","skillRangeRed"},
+    }
+    local checkRows={}
+    for index,option in ipairs(checkOptions)do
+        local label,key=option[1],option[2]
+        local check=W.Check(parent,label,function(value)
+            local owner=Current()
+            if owner and M:CanEdit()then owner[key]=not not value;M:Commit()
+            elseif owner then globals[key]:SetChecked(SkillChecked(owner,key))end
+        end)
+        local column=(index-1)%2
+        local row=math.floor((index-1)/2)
+        checkRows[row+1]=checkRows[row+1] or {}
+        table.insert(checkRows[row+1],{check,column==0 and -4 or 230,0})
+        globals[key]=check
+    end
+    for index,controls in ipairs(checkRows)do
+        Row(30,controls,{},"skillMonitorChecks"..index)
     end
 
     local function Update(change)
