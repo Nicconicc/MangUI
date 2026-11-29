@@ -789,10 +789,11 @@ end
 -- Keep the visual the same size. The aura group's right edge is one unit
 -- from its origin while empty and moves off screen on a match. Only the
 -- inactive artwork follows that edge; no clip or secret geometry read.
+local auraLayoutTemplate="DisableUntrustedLayoutScriptsTemplate"
 S.auraBackdropLayoutWidth=16384
 function S.CreateAuraBackdrop(parent,container)
-    if not C_XMLUtil.GetTemplateInfo("DisableUntrustedLayoutScriptsTemplate")then return end
-    local backdrop=CreateFrame("Frame",nil,parent,"DisableUntrustedLayoutScriptsTemplate")
+    if not C_XMLUtil.GetTemplateInfo(auraLayoutTemplate)then return end
+    local backdrop=CreateFrame("Frame",nil,parent,auraLayoutTemplate)
     backdrop:SetSize(40,40);backdrop:EnableMouse(false)
     local ok=pcall(backdrop.SetPoint,backdrop,"TOPLEFT",container,"TOPRIGHT",-1,0)
     if ok then return backdrop end
@@ -1014,8 +1015,12 @@ local function Icon(view,o,i)
     slot=CreateFrame("Frame",nil,o.frame);slot:SetSize(40,40);slot:EnableMouse(true)
     slot.baseIconFrame=CreateFrame("Frame",nil,slot);slot.baseIconFrame:SetAllPoints();slot.baseIconFrame:EnableMouse(false)
     slot.texture=slot.baseIconFrame:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
-    slot.timerGate=CreateFrame("Frame",nil,slot);slot.timerGate:SetAllPoints()
-    slot.text=slot.timerGate:CreateFontString(nil,"OVERLAY");Font(slot.text);slot.text:SetPoint("BOTTOM",slot,"TOP",0,7)
+    local timerTemplate=M.Compat.interface==16001 and C_XMLUtil and C_XMLUtil.GetTemplateInfo
+        and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate) and auraLayoutTemplate or nil
+    slot.timerGate=CreateFrame("Frame",nil,slot,timerTemplate)
+    slot.timerGate:SetSize(40,40);slot.timerGate:SetPoint("TOPLEFT",slot,"TOPLEFT")
+    slot.timerGateAnchor=slot
+    slot.text=slot.timerGate:CreateFontString(nil,"OVERLAY");Font(slot.text);slot.text:SetPoint("BOTTOM",slot.timerGate,"TOP",0,7)
     slot.countGate=CreateFrame("Frame",nil,slot);slot.countGate:SetAllPoints()
     slot.count=slot.countGate:CreateFontString(nil,"OVERLAY");CountFont(slot.count)
     slot.cooldown=CreateFrame("Cooldown",nil,slot.timerGate,"CooldownFrameTemplate");slot.cooldown:SetAllPoints();slot.cooldown:EnableMouse(false)
@@ -1038,7 +1043,7 @@ local function Icon(view,o,i)
     elseif slot.cooldown.SetCountdownAbbrevThreshold then slot.cooldown:SetCountdownAbbrevThreshold(60)end
     if slot.cooldown.GetCountdownFontString then
         slot.nativeTime=slot.cooldown:GetCountdownFontString()
-        if slot.nativeTime then Font(slot.nativeTime);slot.nativeTime:ClearAllPoints();slot.nativeTime:SetPoint("BOTTOM",slot,"TOP",0,7)end
+        if slot.nativeTime then Font(slot.nativeTime);slot.nativeTime:ClearAllPoints();slot.nativeTime:SetPoint("BOTTOM",slot.timerGate,"TOP",0,7)end
     end
     -- Keep the annotation above the native aura overlay and cooldown children.
     slot.shortcutFrame=CreateFrame("Frame",nil,slot);slot.shortcutFrame:SetAllPoints();slot.shortcutFrame:EnableMouse(false)
@@ -1155,6 +1160,8 @@ local function BindAura(slot,enabled)
     slot.nativeAuras:SetEnabled(true);slot.nativeAuras:UpdateAllAuras()
     slot.resettingSoundTimer=nil
 end
+local effectVariantFields={"effectNative","effectNativeSingle","effectNativeIcon","effectPresence",
+    "effectNativeGlow","effectNativeStack","effectNativeSwipe","effectTimerAnchor"}
 local function BindEffect(slot)
     if InCombatLockdown() then return end
     local native=slot.effectNative
@@ -1163,17 +1170,37 @@ local function BindEffect(slot)
     if native then native:SetEnabled(false)end
     slot.boundEffect=nil
     if not effect or not next(effect.ids) or not NativeAurasAvailable() then slot.resettingSoundTimer=nil;return end
+    local useLayout=effect.timedOnly==true and M.Compat.interface==16001 and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate)~=nil
+    if slot.effectUsesLayout~=useLayout then
+        slot.effectVariants=slot.effectVariants or {}
+        if native then
+            native:Hide()
+            if slot.effectNativeGlow then slot.effectNativeGlow.glow:Hide()end
+            local display=slot.effectNativeStack
+            if display and display.glow then display.glow:Hide()end
+            local previous={}
+            for _,field in ipairs(effectVariantFields)do previous[field]=slot[field]end
+            slot.effectVariants[slot.effectUsesLayout]=previous
+        end
+        local saved=slot.effectVariants[useLayout]
+        for _,field in ipairs(effectVariantFields)do slot[field]=saved and saved[field] or nil end
+        slot.effectUsesLayout=useLayout
+        native=slot.effectNative
+    end
     if not native then
         native=CreateFrame("AuraContainer",nil,slot,"CustomAuraContainerTemplate")
         slot.effectNative=native
         native:SetEnabled(false);native:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
-        local single=type(native.AddAuraSlot)=="function"
+        if useLayout then slot.effectTimerAnchor=S.CreateAuraBackdrop(slot,native)end
+        local layout=slot.effectTimerAnchor~=nil
+        local single=not layout and type(native.AddAuraSlot)=="function"
         slot.effectNativeSingle=single
         local options={candidateFilters={includeSpellIDs=effect.ids,maxDuration=effect.timedOnly and math.huge or nil},initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false)
             frame:SetFrameLevel(slot.baseIconFrame:GetFrameLevel()+2)
             if single then frame:SetPoint("TOPLEFT",slot,"TOPLEFT")end
-            local icon=frame:CreateTexture(nil,"ARTWORK");icon:SetAllPoints()
+            local icon=frame:CreateTexture(nil,"ARTWORK")
+            icon:SetSize(40,40);icon:SetPoint("TOPLEFT",frame,"TOPLEFT")
             slot.effectNativeIcon=icon
             local reversed=slot.entry.reverseDisplay==true
             icon:SetDesaturated(reversed);icon:SetAlpha(reversed and reversedOpacity or 1)
@@ -1185,12 +1212,11 @@ local function BindEffect(slot)
             slot.effectNativeStack={frame=frame}
             BindNativeStackGlow(slot,slot.effectNativeStack)
             local timer=frame:CreateFontString(nil,"OVERLAY");Font(timer)
-            slot.effectNativeTime=timer
-            timer:SetPoint("BOTTOM",frame,"TOP",0,7)
+            timer:SetPoint("BOTTOM",frame,"TOPLEFT",20,7)
             frame:SetDurationText(timer,S.DurationTextOptions())
             if frame.SetDurationCooldown then
                 local swipe=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
-                swipe:SetAllPoints();swipe:EnableMouse(false)
+                swipe:SetSize(40,40);swipe:SetPoint("TOPLEFT",frame,"TOPLEFT");swipe:EnableMouse(false)
                 swipe:SetDrawEdge(false);swipe:SetDrawBling(false)
                 M.CustomMonitor.SetVisual(swipe,"SetHideCountdownNumbers",true)
                 swipe.noCooldownCount=true;ConfigureSwipe(swipe)
@@ -1200,17 +1226,18 @@ local function BindEffect(slot)
                 frame:SetDurationCooldown(swipe)
             end
             local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
-            count:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(count,{})
+            count:SetPoint("BOTTOMRIGHT",frame,"TOPLEFT",39,-39);frame:SetApplicationCount(count,{})
         end}
         if single then
             native:AddAuraSlot("effect",effect.filter,options)
         else
+            local width=layout and S.auraBackdropLayoutWidth or 40
             options.maxFrameCount=1
             native:AddAuraGroup("effect",effect.filter,options)
             native:SetFlowLayoutAnchorPoint("TOPLEFT")
             native:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
-            native:SetFlowLayoutMaximumLineSize(40.001)
-            native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=40,elementHeight=40})
+            native:SetFlowLayoutMaximumLineSize(width+.001)
+            native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=40})
         end
     end
     native:SetUnit(effect.unit)
@@ -1228,9 +1255,21 @@ local function BindEffect(slot)
         Safe(M.CustomMonitor.SetVisual,slot.effectNativeIcon,"SetDesaturated",reversed)
         Safe(M.CustomMonitor.SetVisual,slot.effectNativeIcon,"SetAlpha",reversed and reversedOpacity or 1)
     end
-    native:SetEnabled(true);native:UpdateAllAuras()
+    native:Show();native:SetEnabled(true);native:UpdateAllAuras()
     slot.boundEffect=effect
     slot.resettingSoundTimer=nil
+end
+
+local function AnchorSkillTimer(slot,anchor)
+    if anchor==slot.rejectedTimerAnchor then anchor=slot end
+    if slot.timerGateAnchor==anchor then return end
+    slot.timerGate:ClearAllPoints()
+    if not pcall(slot.timerGate.SetPoint,slot.timerGate,"TOPLEFT",anchor,"TOPLEFT") then
+        slot.rejectedTimerAnchor=anchor
+        anchor=slot
+        slot.timerGate:SetPoint("TOPLEFT",slot,"TOPLEFT")
+    end
+    slot.timerGateAnchor=anchor
 end
 
 local function SameEffectBinding(first,second)
@@ -1417,6 +1456,7 @@ function S.Configure(view,o)
         if not view.preview and (slot.effect or slot.effectNative) and not InCombatLockdown()then
             BindEffect(slot);slot.effectNeedsBind=false
         end
+        AnchorSkillTimer(slot,slot)
         slot.timerGate:SetAlpha(1);M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",1)
         if slot.effectNative then slot.effectNative:SetAlpha(0)end
         slot.spellCount=nil;slot.chargeCount=nil;slot.countGate:SetAlpha(1)
@@ -2015,31 +2055,17 @@ local function PaintEffect(slot,now,reversed)
 
     local native=slot.effectNative
     local useNative=effect and native and slot.boundEffect and not active and not slot.effectNeedsBind
+    if native then native:SetAlpha(useNative and 1 or 0)end
+    -- Forever reports some visible aura children as inaccessible to Lua.
+    -- Let the native group's width move both cooldown labels away on a match.
+    AnchorSkillTimer(slot,useNative and slot.effectTimerAnchor or slot)
     local present
-    if useNative and slot.effectPresence then
+    if useNative and slot.timerGateAnchor==slot and slot.effectPresence then
         present=Safe(slot.effectPresence.IsVisible,slot.effectPresence)
     end
     local preferAura=slot.auraBeforeCooldownName~=nil
-    if preferAura and useNative and slot.effectNativeTime then
-        -- Use the timer's own visibility when available. A native aura can
-        -- provide the countdown even when Lua cannot read the aura snapshot.
-        local label=slot.effectNativeTime
-        local visible=Safe(label.IsVisible,label)
-        if type(visible)=="boolean" then present=visible end
-        if not Readable(present) or present~=false then
-            local nativeEnd=CountdownEnd(slot.effectNativeSwipe)
-            if nativeEnd and nativeEnd>0 then present=nativeEnd>now end
-        end
-    end
     local nativeTimed=preferAura and useNative and Readable(present) and present==true
     local protectedTimer=preferAura and useNative and type(present)=="boolean" and not Readable(present)
-    if native then
-        if protectedTimer and native.SetAlphaFromBoolean and slot.timerGate.SetAlphaFromBoolean then
-            native:SetAlphaFromBoolean(present,1,0)
-        else
-            native:SetAlpha(useNative and (not preferAura or nativeTimed) and 1 or 0)
-        end
-    end
     if native then slot.baseIconFrame:SetAlpha(1)end
     slot.countGate:SetAlpha(1)
     slot.timerGate:SetAlpha(1)
@@ -2058,8 +2084,7 @@ local function PaintEffect(slot,now,reversed)
     end
     if useNative then
         if type(present)=="boolean" then
-            if not Readable(present) and slot.timerGate.SetAlphaFromBoolean
-                and (not preferAura or native.SetAlphaFromBoolean) then
+            if not Readable(present) and slot.timerGate.SetAlphaFromBoolean then
                 slot.timerGate:SetAlphaFromBoolean(present,0,1)
                 slot.countGate:SetAlphaFromBoolean(present,0,1)
                 if effect.timedOnly then slot.gcd:SetAlphaFromBoolean(present,0,1)end
@@ -2073,9 +2098,7 @@ local function PaintEffect(slot,now,reversed)
         end
     end
     if nativeTimed then return false,true end
-    if protectedTimer and native.SetAlphaFromBoolean and slot.timerGate.SetAlphaFromBoolean then
-        return false,false,present
-    end
+    if protectedTimer then return false,false,present end
     if slot.blizzardTimer then return false,true end
 end
 
