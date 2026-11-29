@@ -10557,3 +10557,25 @@ for _,row in ipairs(skillStrings)do
     for i,locale in ipairs(skillLocales)do M.localeTables[locale][row[1]]=row[i+1]end
     M.localeTables.esMX[row[1]]=M.localeTables.esES[row[1]]
 end
+
+M.localeTables.zhTW["仅战斗时显示"]="僅戰鬥時顯示"
+M.localeTables.zhTW["仅首领战时显示"]="僅首領戰時顯示"
+M.localeTables.enUS["仅战斗时显示"]="Show only in combat"
+M.localeTables.enUS["仅首领战时显示"]="Show only during boss encounters"
+M.localeTables.deDE["仅战斗时显示"]="Nur im Kampf anzeigen"
+M.localeTables.deDE["仅首领战时显示"]="Nur bei Bosskämpfen anzeigen"
+M.localeTables.frFR["仅战斗时显示"]="Afficher uniquement en combat"
+M.localeTables.frFR["仅首领战时显示"]="Afficher uniquement pendant les combats de boss"
+M.localeTables.esES["仅战斗时显示"]="Mostrar solo en combate"
+M.localeTables.esES["仅首领战时显示"]="Mostrar solo en encuentros de jefe"
+M.localeTables.esMX["仅战斗时显示"]="Mostrar solo en combate"
+M.localeTables.esMX["仅首领战时显示"]="Mostrar solo en encuentros de jefe"
+M.localeTables.itIT["仅战斗时显示"]="Mostra solo in combattimento"
+M.localeTables.itIT["仅首领战时显示"]="Mostra solo negli scontri con i boss"
+M.localeTables.ptBR["仅战斗时显示"]="Mostrar apenas em combate"
+M.localeTables.ptBR["仅首领战时显示"]="Mostrar apenas em encontros com chefes"
+M.localeTables.ruRU["仅战斗时显示"]="Показывать только в бою"
+M.localeTables.ruRU["仅首领战时显示"]="Показывать только в боях с боссами"
+M.localeTables.koKR["仅战斗时显示"]="전투 중에만 표시"
+M.localeTables.koKR["仅首领战时显示"]="우두머리 전투 중에만 표시"
+M:RebuildLocaleKeys()

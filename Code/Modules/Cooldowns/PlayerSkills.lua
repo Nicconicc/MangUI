@@ -14,7 +14,7 @@ local function SkillChecked(group,key)
     if key=="skillRangeRed" or key=="hideWithoutTarget" then return group[key]==true end
     return group[key]~=false
 end
-local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true}
+local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true,combatVisibility=true,bossVisibility=true}
 local soundFields={soundEnabled=true,soundWhen=true,sound=true,soundPath=true,soundID=true}
 local whiteGlow={1,1,1,1}
 local validBlizzardCategories={Essential=true,Utility=true,TrackedBuff=true}
@@ -141,6 +141,9 @@ function S.ValidEntries(entries)
         end
         for _,key in ipairs({"triggerGlow","maxStackGlow","onlyWhenTriggered","auraBeforeCooldown"})do
             if entry[key]~=nil and type(entry[key])~="boolean" then return false end
+        end
+        for _,key in ipairs({"combatVisibility","bossVisibility"})do
+            if entry[key]~=nil and entry[key]~="only" and entry[key]~="hide" then return false end
         end
         if entry.maxStacks~=nil and (type(entry.maxStacks)~="number" or entry.maxStacks%1~=0 or entry.maxStacks<0 or entry.maxStacks>999)then return false end
         if entry.slot~=nil and (type(entry.slot)~="number" or entry.slot%1~=0 or entry.slot<1 or entry.slot>19)then return false end
@@ -356,7 +359,7 @@ local function IsStarterList(entries)
     local entry=entries and #entries==1 and entries[1]
     if not entry or entry.type~="cooldown" or entry.value~="" or (entry.shortcut or "")~=""
         or entry.reverseDisplay or entry.showShortcut==false or entry.effect or entry.blizzardCooldownID
-        or entry.auraBeforeCooldown==false then return false end
+        or entry.auraBeforeCooldown==false or entry.combatVisibility or entry.bossVisibility then return false end
     local color=entry.shortcutColor
     return not color or (color[1]==1 and color[2]==1 and color[3]==1 and color[4]==1)
 end
@@ -2401,7 +2404,14 @@ local function ArmOpaqueSpellSound(slot,now,active,nativeTimer)
     return active,nativeTimer
 end
 
+local function MatchesVisibility(rule,active)
+    return rule==nil or (rule=="only" and active) or (rule=="hide" and not active)
+end
+
 local function LayoutSkillRow(view,o,entries,group)
+    local combat=not view.preview and M.Compat.Bool(Safe(InCombatLockdown))
+    local boss=view.skillBossEncounter
+    if not view.preview and boss==nil then boss=M.Compat.Bool(Safe(IsEncounterInProgress))end
     local direction=S.Direction(group)
     local changed=o.rowDirection~=direction
     local count=0
@@ -2409,7 +2419,8 @@ local function LayoutSkillRow(view,o,entries,group)
         local slot=o.skillIcons[i]
         local entry=slot.entry
         local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
-            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true))
+            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true)
+            and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
         if visible then count=count+1 end
         if slot.rowVisible~=visible then
             changed=true
@@ -2779,6 +2790,7 @@ function S.Paint(view,o,animateOnly)
 end
 local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
     SPELL_UPDATE_USABLE=true,ACTIONBAR_UPDATE_USABLE=true,ACTIONBAR_SLOT_CHANGED=true,
+    ENCOUNTER_START=true,ENCOUNTER_END=true,
     UPDATE_BINDINGS=true,UPDATE_MACROS=true,ACTIONBAR_PAGE_CHANGED=true,UPDATE_BONUS_ACTIONBAR=true,
     PLAYER_EQUIPMENT_CHANGED=true,UPDATE_SHAPESHIFT_FORM=true,UPDATE_SHAPESHIFT_FORMS=true,
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW=true,SPELL_ACTIVATION_OVERLAY_GLOW_HIDE=true,
@@ -2788,6 +2800,11 @@ local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=tr
     COOLDOWN_VIEWER_DATA_LOADED=true,COOLDOWN_VIEWER_TABLE_HOTFIXED=true,COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED=true}
 function S.Event(view,event,unit,castGUID,spellID)
     if not events[event] or (event=="UNIT_AURA" and unit~="target"and unit~="player") or (event=="UNIT_SPELLCAST_SUCCEEDED" and unit~="player")then return end
+    if event=="ENCOUNTER_START" or event=="ENCOUNTER_END" then
+        view.skillBossEncounter=event=="ENCOUNTER_START"
+        return
+    end
+    if event=="PLAYER_ENTERING_WORLD" then view.skillBossEncounter=nil end
     ObserveBlizzardEvent(event,unit)
     local activation=event=="SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" or event=="SPELL_ACTIVATION_OVERLAY_GLOW_HIDE"
     if activation and Number(unit) then
@@ -3102,6 +3119,30 @@ function S.BuildControls(e,parent,Row)
     local triggerColor=GlowColor(glow,"triggerGlowColor")
     local stackColor=GlowColor(maxGlow,"maxStackGlowColor")
     local playSound=EntryCheck("播放声音","soundEnabled",-261)
+    local function VisibilityCheck(label,key)
+        local check
+        check=W.Check(panel,label,function()
+            local state
+            Update(function(entry)
+                local current=entry[key]
+                if current==nil then state="only"
+                elseif current=="only" then state="hide" end
+                entry[key]=state
+            end)
+            check:SetVisibilityState(panel.entry and panel.entry[key])
+        end)
+        local reverseMark=check:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        reverseMark:SetPoint("CENTER",0,0);reverseMark:SetText("X")
+        reverseMark:SetTextColor(1,.15,.15)
+        function check:SetVisibilityState(state)
+            self:SetChecked(state=="only")
+            reverseMark:SetShown(state=="hide")
+        end
+        check:SetVisibilityState(nil)
+        return check
+    end
+    local combatVisibility=VisibilityCheck("仅战斗时显示","combatVisibility")
+    local bossVisibility=VisibilityCheck("仅首领战时显示","bossVisibility")
     local when=Choice("播放时机",{{name="触发开始时播放",path="start"},{name="触发结束时播放",path="finish"}},208,
         function(entry,value)entry.soundWhen=value end)
     when:SetPoint("TOPLEFT",0,-325)
@@ -3196,11 +3237,15 @@ function S.BuildControls(e,parent,Row)
         -- Pull the sound row up for entries without the aura-source checkbox.
         local offset=((aura or combined or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff")) and 0 or 33)-auraRow
         playSound:SetPoint("TOPLEFT",-4,-295+offset)
-        when:SetPoint("TOPLEFT",0,-325+offset);sound:SetPoint("TOPLEFT",0,-379+offset)
-        soundLabel:SetPoint("TOPLEFT",0,-430+offset);soundInput:SetPoint("TOPLEFT",0,-447+offset)
+        combatVisibility:SetPoint("TOPLEFT",-4,-328+offset)
+        bossVisibility:SetPoint("TOPLEFT",-4,-361+offset)
+        combatVisibility:SetVisibilityState(entry.combatVisibility)
+        bossVisibility:SetVisibilityState(entry.bossVisibility)
+        when:SetPoint("TOPLEFT",0,-391+offset);sound:SetPoint("TOPLEFT",0,-445+offset)
+        soundLabel:SetPoint("TOPLEFT",0,-496+offset);soundInput:SetPoint("TOPLEFT",0,-513+offset)
         when:SetShown(soundEnabled);sound:SetShown(soundEnabled);hear:SetShown(soundEnabled)
         soundLabel:SetShown(extended);soundInput:SetShown(extended)
-        panelRow.height=(extended and 482 or (soundEnabled and 430 or 333))-offset
+        panelRow.height=(extended and 548 or (soundEnabled and 496 or 399))-offset
         panel:SetHeight(panelRow.height)
         if soundEnabled then when:SetValue(entry.soundWhen or "start");sound:SetValue(selectedSound)end
         if extended then

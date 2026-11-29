@@ -193,6 +193,30 @@ local descriptions = {
         "블리자드의 ‘%s’ 그룹에서 항목 추가, 제거, 순서 변경을 자동으로 반영합니다. 체크를 해제하면 이후 자동 갱신이 중지되고 기존 항목은 유지됩니다.",
         "勾選後，MangUI 會自動跟隨暴雪「%s」分組的增刪和排序。取消勾選會停止後續自動更新，已匯入的項目會保留。",
     },
+    ["仅战斗时显示"] = {
+        "空白：不限战斗状态。黄色 ✓：仅在战斗时显示。红色 ×：在战斗时隐藏。再次点击恢复空白。两个条件同时设置时，图标须同时满足。",
+        "Blank: no combat restriction. Yellow ✓: show only during combat. Red ×: hide during combat. Click again to clear. The icon must meet both conditions if both are set.",
+        "Leer: keine Einschränkung für Kämpfe. Gelbes ✓: nur während Kämpfe anzeigen. Rotes ×: während Kämpfe ausblenden. Erneut klicken zum Zurücksetzen. Sind beide Bedingungen gesetzt, müssen beide erfüllt sein.",
+        "Vide : aucune restriction liée à un combat. ✓ jaune : afficher uniquement pendant un combat. × rouge : masquer pendant un combat. Cliquez de nouveau pour effacer. Les deux conditions doivent être remplies si elles sont définies.",
+        "Vacío: sin restricción de combate. ✓ amarillo: mostrar solo durante combate. × roja: ocultar durante combate. Pulsa de nuevo para borrar. Si se establecen ambas condiciones, deben cumplirse las dos.",
+        "Vuoto: nessuna restrizione per il combattimento. ✓ giallo: mostra solo durante il combattimento. × rossa: nascondi durante il combattimento. Fai clic di nuovo per azzerare. Se imposti entrambi i criteri, devono valere tutti e due.",
+        "Vazio: sem restrição de combate. ✓ amarelo: mostrar apenas durante combate. × vermelho: ocultar durante combate. Clique novamente para limpar. Se ambas as condições forem definidas, as duas precisam ser atendidas.",
+        "Пусто: нет ограничения для боя. Жёлтая ✓: показывать только во время боя. Красный ×: скрывать во время боя. Нажмите ещё раз для сброса. Если заданы оба условия, должны выполняться оба.",
+        "빈칸: 전투 상태와 무관하게 표시합니다. 노란색 ✓: 전투 중에만 표시합니다. 빨간색 ×: 전투 중에는 숨깁니다. 다시 클릭하면 해제됩니다. 두 조건을 모두 설정하면 둘 다 충족해야 합니다.",
+        "空白：不限戰鬥狀態。黃色 ✓：僅在戰鬥時顯示。紅色 ×：在戰鬥時隱藏。再點一次恢復空白。若同時設定兩項，圖示須同時符合。",
+    },
+    ["仅首领战时显示"] = {
+        "空白：不限首领战状态。黄色 ✓：仅在首领战时显示。红色 ×：在首领战时隐藏。再次点击恢复空白。两个条件同时设置时，图标须同时满足。",
+        "Blank: no boss encounters restriction. Yellow ✓: show only during boss encounters. Red ×: hide during boss encounters. Click again to clear. The icon must meet both conditions if both are set.",
+        "Leer: keine Einschränkung für Bosskämpfe. Gelbes ✓: nur während Bosskämpfe anzeigen. Rotes ×: während Bosskämpfe ausblenden. Erneut klicken zum Zurücksetzen. Sind beide Bedingungen gesetzt, müssen beide erfüllt sein.",
+        "Vide : aucune restriction liée à un combat de boss. ✓ jaune : afficher uniquement pendant un combat de boss. × rouge : masquer pendant un combat de boss. Cliquez de nouveau pour effacer. Les deux conditions doivent être remplies si elles sont définies.",
+        "Vacío: sin restricción de encuentros de jefe. ✓ amarillo: mostrar solo durante encuentros de jefe. × roja: ocultar durante encuentros de jefe. Pulsa de nuevo para borrar. Si se establecen ambas condiciones, deben cumplirse las dos.",
+        "Vuoto: nessuna restrizione per gli scontri con i boss. ✓ giallo: mostra solo durante gli scontri con i boss. × rossa: nascondi durante gli scontri con i boss. Fai clic di nuovo per azzerare. Se imposti entrambi i criteri, devono valere tutti e due.",
+        "Vazio: sem restrição de encontros com chefes. ✓ amarelo: mostrar apenas durante encontros com chefes. × vermelho: ocultar durante encontros com chefes. Clique novamente para limpar. Se ambas as condições forem definidas, as duas precisam ser atendidas.",
+        "Пусто: нет ограничения для боя с боссом. Жёлтая ✓: показывать только во время боя с боссом. Красный ×: скрывать во время боя с боссом. Нажмите ещё раз для сброса. Если заданы оба условия, должны выполняться оба.",
+        "빈칸: 우두머리 전투 상태와 무관하게 표시합니다. 노란색 ✓: 우두머리 전투 중에만 표시합니다. 빨간색 ×: 우두머리 전투 중에는 숨깁니다. 다시 클릭하면 해제됩니다. 두 조건을 모두 설정하면 둘 다 충족해야 합니다.",
+        "空白：不限首領戰狀態。黃色 ✓：僅在首領戰時顯示。紅色 ×：在首領戰時隱藏。再點一次恢復空白。若同時設定兩項，圖示須同時符合。",
+    },
 }
 
 function M:SettingTooltip(label)
