@@ -22,6 +22,9 @@ local monitorPreview={
     raidBuffs={list="raidBuffs",slots="buffIcons"},
     commonItems={list="commonItems",slots="itemIcons"},
 }
+local function HasIconEditor(group)
+    return group and (group.compound=="playerSkillMonitor" or group.compound=="receivedBuffs")
+end
 
 local function SkillInsertion(group,targetIndex,x,center)
     local onLeft=x<center
@@ -67,10 +70,10 @@ local function MonitorTarget(e,drag)
                 left,right,top,bottom=left*ratio,right*ratio,top*ratio,bottom*ratio
                 local center=(left+right)/2
                 local gap=math.abs(x-center)
-                local inBand=group.compound~="playerSkillMonitor" or (y>=bottom-12 and y<=top+12)
+                local inBand=not HasIconEditor(group) or (y>=bottom-12 and y<=top+12)
                 if ((drag and inBand) or (x>=left and x<=right and y>=bottom and y<=top)) and (not distance or gap<distance)then
                     best,distance={group=group,list=list,entry=list[index],slot=slot,index=index,texture=item.texture},gap
-                    if drag and group.compound=="playerSkillMonitor" then
+                    if drag and HasIconEditor(group) then
                         best.insertIndex,best.insertSide=SkillInsertion(group,index,x,center)
                     end
                 end
@@ -87,7 +90,7 @@ end
 
 local function UpdateMonitorHighlight(e)
     local drag=e.monitorDrag
-    local isSkillDrag=drag and drag.group.compound=="playerSkillMonitor"
+    local isSkillDrag=drag and HasIconEditor(drag.group)
     if isSkillDrag then drag.moved=SkillDragHasMoved(drag)end
     local moving=drag and (not isSkillDrag or drag.moved)
     local target=MonitorTarget(e,moving and drag or nil)
@@ -126,7 +129,7 @@ end
 
 local function BeginMonitorDrag(e,target)
     local slot,ghost=target.slot,e.monitorGhost
-    ghost:SetAlpha(target.group.compound=="playerSkillMonitor" and .5 or 1)
+    ghost:SetAlpha(HasIconEditor(target.group) and .5 or 1)
     local icon=target.texture
     local scale=slot:GetEffectiveScale()
     local x,y=GetCursorPosition();local cx,cy=slot:GetCenter()
@@ -152,13 +155,14 @@ end
 local function EndMonitorDrag(e)
     local drag=e.monitorDrag
     if not drag then return end
-    local skill=drag.group.compound=="playerSkillMonitor"
+    local skill=HasIconEditor(drag.group)
     local moving=not skill or SkillDragHasMoved(drag)
     local target=MonitorTarget(e,moving and drag or nil)
     CancelMonitorDrag(e)
     if not target or drag.list[drag.index]~=drag.entry or not M:CanEdit()then return end
     if skill and not moving then
         if target.entry==drag.entry then
+            if drag.group.compound=="receivedBuffs" and M.ReceivedBuffs.FlushEditor then M.ReceivedBuffs.FlushEditor()end
             e.skillEntry=drag.entry;e.propScroll:SetVerticalScroll(0)
             M:RefreshEditor(true)
         end
@@ -277,6 +281,7 @@ local function RefreshSkillButtons(e,group)
     if not object then return end
     local S=M.PlayerSkillMonitor
     local function Flush()
+        if M.ReceivedBuffs.FlushEditor then M.ReceivedBuffs.FlushEditor()end
         local panel=e.skillMonitorPanel
         if panel and panel.edit then panel.edit:ClearFocus()end
         if panel and panel.soundInput then panel.soundInput:ClearFocus()end
@@ -284,22 +289,27 @@ local function RefreshSkillButtons(e,group)
     if not e.skillAdd then
         e.skillAdd=W.Button(e.input,"+",32,function()
             local owner=Selected()
-            if not owner or owner.compound~="playerSkillMonitor" or not M:CanEdit()then return end
+            if not HasIconEditor(owner) or not M:CanEdit()then return end
             Flush()
             local entry
             for _,candidate in ipairs(owner.monitors)do
-                if candidate.value=="" and candidate.type=="cooldown" then entry=candidate;break end
+                if candidate.value=="" and (owner.compound=="receivedBuffs" or candidate.type=="cooldown") then entry=candidate;break end
             end
-            if not entry then entry=S.NewEntry();owner.monitors[#owner.monitors+1]=entry end
+            if not entry then
+                entry=owner.compound=="receivedBuffs" and M.ReceivedBuffs.NewEntry() or S.NewEntry()
+                owner.monitors[#owner.monitors+1]=entry
+            end
             e.skillEntry=entry;e.propScroll:SetVerticalScroll(0);M:Commit()
         end)
+        W.SetControlTooltip(e.skillAdd,"添加监控")
         e.skillDeletes={}
     end
     local add=e.skillAdd
     add:SetFrameLevel(e.input:GetFrameLevel()+5)
     local entries=object.entries or {}
     local rightIndex=S.Direction(group)=="LEFT" and 1 or #entries
-    local rightSlot=#entries>0 and object.skillIcons[rightIndex]
+    local slots=object[monitorPreview[group.id].slots]
+    local rightSlot=#entries>0 and slots and slots[rightIndex]
     local iconScale=(rightSlot or object.frame):GetEffectiveScale()/add:GetEffectiveScale()
     local width,height
     if rightSlot then width,height=rightSlot:GetWidth(),rightSlot:GetHeight()
@@ -310,7 +320,7 @@ local function RefreshSkillButtons(e,group)
     else add:SetPoint("CENTER",object.frame,"CENTER",0,0)end
     add:Show()
     for i=1,math.max(#entries,#e.skillDeletes)do
-        local slot=object.skillIcons and object.skillIcons[i]
+        local slot=slots and slots[i]
         local entry=entries[i]
         local button=e.skillDeletes[i]
         if entry and slot then
@@ -321,6 +331,7 @@ local function RefreshSkillButtons(e,group)
                 button:SetScript("OnEnter",function()label:SetTextColor(1,.72,.64)end)
                 local function Dim()label:SetTextColor(1,.22,.22)end
                 button:SetScript("OnLeave",Dim);button:SetScript("OnHide",Dim)
+                W.SetControlTooltip(button,"删除")
                 button:SetScript("OnClick",function(self)
                     local owner=Selected()
                     if owner~=self.owner or not M:CanEdit()then return end
@@ -527,7 +538,7 @@ function M:RefreshEditor(unchanged)
     R.Apply(e.view,self.db.design,unchanged==true)
     if e.mainPreview or HasDedicatedPreview(selected) or not e.fit or e.refit then self:FitPreview();e.refit=false end
     RefreshChatToggles(e,chatPreview and selected)
-    RefreshSkillButtons(e,selected and selected.compound=="playerSkillMonitor" and selected)
+    RefreshSkillButtons(e,HasIconEditor(selected) and selected)
     if e.previewXYIcon then
         local occupied=false
         for _,hint in ipairs({e.previewDragHint,e.previewDistanceHint,e.previewThreatHint,e.previewChatHint,e.previewSystemHint})do

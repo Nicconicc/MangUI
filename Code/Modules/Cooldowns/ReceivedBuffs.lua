@@ -28,11 +28,11 @@ end
 function I.Group(design)
     for _,node in ipairs(design and design.nodes or {})do if node.id=="receivedBuffs"then return node end end
 end
-function I.Entries(group)
-    local result={};for _,entry in ipairs(group.monitors or {})do if entry.value~=""then result[#result+1]=entry end end;return result
+function I.Entries(group,draft)
+    local result={};for _,entry in ipairs(group.monitors or {})do if entry.value~="" or entry==draft then result[#result+1]=entry end end;return result
 end
 function I.MoveBounds(group)
-    local count=math.max(1,#I.Entries(group));return S.RowOffset(group,count),20,math.max(180,count*44+20),112
+    local count=math.max(1,#I.Entries(group));return S.RowOffset(group,count),20,math.max(180,S.IconSize(group)+(count-1)*S.IconPitch(group)+24),112
 end
 function I.RestorePosition(group,reference)
     local x,y=240,-120
@@ -51,6 +51,8 @@ function M:EnsureReceivedBuffs(design)
     end
     if not I.ValidEntries(group.monitors)then group.monitors={I.NewEntry()}end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
+    for key,limits in pairs(S.IconLimits)do group[key]=M.Clamp(tonumber(group[key]) or limits[3],limits[1],limits[2])end
+    group.skillCooldownSwipe=group.skillCooldownSwipe~=false
     group.growthDirection=S.Direction(group)
     for _,entry in ipairs(group.monitors)do
         entry.value=S.Input(entry.value);entry.soundEnabled=entry.soundEnabled==true

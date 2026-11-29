@@ -9,6 +9,7 @@ local auraTypes={
 }
 local auraKinds={"buff","debuff","targetBuff","playerDebuff"}
 local skillNumeric={skillIconScale={.5,2,1},skillIconSpacing={0,10,4}}
+S.IconLimits=skillNumeric
 local skillChecks={"skillCooldownSwipe","skillShowGCD","skillShowShortcut"}
 local function SkillChecked(group,key)
     if key=="skillRangeRed" or key=="hideWithoutTarget" then return group[key]==true end
@@ -85,11 +86,14 @@ function S.Direction(group)
     local direction=group and group.growthDirection
     return (direction=="LEFT"or direction=="RIGHT")and direction or "CENTER"
 end
+local function UsesIconAppearance(group)
+    return group and (group.compound=="playerSkillMonitor" or group.compound=="receivedBuffs")
+end
 function S.IconSize(group)
-    return group and group.compound=="playerSkillMonitor" and 40*(group.skillIconScale or 1) or 40
+    return 40*(UsesIconAppearance(group) and group.skillIconScale or 1)
 end
 function S.IconPitch(group)
-    return S.IconSize(group)+(group and group.compound=="playerSkillMonitor" and (group.skillIconSpacing or 4) or 4)
+    return S.IconSize(group)+(UsesIconAppearance(group) and group.skillIconSpacing or 4)
 end
 function S.RowOffset(group,count)
     local extent=math.max(0,count-1)*S.IconPitch(group)/2;local direction=S.Direction(group)

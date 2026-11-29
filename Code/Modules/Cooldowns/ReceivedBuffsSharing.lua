@@ -33,6 +33,7 @@ function M:ApplyReceivedBuffsString(input)
     local config=self:ImportReceivedBuffsString(input)
     if not config then return false,"配置字符串无效或已损坏，请检查是否完整复制。"end
     if I.FlushEditor then I.FlushEditor()end
+    if self.editor and self.selection=="receivedBuffs" then self.editor.skillEntry=nil end
     self.byID.receivedBuffs.monitors=M.Copy(config.entries)
     self:EnsureReceivedBuffs(self.db.design);self:Commit();return true
 end

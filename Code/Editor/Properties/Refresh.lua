@@ -429,8 +429,6 @@ local function RefreshProperties(self)
         e.raidBuffsGuidePanel:Refresh(n)
     end
     if n.compound=="receivedBuffs"then
-        e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
-        e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
         e.receivedBuffPanel:Refresh(n)
     end
     if n.compound=="raidVulnerability"then
@@ -484,7 +482,8 @@ local function RefreshProperties(self)
             elseif n.compound=="raidBuffs"then
                 visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsSharedRows"or row.key=="raidBuffsGuideSettings"
             elseif n.compound=="receivedBuffs"then
-                visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="skillMonitorDirection"or row.key=="receivedBuffSharing"or row.key=="receivedBuffItems"
+                if e.skillEntry then visible=row.key=="receivedBuffEntry"
+                else visible=row.key=="receivedBuffAppearance" or row.key=="receivedBuffSharing"end
             elseif n.compound=="raidVulnerability"then
                 visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"or row.key=="raidVulnerabilitySharedRows"
             elseif n.compound=="commonItems"then
@@ -563,7 +562,7 @@ local function RefreshProperties(self)
         end
         if e.mainPreview and row.key=="overallScale" and n.compound~="targetCast" then visible=false end
         if row.key=="moduleGuideSettings"then visible=M.ModuleGuides.Supports(n) and n.id~="raidBuffs"
-            and (n.compound~="playerSkillMonitor" or not e.skillEntry)end
+            and ((n.compound~="playerSkillMonitor" and n.compound~="receivedBuffs") or not e.skillEntry)end
         if M.DisplayModes.IsBar(n) then
             visible=row.key=="hpMaterial" or row.key=="width" or row.key=="height" or row.key=="barBackgroundColor"
                 or (n.id=="minimalHealth" and row.key=="healthColors")
@@ -618,7 +617,7 @@ local function RefreshProperties(self)
         if visible and previousSection and previousSection~=entry.section then
             height=PropertyDivider(e,height)
             if row.key=="moduleGuideSettings"or (n.compound=="raidBuffs"and (row.key=="raidBuffsSharing"or row.key=="raidBuffsSharedRows"or row.key=="raidBuffsGuideSettings"))
-                or (n.compound=="receivedBuffs"and (row.key=="receivedBuffSharing"or row.key=="receivedBuffItems"))
+                or (n.compound=="receivedBuffs"and row.key=="receivedBuffSharing")
                 or (n.compound=="raidVulnerability"and (row.key=="raidVulnerabilitySharing"or row.key=="raidVulnerabilitySharedRows"))
                 or (n.compound=="commonItems"and (row.key=="commonItemsSharing"or row.key=="commonItemsSharedRows"))
                 or (n.compound=="playerSkillMonitor"and (row.key=="skillMonitorSharing"or row.key=="skillMonitorItems"))
