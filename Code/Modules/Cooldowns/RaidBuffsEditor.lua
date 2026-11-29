@@ -115,7 +115,7 @@ function I.BuildControls(e,parent)
             row.early=W.Check(row,"少于该时间提前显示",function(value)
                 Flush();if Editable(row)then row.entry.earlyWarning=value==true;M:Commit()end
             end)
-            row.early:SetPoint("TOPLEFT",-4,-117)
+            row.early:SetPoint("TOPLEFT",-4,-148)
             row.minutes=W.Edit(row,72);row.minutes:SetMaxLetters(8);row.minutes:SetAutoFocus(false)
             row.inputs[#row.inputs+1]=row.minutes
             W.SetControlTooltip(row.minutes,"分钟","少于该时间提前显示")
@@ -167,11 +167,11 @@ function I.BuildControls(e,parent)
         row.item.placeholder:SetShown(W.InputValue(row.item)=="")
         row.alternative.placeholder:SetShown(W.InputValue(row.alternative)=="")
         row.early:SetChecked(entry.earlyWarning==true)
-        row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-116)
+        row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-147)
         row.minutes:SetShown(entry.earlyWarning==true);row.minutesLabel:SetShown(entry.earlyWarning==true)
         if not row.minutes:HasFocus()then row.minutes:SetText(tostring(entry.earlyMinutes or 3))end
-        local bottom=row.refreshOptions(entry,151)
-        M.MonitorSharing.RefreshClassControls(row,entry,width,-bottom-4)
+        M.MonitorSharing.RefreshClassControls(row,entry,width,-111)
+        local bottom=row.refreshOptions(entry,182)
         row:SetHeight(bottom+34)
         PreviewIcon(row)
         return bottom+74

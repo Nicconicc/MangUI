@@ -193,8 +193,6 @@ end
 local function Refresh()
     local view=M.live;local o=view and view.nodes.raidBuffsIcons
     if o then o.nextInfo=0;I.Paint(view,o,false)end
-    local received=view and view.nodes.receivedBuffsIcons
-    if received and M.ReceivedBuffs then received.nextInfo=0;M.ReceivedBuffs.Paint(view,received,false)end
     local vulnerability=view and view.nodes.raidVulnerabilityIcons
     if vulnerability and M.RaidVulnerability then vulnerability.nextInfo=0;M.RaidVulnerability.Paint(view,vulnerability,false)end
     if M.editor and M.editor.window:IsShown()and (M.selection=="raidBuffs"or M.selection=="receivedBuffs"or M.selection=="raidVulnerability")then M:RefreshProperties()end

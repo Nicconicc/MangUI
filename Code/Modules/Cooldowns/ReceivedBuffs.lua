@@ -2,19 +2,18 @@ local _,M=...
 local I,S,O={},M.PlayerSkillMonitor,M.PlayerOtherMonitor
 M.ReceivedBuffs=I
 I.Safe,I.Number,I.Readable=O.Safe,O.Number,O.Readable
-I.Sounds,I.Play=O.Sounds,O.Play
-function I.NewEntry()return {value="",soundEnabled=false,sound="kit:8960",soundPath="",soundID=""}end
+function I.NewEntry()return {type="buff",value="",onlyMine=false,soundEnabled=false,sound="kit:8960",soundPath="",soundID=""}end
 function I.ValidEntries(entries)
     if type(entries)~="table"or #entries>256 then return false end
     for key,entry in pairs(entries)do
         if type(key)~="number"or key%1~=0 or key<1 or key>#entries or type(entry)~="table"then return false end
         if type(entry.value)~="string"or #entry.value>384 then return false end
-        if entry.soundEnabled~=nil and type(entry.soundEnabled)~="boolean"then return false end
-        for _,field in ipairs({"sound","soundPath","soundID"})do
-            if entry[field]~=nil and (type(entry[field])~="string"or #entry[field]>1024)then return false end
-        end
         for field,value in pairs(entry)do
-            if field~="value"and field~="soundEnabled"and field~="sound"and field~="soundPath"and not O.AuraOption(field,value)then return false end
+            local fixedBuff=field=="type" and value=="buff"
+            local source=field=="onlyMine" and type(value)=="boolean"
+            local soundTiming=field=="soundWhen" and (value=="start" or value=="finish")
+            if field~="value" and not fixedBuff and not source and not soundTiming
+                and not O.AuraOption(field,value) then return false end
         end
     end
     for index=1,#entries do if type(entries[index])~="table"then return false end end
@@ -30,6 +29,18 @@ function I.Group(design)
 end
 function I.Entries(group,draft)
     local result={};for _,entry in ipairs(group.monitors or {})do if entry.value~="" or entry==draft then result[#result+1]=entry end end;return result
+end
+local function NormalizeEntries(entries)
+    for _,entry in ipairs(entries)do
+        entry.type="buff"
+        entry.onlyMine=entry.onlyMine==true
+        entry.value=S.Input(entry.value)
+        entry.soundEnabled=entry.soundEnabled==true
+        entry.sound=entry.sound or "kit:8960"
+        entry.soundPath=entry.soundPath or ""
+        entry.soundID=entry.soundID or ""
+        if entry.maxStackGlow and (entry.maxStacks or 0)<2 then entry.maxStacks=2 end
+    end
 end
 function I.MoveBounds(group)
     local count=math.max(1,#I.Entries(group));return S.RowOffset(group,count),20,math.max(180,S.IconSize(group)+(count-1)*S.IconPitch(group)+24),112
@@ -54,10 +65,9 @@ function M:EnsureReceivedBuffs(design)
     for key,limits in pairs(S.IconLimits)do group[key]=M.Clamp(tonumber(group[key]) or limits[3],limits[1],limits[2])end
     group.raidOnly=group.raidOnly==true
     group.growthDirection=S.Direction(group)
-    for _,entry in ipairs(group.monitors)do
-        entry.value=S.Input(entry.value);entry.soundEnabled=entry.soundEnabled==true
-        entry.sound=entry.sound or "kit:8960";entry.soundPath=entry.soundPath or "";entry.soundID=entry.soundID or ""
-    end
+    group.skillShowGCD=false
+    group.skillShowShortcut=false
+    NormalizeEntries(group.monitors)
     for _,node in ipairs(design.nodes)do if node.id=="receivedBuffsIcons"then return end end
     design.nodes[#design.nodes+1]={id="receivedBuffsIcons",label="玩家获取他人增益监控",kind="receivedbuffs",parent=group.id,
         internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=40,height=66,autoWidth=true,
@@ -73,6 +83,7 @@ function M:BindReceivedBuffs()
     -- lists in saved variables for recovery without switching to them.
     if not I.ValidEntries(db.receivedBuffsShared)then db.receivedBuffsShared=M.Copy(group.monitors)end
     group.monitors=M.Copy(db.receivedBuffsShared)
+    NormalizeEntries(group.monitors)
 end
 function M:ImportReceivedBuffs(config)
     local group=I.Group(self.db.design)

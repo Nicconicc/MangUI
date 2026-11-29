@@ -1027,7 +1027,7 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
     end
     frame.monitorTime=frame:CreateFontString(nil,"OVERLAY");Font(frame.monitorTime)
     frame.monitorTime:SetPoint("BOTTOM",frame,"TOP",0,7)
-    M.MasqueIcons.Attach(frame.monitorIcon,"playerSkillMonitor",40,40)
+    M.MasqueIcons.Attach(frame.monitorIcon,slot.masqueGroup,40,40)
     frame:SetIcon(frame.monitorIcon);frame:SetDurationText(frame.monitorTime,S.DurationTextOptions())
     frame.monitorCount=frame:CreateFontString(nil,"OVERLAY");CountFont(frame.monitorCount)
     frame.monitorCount:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(frame.monitorCount,{})
@@ -1074,7 +1074,7 @@ local function NativeAura(slot,aura,reversed)
             slot.nativeBackdrop=backdrop:CreateTexture(nil,"ARTWORK");slot.nativeBackdrop:SetAllPoints()
             slot.nativeBackdrop:SetTexture(M:TextureFile(slot.customFallbackIcon))
             slot.nativeBackdrop:SetDesaturated(not reversed);slot.nativeBackdrop:SetAlpha(reversed and 1 or .5)
-            M.MasqueIcons.Attach(slot.nativeBackdrop,"playerSkillMonitor",40,40)
+            M.MasqueIcons.Attach(slot.nativeBackdrop,slot.masqueGroup,40,40)
         end
     end
     local width=slot.nativeBackdrop and S.auraBackdropLayoutWidth or 40
@@ -1117,6 +1117,7 @@ end
 local function Icon(view,o,i)
     local slot=o.skillIcons[i];if slot then return slot end
     slot=CreateFrame("Frame",nil,o.frame);slot:SetSize(40,40);slot:EnableMouse(true)
+    slot.masqueGroup=o.spec.parent=="receivedBuffs" and "receivedBuffs" or "playerSkillMonitor"
     slot.baseIconFrame=CreateFrame("Frame",nil,slot);slot.baseIconFrame:SetAllPoints();slot.baseIconFrame:EnableMouse(false)
     slot.texture=slot.baseIconFrame:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
     local timerTemplate=M.Compat.interface==16001 and C_XMLUtil and C_XMLUtil.GetTemplateInfo
@@ -1163,7 +1164,7 @@ local function Icon(view,o,i)
         GameTooltip:Show()
     end)
     slot:SetScript("OnLeave",function()GameTooltip:Hide()end)
-    if not view.preview then M.MasqueIcons.Attach(slot.texture,"playerSkillMonitor",40,40) end
+    if not view.preview then M.MasqueIcons.Attach(slot.texture,slot.masqueGroup,40,40) end
     o.skillIcons[i]=slot;return slot
 end
 local Shortcut
@@ -2557,10 +2558,13 @@ function S.Paint(view,o,animateOnly)
     local group=view.byID[o.spec.parent]
     local shown=o.spec.enabled~=false and (view.preview or group.enabled~=false) and not(view.hidden and view.hidden[o.spec.id])
     if shown and not view.preview and group.hideWithoutTarget==true then shown=M.Compat.Bool(Safe(UnitExists,"target"))end
+    if shown and not view.preview and group.id=="receivedBuffs" and group.raidOnly then
+        shown=M.Compat.Bool(Safe(IsInRaid)) or (Number(Safe(GetNumRaidMembers)) or 0)>0
+    end
     if o.frame:IsShown()~=shown then o.frame:SetShown(shown)end
     if not shown then return end
     local now=GetTime();local entries=o.entries or {}
-    if view.preview and not o.skillEditorPreview and #entries==0 then entries=samples end
+    if view.preview and not o.skillEditorPreview and #entries==0 and group.id~="receivedBuffs" then entries=samples end
     if not view.preview then
         local kinds=o.skillKinds
         local spells=kinds.cooldown or kinds.usable or kinds.blizzard or kinds.buffCooldown or kinds.debuffCooldown
@@ -2920,6 +2924,10 @@ function S.Event(view,event,unit,castGUID,spellID)
         S.bindingRevision=(S.bindingRevision or 0)+1
     end
     if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_TAB" or event=="PLAYER_ENTERING_WORLD" then learnedSpells=nil end
+    local received=view.nodes.receivedBuffsIcons
+    if received and received.monitorDirty and not received.removed then
+        S.RefreshEvents(received,event,unit,castGUID,spellID,activation)
+    end
     for _,id in ipairs(characterModules)do
         local o=view.nodes[id.."Icons"]
         if o and o.monitorDirty then
@@ -3086,7 +3094,7 @@ function S.BuildControls(e,parent,Row)
         return owner and owner.compound=="playerSkillMonitor" and owner
     end
     local function Editable(owner,entry)
-        return owner and owner==Current() and S.EntryIndex(owner,entry) and M:CanEdit()
+        return owner and owner==M.byID[M.selection] and S.EntryIndex(owner,entry) and M:CanEdit()
     end
     local function Panel(height,key)
         local frame=CreateFrame("Frame",nil,parent);frame:SetSize(470,height)
@@ -3104,6 +3112,7 @@ function S.BuildControls(e,parent,Row)
     end
     panel=S.EntryBody(e,"playerSkillMonitor","monitors",Flush)
     e.skillMonitorPanel=panel
+    e.monitorEntryPanel.bodies.receivedBuffs=panel
     imports.available=S.AddBlizzardCooldownButton and S.AddBlizzardCooldownButton(imports,Current,Flush)
     e.skillMonitorImport=imports
     W.SettingsSectionTitle(share,"配置分享",10)
@@ -3212,6 +3221,14 @@ function S.BuildControls(e,parent,Row)
     end
     local equipment=Choice("装备位置",equipmentSlots,190,function(entry,value)entry.slot=tonumber(value)end)
     equipment:SetPoint("TOPLEFT",160,-34)
+    local fixedAuraLabels={}
+    for _,field in ipairs({{"监控类型","Buff/Debuff",0},{"单位","玩家",160},{"类型","Buff",285}})do
+        for i,label in ipairs({field[1],field[2]})do
+            local text=W.Label(panel,label)
+            text:SetPoint("TOPLEFT",field[3],i==1 and -34 or -56)
+            fixedAuraLabels[#fixedAuraLabels+1]=text
+        end
+    end
 
     local icon=CreateFrame("Button",nil,panel);icon:SetSize(26,26);icon:SetPoint("TOPLEFT",0,-92)
     icon.texture=icon:CreateTexture(nil,"ARTWORK");icon.texture:SetAllPoints()
@@ -3260,7 +3277,12 @@ function S.BuildControls(e,parent,Row)
     local onlyWhenTriggered=EntryCheck("仅触发时显示","onlyWhenTriggered",-96)
     local auraFirst=EntryCheck("先显示Buff/Debuff计时，结束后显示冷却计时","auraBeforeCooldown",-129)
     local glow=EntryCheck("触发发光","triggerGlow",-129)
-    local maxGlow=EntryCheck("最大层数发光","maxStackGlow",-162)
+    local maxGlow=W.Check(panel,"最大层数发光",function(value)
+        Update(function(entry)
+            entry.maxStackGlow=value==true
+            if value and auraTypes[entry.type] and (entry.maxStacks or 0)<2 then entry.maxStacks=2 end
+        end)
+    end)
     local reverse=EntryCheck("反转褪色效果","reverseDisplay",-195)
     local onlyMine=EntryCheck("只来源于自己","onlyMine",-228)
     local function GlowColor(check,key)
@@ -3279,6 +3301,12 @@ function S.BuildControls(e,parent,Row)
     end
     local triggerColor=GlowColor(glow,"triggerGlowColor")
     local stackColor=GlowColor(maxGlow,"maxStackGlowColor")
+    local stackLimit=W.SpinBox(panel,112,2,999,1)
+    stackLimit:SetPoint("LEFT",stackColor,"RIGHT",16,0)
+    stackLimit:SetHoverTooltip("光环层数","最大层数发光")
+    stackLimit:SetScript("OnValueChanged",function(self,value)
+        if not self.updating then Update(function(entry)entry.maxStacks=value end)end
+    end)
     local playSound=EntryCheck("播放声音","soundEnabled",-261)
     local function VisibilityCheck(label,key)
         return W.VisibilityCheck(panel,label,function()
@@ -3340,8 +3368,12 @@ function S.BuildControls(e,parent,Row)
         local aura=auraTypes[entry.type]
         local combined=effectTypes[entry.type]
         local isEquipment=entry.type=="equipment"
+        local fixedAura=owner.id=="receivedBuffs"
+        kind:SetShown(not fixedAura)
+        for _,label in ipairs(fixedAuraLabels)do label:SetShown(fixedAura)end
         kind:SetValue((aura or combined) and "aura" or entry.type)
-        unit:SetShown(aura~=nil or combined~=nil);filter:SetShown(aura~=nil or combined~=nil)
+        unit:SetShown(not fixedAura and (aura~=nil or combined~=nil))
+        filter:SetShown(not fixedAura and (aura~=nil or combined~=nil))
         if aura or combined then
             local category=aura or auraTypes[combined]
             unit:SetValue(category.unit)
@@ -3366,6 +3398,10 @@ function S.BuildControls(e,parent,Row)
         reverse:SetPoint("TOPLEFT",-4,-229-auraRow)
         glow:SetChecked(TriggerGlowEnabled(entry))
         maxGlow:SetChecked(entry.maxStackGlow==true)
+        stackLimit:SetShown(aura~=nil and entry.maxStackGlow==true)
+        stackLimit.updating=true
+        stackLimit:SetValue(math.max(2,entry.maxStacks or 2))
+        stackLimit.updating=false
         triggerColor:SetColor(entry.triggerGlowColor or whiteGlow)
         stackColor:SetColor(entry.maxStackGlowColor or whiteGlow)
         reverse:SetChecked(entry.reverseDisplay==true)
@@ -3377,9 +3413,9 @@ function S.BuildControls(e,parent,Row)
         playSound:SetChecked(soundEnabled)
         -- Pull the sound row up for entries without the aura-source checkbox.
         local offset=((aura or combined or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff")) and 0 or 33)-auraRow
-        playSound:SetPoint("TOPLEFT",-4,-295+offset)
-        combatVisibility:SetPoint("TOPLEFT",-4,-328+offset)
-        bossVisibility:SetPoint("TOPLEFT",-4,-361+offset)
+        combatVisibility:SetPoint("TOPLEFT",-4,-295+offset)
+        bossVisibility:SetPoint("TOPLEFT",-4,-328+offset)
+        playSound:SetPoint("TOPLEFT",-4,-361+offset)
         combatVisibility:SetVisibilityState(entry.combatVisibility)
         bossVisibility:SetVisibilityState(entry.bossVisibility)
         when:SetPoint("TOPLEFT",0,-391+offset);sound:SetPoint("TOPLEFT",0,-445+offset)

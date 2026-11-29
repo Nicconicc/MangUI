@@ -417,7 +417,6 @@ function M:StartLive()
         end
         -- Each team aura monitor consumes the dirty scan once in the frame refresh.
         if M.RaidVulnerability then Dispatch("raidVulnerability",M.RaidVulnerability.Event,M.live,event,unit,true)end
-        if M.ReceivedBuffs then Dispatch("receivedBuffs",M.ReceivedBuffs.Event,M.live,event,unit,true)end
         if M.RaidBuffMonitor then Dispatch("raidBuffs",M.RaidBuffMonitor.Event,M.live,event,unit,true)end
         if M.ChatButtons and chatEvents[event] then Dispatch("chatButtons",M.ChatButtons.Event,M.live,event) end
         local combatEvent=event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED"

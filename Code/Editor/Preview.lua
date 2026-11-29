@@ -17,9 +17,9 @@ local UpdatePreviewGrid=private.UpdatePreviewGrid
 local monitorPreview={
     playerSkillMonitor={list="monitors",slots="skillIcons"},
     playerSkillMonitor2={list="monitors",slots="skillIcons"},
-    receivedBuffs={list="monitors",slots="buffIcons"},
-    raidVulnerability={list="raidVulnerability",slots="buffIcons"},
-    raidBuffs={list="raidBuffs",slots="buffIcons"},
+    receivedBuffs={list="monitors",slots="skillIcons",canvasInput=true},
+    raidVulnerability={list="raidVulnerability",slots="buffIcons",canvasInput=true},
+    raidBuffs={list="raidBuffs",slots="buffIcons",canvasInput=true},
     commonItems={list="commonItems",slots="itemIcons"},
 }
 local function HasIconEditor(group)
@@ -185,14 +185,15 @@ local function EndMonitorDrag(e)
     local moving=not skill or SkillDragHasMoved(drag)
     local target=moving and MonitorTarget(e,drag)
     CancelMonitorDrag(e)
-    if Selected()~=drag.group or drag.list[drag.index]~=drag.entry or not M:CanEdit()then return end
+    if Selected()~=drag.group or drag.list[drag.index]~=drag.entry then return end
     if skill and not moving then
-        if drag.slot:IsVisible() then
+        local released=MonitorTarget(e)
+        if released and released.entry==drag.entry then
             OpenMonitorEntry(e,drag)
         end
         return
     end
-    if not target then return end
+    if not target or not M:CanEdit()then return end
     local index=target.index
     if target.insertIndex then
         index=target.insertIndex-(target.insertIndex>drag.index and 1 or 0)
@@ -240,6 +241,36 @@ local function ChatDragMouseEvent(e,event,button)
         end
     end
     StartChatDrag(e)
+end
+
+local function UsesMonitorCanvasInput()
+    local config=monitorPreview[M.selection]
+    return config and config.canvasInput
+end
+
+local function MonitorCanvasMouseEvent(e,event,button)
+    if button~="LeftButton" or not UsesMonitorCanvasInput() or not e.input:IsVisible()then return end
+    if event=="GLOBAL_MOUSE_UP"then
+        EndMonitorDrag(e)
+        return
+    end
+    if e.monitorDrag or (e.overlap and e.overlap:IsShown()) then return end
+    if e.restoreGroup:IsShown() and M.Compat.MouseOver(e.restoreGroup) then return end
+    local focus
+    if GetMouseFoci then
+        local ok,frames=pcall(GetMouseFoci)
+        if ok and M.Compat.Readable(frames) and type(frames)=="table" then focus=frames[1]end
+    elseif GetMouseFocus then
+        local ok,frame=pcall(GetMouseFocus)
+        if ok then focus=frame end
+    end
+    while M.Compat.Readable(focus) and focus and focus~=e.canvas and focus~=e.window and focus.GetParent do
+        local parent=focus:GetParent()
+        if parent==e.window then return end
+        focus=parent
+    end
+    local target=MonitorTarget(e)
+    if target then BeginMonitorDrag(e,target)end
 end
 
 local function RefreshChatToggles(e,group)
@@ -311,22 +342,21 @@ local function BuffCanvasSlots(e,group,object,config)
     local size=S.IconSize(group)
     local pitch=S.IconPitch(group)
     local scale=math.min(object.frame:GetEffectiveScale()/e.input:GetEffectiveScale(),
-        math.max(1,e.input:GetWidth()-24)/((count+1)*pitch))
+        math.max(1,e.input:GetWidth()-24)/((count+1)*pitch),
+        math.max(1,e.input:GetHeight()-64)/size)
     for i,entry in ipairs(entries)do
         local slot=slots[i]
         if not slot then
-            slot=CreateFrame("Button",nil,e.input);slots[i]=slot
+            slot=CreateFrame("Frame",nil,e.input);slots[i]=slot
             slot:EnableMouse(false)
             slot.texture=slot:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
             slot.time=slot:CreateFontString(nil,"OVERLAY")
             slot.time:SetPoint("BOTTOM",slot,"TOP",0,4)
         end
-        local spell=group.id=="receivedBuffs" and M.RaidBuffMonitor.ResolveValue(entry.value)
-            or MonitorAPI(group).Resolve(entry)
+        local spell=MonitorAPI(group).Resolve(entry)
         slot.texture:SetTexture(M:TextureFile(spell.icon or 134400))
         slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),math.max(1,16*scale),"OUTLINE")
-        slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or
-            group.id=="receivedBuffs" and S.FormatCountdown(math.max(1,30-i)) or "")
+        slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or "")
         slot.entry=entry;slot:SetSize(size*scale,size*scale)
         local column=S.Direction(group)=="LEFT" and count-i or i-1
         slot:ClearAllPoints();slot:SetPoint("CENTER",e.input,"CENTER",(column-count/2)*pitch*scale,0)
@@ -410,13 +440,13 @@ local function RefreshSkillButtons(e,group)
         local hit=e.skillHits[i]
         local index=entry and (indices[entry] or indices[entry.source])
         if index and slot then
-            if e.buffCanvasGroup==group then
+            if config.canvasInput then
                 if hit then hit:Hide();hit.target=nil end
-                hit=slot
+                hit=nil
             elseif not hit then
                 hit=CreateFrame("Button",nil,e.input);e.skillHits[i]=hit
             end
-            if not hit.monitorInput then
+            if hit and not hit.monitorInput then
                 hit.monitorInput=true
                 hit:SetFrameStrata(e.input:GetFrameStrata())
                 hit:EnableMouse(true)
@@ -439,14 +469,14 @@ local function RefreshSkillButtons(e,group)
                 end)
                 hit:SetScript("OnDragStop",function()EndMonitorDrag(e)end)
             end
-            hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
-            hit:SetFrameLevel(e.input:GetFrameLevel()+4)
-            if hit~=slot then
+            if hit then
+                hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
+                hit:SetFrameLevel(e.input:GetFrameLevel()+4)
                 local scale=slot:GetEffectiveScale()/hit:GetEffectiveScale()
                 hit:ClearAllPoints();hit:SetPoint("CENTER",slot,"CENTER")
                 hit:SetSize(slot:GetWidth()*scale,slot:GetHeight()*scale)
+                hit:Show()
             end
-            hit:Show()
             if not button then
                 button=CreateFrame("Button",nil,e.input);button:SetSize(18,16)
                 button:RegisterForClicks("LeftButtonUp")
@@ -513,7 +543,7 @@ function M:FitPreview()
         if left then minx,miny,maxx,maxy=left,bottom,right,top end
     end
     local moduleID=PreviewModuleID(selected)
-    if selected and selected.compound=="playerSkillMonitor" then
+    if selected and (selected.compound=="playerSkillMonitor" or selected.id=="receivedBuffs") then
         local object=e.view.nodes[moduleID.."Icons"]
         local geometry=geo[moduleID.."Icons"]
         if object and geometry and #(object.entries or {})>0 then
@@ -756,6 +786,8 @@ M.EditorInternals.HitCandidates=HitCandidates
 M.EditorInternals.OverlapMenu=OverlapMenu
 M.EditorInternals.MonitorTarget=MonitorTarget
 M.EditorInternals.ChatDragMouseEvent=ChatDragMouseEvent
+M.EditorInternals.UsesMonitorCanvasInput=UsesMonitorCanvasInput
+M.EditorInternals.MonitorCanvasMouseEvent=MonitorCanvasMouseEvent
 M.EditorInternals.BeginMonitorDrag=BeginMonitorDrag
 M.EditorInternals.CancelMonitorDrag=CancelMonitorDrag
 M.EditorInternals.UpdateMonitorHighlight=UpdateMonitorHighlight

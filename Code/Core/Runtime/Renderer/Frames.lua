@@ -305,7 +305,7 @@ local function Build(view,n)
     elseif n.kind=="targetdistance" then M.TargetDistance.Build(view,o)
     elseif n.kind=="targetdistancenumber" then M.TargetDistance.BuildNumber(view,o)
     elseif n.kind=="raidbuffs"then o.buffIcons={}
-    elseif n.kind=="receivedbuffs"then o.buffIcons={}
+    elseif n.kind=="receivedbuffs"then o.skillIcons={}
     elseif n.kind=="raidvulnerability"then o.buffIcons={}
     elseif n.kind=="commonitems"then o.itemIcons={}
     elseif n.kind=="othermonitor" then o.otherIcons={}

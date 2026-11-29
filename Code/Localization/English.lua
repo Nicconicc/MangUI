@@ -758,7 +758,7 @@ english["缺少已配置的团队、职业增益或武器强化时显示提醒�
 english["玩家获取他人增益监控"]="Buffs received from others"
 english["输入队友给你的技能名或ID"]="Enter teammate Buff name or ID"
 english["粘贴他人增益监控配置字符串；仅更新字符串包含的职业配置。"]="Paste received Buff settings. Only included class profiles will be updated."
-english["获得其他玩家施放的指定增益时显示图标、层数和倒计时，并可播放一次声音提示。"]="Shows icons, stacks and remaining time for tracked Buffs cast by other players, with an optional sound on receipt."
+english["监控玩家获得的指定增益，显示图标、层数和倒计时，并可播放声音。"]="Tracks buffs gained by the player and shows their icons, stacks, and remaining time, with optional sounds."
 english["团队易伤监控"]="Raid vulnerability tracking"
 english["通用易伤设置"]="Shared vulnerability settings"
 english["职业易伤设置"]="Class vulnerability settings"

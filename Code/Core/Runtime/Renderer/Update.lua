@@ -219,7 +219,7 @@ function R.Update(...)
 end
 local pollDeadlines={
     targetdistance="nextDistanceUpdate",targetthreat="nextThreatUpdate",
-    receivedbuffs="nextScan",raidvulnerability="nextScan",commonitems="nextScan",
+    raidvulnerability="nextScan",commonitems="nextScan",
 }
 local function NeedsAnimation(view,o)
     if view.preview then return true end

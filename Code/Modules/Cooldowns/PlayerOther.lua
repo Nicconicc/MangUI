@@ -307,13 +307,13 @@ function O.BuildAuraOptions(parent,hasStacks,current,editable,flush)
         end)
     end
     Add("反转褪色效果","reverseDisplay")
-    Add("播放声音","soundEnabled")
     for _,option in ipairs({{"仅战斗时显示","combatVisibility"},{"仅首领战时显示","bossVisibility"}})do
         local label,key=unpack(option)
         local check=W.VisibilityCheck(parent,label,function()return current() and current()[key]end,
             function(value)Change(key,value)end)
         controls[#controls+1]={check=check,key=key,visibility=true}
     end
+    Add("播放声音","soundEnabled")
     local menu
     menu=W.MediaSelect(parent,"音效",230,"choice",function()
         if menu.menu then menu.menu:Hide();return end
