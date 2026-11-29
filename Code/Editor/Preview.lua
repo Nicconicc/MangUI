@@ -66,6 +66,7 @@ local function MonitorTarget(e,drag)
     for i,entry in ipairs(list)do indices[entry]=i end
     local best,distance
     local slots=chat and object.chatButtons or object[config.slots]
+    if e.buffCanvasGroup==group then slots=e.buffCanvasSlots end
     for _,item in ipairs(slots or {})do
         local slot=chat and item.frame or item
         local entry=chat and item.definition.key or item.entry
@@ -295,7 +296,63 @@ local function RefreshChatToggles(e,group)
     end
 end
 
+-- Canvas buttons bind directly to editable entries. Live aura slots can be
+-- filtered or rebuilt independently of the editor (including by class).
+local function BuffCanvasSlots(e,group,object,config)
+    local list=group[config.list]
+    local entries=M.PlayerSkillMonitor.PreviewEntries(list,e.skillEntry,function(entry)
+        return entry.value~="" or (entry.alternative or "")~="" or
+            (group.id=="raidBuffs" and M.RaidBuffMonitor.Kind(entry)~="buff")
+    end)
+    local slots=e.buffCanvasSlots or {}
+    e.buffCanvasSlots=slots;e.buffCanvasGroup=group
+    local S=M.PlayerSkillMonitor
+    local count=#entries
+    local size=S.IconSize(group)
+    local pitch=S.IconPitch(group)
+    local scale=math.min(object.frame:GetEffectiveScale()/e.input:GetEffectiveScale(),
+        math.max(1,e.input:GetWidth()-24)/((count+1)*pitch))
+    for i,entry in ipairs(entries)do
+        local slot=slots[i]
+        if not slot then
+            slot=CreateFrame("Frame",nil,e.input);slots[i]=slot
+            slot:EnableMouse(false)
+            slot.texture=slot:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
+            slot.time=slot:CreateFontString(nil,"OVERLAY")
+            slot.time:SetPoint("BOTTOM",slot,"TOP",0,4)
+        end
+        local spell=group.id=="receivedBuffs" and M.RaidBuffMonitor.ResolveValue(entry.value)
+            or MonitorAPI(group).Resolve(entry)
+        slot.texture:SetTexture(M:TextureFile(spell.icon or 134400))
+        slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),math.max(1,16*scale),"OUTLINE")
+        slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or
+            group.id=="receivedBuffs" and S.FormatCountdown(math.max(1,30-i)) or "")
+        local swipe=group.id=="receivedBuffs" and group.skillCooldownSwipe~=false
+        if swipe and not slot.swipe then
+            slot.swipe=CreateFrame("Cooldown",nil,slot,"CooldownFrameTemplate")
+            slot.swipe:SetAllPoints();slot.swipe:EnableMouse(false)
+            slot.swipe:SetReverse(true);slot.swipe:SetDrawEdge(false)
+            if slot.swipe.SetHideCountdownNumbers then slot.swipe:SetHideCountdownNumbers(true)end
+        end
+        if slot.swipe then
+            slot.swipe:SetShown(swipe)
+            if swipe then slot.swipe:SetCooldown(GetTime()-math.min(i,44),45)end
+        end
+        slot.entry=entry;slot:SetSize(size*scale,size*scale)
+        local column=S.Direction(group)=="LEFT" and count-i or i-1
+        slot:ClearAllPoints();slot:SetPoint("CENTER",e.input,"CENTER",(column-count/2)*pitch*scale,0)
+        slot:Show()
+    end
+    for i=count+1,#slots do slots[i].entry=nil;slots[i]:Hide()end
+    return entries,slots
+end
+
 local function RefreshSkillButtons(e,group)
+    if e.buffCanvasObject then
+        e.buffCanvasObject.frame:SetAlpha(e.buffCanvasAlpha)
+        e.buffCanvasObject=nil;e.buffCanvasGroup=nil
+        for _,slot in ipairs(e.buffCanvasSlots)do slot:Hide()end
+    end
     if not group then
         if e.skillAdd then e.skillAdd:Hide()end
         for _,button in ipairs(e.skillDeletes or {})do button:Hide()end
@@ -336,9 +393,14 @@ local function RefreshSkillButtons(e,group)
     local add=e.skillAdd
     add:SetFrameLevel(e.input:GetFrameLevel()+5)
     local entries=object.entries or {}
-    local rightIndex=S.Direction(group)=="LEFT" and 1 or #entries
     local config=monitorPreview[group.id]
     local slots=object[config.slots]
+    if config.slots=="buffIcons" then
+        entries,slots=BuffCanvasSlots(e,group,object,config)
+        e.buffCanvasObject=object;e.buffCanvasAlpha=object.frame:GetAlpha()
+        object.frame:SetAlpha(0)
+    end
+    local rightIndex=S.Direction(group)=="LEFT" and 1 or #entries
     local list=group[config.list]
     local indices={}
     for index,entry in ipairs(list)do indices[entry]=index end
