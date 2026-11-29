@@ -225,7 +225,7 @@ function S.AddBlizzardCooldownButton(panel, current, flush)
     W.SettingsSectionTitle(panel,"法术冷却导入",-44)
     panel.blizzardSyncChecks={}
     for index,category in ipairs(categories)do
-        local key=category.key
+        local key,label=category.key,category.label
         local button=W.Button(panel,category.label,buttonWidth,function()
             local group=current()
             if not group or not M:CanEdit() or not S.IsProfileBound(group.id) then return end
@@ -238,11 +238,17 @@ function S.AddBlizzardCooldownButton(panel, current, flush)
             end
             M:Print("暴雪冷却监控已同步。")
         end)
+        W.SetControlTooltip(button,label,function()
+            return M:SettingTooltip("blizzardGroupImport"):format(M:T(label))
+        end)
         button:SetPoint("TOPLEFT",0,-58-(index-1)*34)
         button:SetHoverTextColor(1,.82,0)
         local check=W.Check(panel,"自动同步",function(enabled)
             S.SetBlizzardSyncEnabled(enabled,key)
             panel.blizzardSyncChecks[key]:SetChecked(S.BlizzardSyncEnabled(key))
+        end)
+        W.SetControlTooltip(check,"自动同步",function()
+            return M:SettingTooltip("blizzardGroupAutoSync"):format(M:T(label))
         end)
         check:SetPoint("LEFT",button,"RIGHT",12,0)
         panel.blizzardSyncChecks[key]=check

@@ -148,9 +148,9 @@ function W.SetControlTooltip(control,title,description)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         GameTooltip:SetText(M:T(title),1,.82,0)
         local description=M:SettingTooltip(title)
-        if not description and self.settingsTooltipDescription then
-            description=M:T(self.settingsTooltipDescription)
-        end
+        local detail=self.settingsTooltipDescription
+        if type(detail)=="function" then description=detail(self) or description
+        elseif not description and detail then description=M:T(detail) end
         if description then GameTooltip:AddLine(description,1,1,1,true) end
         GameTooltip:Show()
     end)
