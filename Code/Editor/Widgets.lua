@@ -146,10 +146,12 @@ function W.SetControlTooltip(control,title,description)
         if type(title)=="function" then title=title(self) end
         if not GameTooltip or not title or title=="" then return end
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        GameTooltip:SetText(M:T(title))
-        if self.settingsTooltipDescription then
-            GameTooltip:AddLine(M:T(self.settingsTooltipDescription),1,1,1,true)
+        GameTooltip:SetText(M:T(title),1,.82,0)
+        local description=M:SettingTooltip(title)
+        if not description and self.settingsTooltipDescription then
+            description=M:T(self.settingsTooltipDescription)
         end
+        if description then GameTooltip:AddLine(description,1,1,1,true) end
         GameTooltip:Show()
     end)
     local function Hide(self)
