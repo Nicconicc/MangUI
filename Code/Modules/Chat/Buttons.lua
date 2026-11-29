@@ -184,6 +184,9 @@ function B.Context()
 end
 function B.IsVisible(def,context)
     if def.key=="duty" or def.key=="ready" or def.key=="pull" then return context.officer end
+    if def.key=="worldMarkers" then
+        return type(PlaceRaidMarker)=="function" and type(ClearRaidMarker)=="function"
+    end
     local allowed=context[def.key]
     return allowed==nil or allowed==true
 end
@@ -348,8 +351,13 @@ local function CreateWorldMarkerList(parent,opener,preview)
         else
             row:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2","ADD")
             row:RegisterForClicks("LeftButtonDown","LeftButtonUp")
-            row:SetAttribute("type1","macro")
-            row:SetAttribute("macrotext1",iconIndex and ("/wm [@cursor] "..i) or "/cwm all")
+            row:SetAttribute("type1","worldmarker")
+            if iconIndex then
+                row:SetAttribute("marker1",i)
+                row:SetAttribute("action1","set")
+            else
+                row:SetAttribute("action1","clear")
+            end
             W.SetControlTooltip(row,label)
         end
         local icon=row:CreateTexture(nil,"ARTWORK")
