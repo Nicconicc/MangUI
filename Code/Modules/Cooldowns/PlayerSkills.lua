@@ -2942,6 +2942,7 @@ function S.BuildControls(e,parent,Row)
             local limits=skillNumeric[key]
             local caption=W.Label(parent,label)
             local slider=W.SpinBox(parent,205,limits[1],limits[2],step)
+            slider:SetHoverTooltip(label)
             slider:SetScript("OnValueChanged",function(self,value)
                 local owner=Current()
                 if not self.updating and owner and M:CanEdit()then owner[key]=value;M:Commit()end

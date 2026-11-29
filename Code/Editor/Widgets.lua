@@ -136,9 +136,32 @@ function W.StyleButton(b)
     b:HookScript("OnSizeChanged",CenterText)
     Paint(b);return b
 end
+function W.SetControlTooltip(control,title,description)
+    control.settingsTooltipTitle=title
+    control.settingsTooltipDescription=description
+    if control.settingsTooltipBound then return end
+    control.settingsTooltipBound=true
+    control:HookScript("OnEnter",function(self)
+        local title=self.settingsTooltipTitle
+        if type(title)=="function" then title=title(self) end
+        if not GameTooltip or not title or title=="" then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:SetText(M:T(title))
+        if self.settingsTooltipDescription then
+            GameTooltip:AddLine(M:T(self.settingsTooltipDescription),1,1,1,true)
+        end
+        GameTooltip:Show()
+    end)
+    local function Hide(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+    control:HookScript("OnLeave",Hide)
+    control:HookScript("OnHide",Hide)
+end
 function W.Button(parent,text,width,fn)
     local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate");b:SetSize(width or 78,24);M:BindText(b);b:SetText(text)
     W.StyleButton(b)
+    W.SetControlTooltip(b,function(self)return self.localeSource end)
     b:SetScript("OnClick",fn);return b
 end
 -- Shared-media selectors use the same client textures and previews as WA's LSM widgets.
@@ -164,7 +187,9 @@ function W.MediaSelect(parent,label,width,kind,fn)
     local defaultFont,defaultSize,defaultFlags=text:GetFont()
     local click=CreateFrame("Button",nil,f);click:SetPoint("BOTTOMLEFT");click:SetPoint("BOTTOMRIGHT");click:SetHeight(24)
     click:SetScript("OnClick",fn)
+    W.SetControlTooltip(click,function()return caption.localeSource end,"打开菜单选择选项。")
     local arrow=CreateFrame("Button",nil,f);arrow:SetSize(24,24)
+    W.SetControlTooltip(arrow,function()return caption.localeSource end,"打开菜单选择选项。")
     arrow:SetPoint("TOPRIGHT",right,"TOPRIGHT",-16,-18);arrow:SetFrameLevel(click:GetFrameLevel()+1)
     arrow:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
     arrow:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down")
@@ -257,6 +282,7 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
         else text:SetFont(M:ResolveFontPath(font),size,"OUTLINE")end
         text:SetText(item.name)
         M:FitLocaleText(text,math.max(1,contentWidth-24),9)
+        W.SetControlTooltip(row,item.name,item.tooltip or "选择此选项。")
         row:SetScript("OnClick",function()p:Hide();onSelect(item)end)
     end
     anchor.menu=p
@@ -287,6 +313,7 @@ function W.Tab(parent,text,fn)
     M:FitLocaleText(b.label,82,9)
     function b:SetActive(active)self.label:SetTextColor(1,active and 1 or .82,active and 1 or 0)end
     b:SetActive(false)
+    W.SetControlTooltip(b,text)
     return b
 end
 function W.SpellInputDisplay(value)
@@ -421,19 +448,10 @@ function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
     end)
     function f:SetHoverTooltip(title,text)
         for _,control in ipairs({left,edit,right,handle}) do
-            control:HookScript("OnEnter",function(self)
-                GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-                GameTooltip:SetText(M:T(title))
-                GameTooltip:AddLine(M:T(text),1,1,1,true)
-                GameTooltip:Show()
-            end)
-            local function Hide(self)
-                if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-            end
-            control:HookScript("OnLeave",Hide)
-            control:HookScript("OnHide",Hide)
+            W.SetControlTooltip(control,title,text or "拖动滑块、点击箭头或输入数值进行调节。")
         end
     end
+    f:SetHoverTooltip("调节数值")
     function f:HasFocus()return edit:HasFocus()end
     function f:ClearFocus()edit:ClearFocus()end
     function f:IsEnabled()return enabled end
@@ -460,6 +478,7 @@ end
 function W.Check(parent,text,fn)
     local b=CreateFrame("CheckButton",nil,parent,"UICheckButtonTemplate");b:SetSize(24,24)
     local label=W.Label(b,text);label:SetPoint("LEFT",b,"RIGHT",0,0);label:SetTextColor(.9,.9,.9);b.label=label
+    W.SetControlTooltip(b,function()return label.localeSource end,"勾选以启用此设置。")
     b:SetScript("OnClick",function(self)fn(self:GetChecked())end);return b
 end
 function W.Drop(parent,width,choices,fn)
@@ -470,6 +489,7 @@ function W.Drop(parent,width,choices,fn)
         menu:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-1);self.menu=menu
         for i,c in ipairs(choices) do
             local row=W.Button(menu,c[2],width-1,function() self.value=c[1];self:SetText(c[2]);menu:Hide();self.menu=nil;fn(c[1]) end)
+            W.SetControlTooltip(row,c[2],c[3] or "选择此选项。")
             row:SetPoint("TOPLEFT",8,-6-(i-1)*23)
         end
         menu:SetScript("OnLeave",function(self)if not self:IsMouseOver() then self:Hide();b.menu=nil end end)
@@ -512,6 +532,7 @@ function W.TextureGrid(parent,width,choices,fn)
         button:SetScript("OnClick",function()grid:SetValue(file);fn(file)end)
         button:SetScript("OnEnter",function(self)Border(self,true)end)
         button:SetScript("OnLeave",function(self)Border(self,false)end)
+        W.SetControlTooltip(button,label,"选择此选项。")
         Border(button,false);grid.buttons[index]=button
     end
     function grid:SetValue(value)

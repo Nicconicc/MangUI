@@ -41,8 +41,14 @@ local function BuildProperties(e)
     local masks={text=textKinds,fontSize=textKinds,rotation=mediaKinds,file=mediaKinds,cropX=mediaKinds,cropY=mediaKinds,
         rows=spriteKinds,columns=spriteKinds,frames=spriteKinds,fps=spriteKinds,model=modelKinds,modelScale=modelKinds,modelX=modelKinds,modelY=modelKinds,modelZ=modelKinds,count={auras=true},spacing={auras=true},resourceSpacing={},debuffCount={},debuffPerRow={},buffCount={},buffPerRow={},minCooldown={},maxCooldown={},iconSize={},buttonSpacing={},fontYOffset={}}
     local function Row(height,controls,kinds,key)
+        local caption
         for _,entry in ipairs(controls) do
             local control=entry[1]
+            if control:GetObjectType()=="FontString" then caption=control end
+            if caption and control.SetHoverTooltip and not control.editbox.settingsTooltipDescriptionOverride then
+                local label=caption
+                control:SetHoverTooltip(function()return label.localeSource or label:GetText() end)
+            end
             if control:GetObjectType()=="FontString" then control:SetTextColor(1,1,1)
             elseif control.caption then control.caption:SetTextColor(1,1,1)
             elseif control.label then control.label:SetTextColor(1,1,1) end
@@ -408,6 +414,7 @@ local function BuildProperties(e)
     local function VoiceChance(label,key,stage,tip)
         local _,control=Field(label,key,true,0,1,.01)
         control:SetIsPercent(true)
+        control.editbox.settingsTooltipDescriptionOverride=true
         control:SetHoverTooltip(label,tip or "百分比表示此功能在满足触发条件时播放音效的概率。")
         local button=W.Button(content,"试听",76,function()M.AttackVoice.Preview(Selected(),stage)end)
         local dropdown

@@ -31,6 +31,7 @@ function M:OpenMedia()
                 cell=CreateFrame("Button",nil,body);cell:SetSize(181,103)
                 cell.tex=cell:CreateTexture(nil,"ARTWORK");cell.tex:SetSize(168,70);cell.tex:SetPoint("TOP",0,-2)
                 cell.label=W.Label(cell,"",10);cell.label:SetPoint("BOTTOM",0,5);cell.label:SetWidth(177);cell.label:SetJustifyH("CENTER")
+                W.SetControlTooltip(cell,function(self)return self.label.localeSource end,"选择此选项。")
                 cell:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
                 cell:SetScript("OnClick",function(self)
                     local current=Selected();if not current or not M:CanEdit() then return end
