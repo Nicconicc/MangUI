@@ -498,7 +498,7 @@ local function RefreshProperties(self)
                 visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"
             elseif n.compound=="receivedBuffs"then
                 visible=row.key=="skillMonitorHideWithoutTarget" or row.key=="skillMonitorDirection"
-                    or row.key=="receivedBuffSwipe" or row.key=="receivedBuffSharing"
+                    or row.key=="receivedBuffRaidOnly" or row.key=="receivedBuffSharing"
             elseif n.compound=="raidVulnerability"then
                 visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"
             elseif n.compound=="commonItems"then
@@ -626,7 +626,7 @@ local function RefreshProperties(self)
     end
     local offsetPairs={}
     if n.compound~="partyFrames"then
-        for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"skillMonitorHideWithoutTarget","receivedBuffSwipe"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
+        for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"skillMonitorHideWithoutTarget","receivedBuffRaidOnly"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
             {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"}})do
             local left,right=byKey[keys[1]],byKey[keys[2]]
             if left and right and left.visible and right.visible then

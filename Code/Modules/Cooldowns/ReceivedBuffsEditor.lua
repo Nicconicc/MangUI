@@ -19,11 +19,11 @@ function O.BuildControls(e,parent)
     end
     local sharing=Panel("receivedBuffSharing",56)
     local panel
-    local swipe=W.Check(parent,"显示冷却刷",function(value)
+    local raidOnly=W.Check(parent,"仅团队时显示",function(value)
         local owner=Current()
-        if owner and M:CanEdit()then owner.skillCooldownSwipe=value==true;M:Commit()end
+        if owner and M:CanEdit()then owner.raidOnly=value==true;M:Commit()end
     end)
-    e.propRows[#e.propRows+1]={height=32,controls={{swipe,235,0}},kinds={},key="receivedBuffSwipe"}
+    e.propRows[#e.propRows+1]={height=32,controls={{raidOnly,235,0}},kinds={},key="receivedBuffRaidOnly"}
     W.SettingsSectionTitle(sharing,"配置分享",10)
     function O.FlushEditor()
         for _,edit in ipairs(panel.inputs or {})do edit:ClearFocus()end
@@ -39,23 +39,6 @@ function O.BuildControls(e,parent)
     export:SetPoint("TOPLEFT",0,-24)
     import:SetPoint("LEFT",export,"RIGHT",8,0)
 
-    local function Drop(owner,label,width,choices,apply)
-        local drop
-        local function Choices()
-            return type(choices)=="function" and choices() or choices
-        end
-        drop=W.MediaSelect(owner,label,width,"choice",function()
-            if drop.menu then drop.menu:Hide();return end
-            W.MediaMenu(drop,Choices(),"choice",drop.value,function(choice)apply(choice.path)end)
-        end)
-        function drop:SetValue(value)
-            self.value=value
-            for _,choice in ipairs(Choices())do
-                if choice.path==value then self:SetMedia(choice.name,value);return end
-            end
-        end
-        return drop
-    end
     local icon=CreateFrame("Button",nil,panel)
     icon:SetSize(26,26);icon:SetPoint("TOPLEFT",0,-46)
     icon.texture=icon:CreateTexture(nil,"ARTWORK");icon.texture:SetAllPoints()
@@ -97,30 +80,14 @@ function O.BuildControls(e,parent)
         if panel.entry and panel.entry.value==value and value~="" and not spell.id then M.RaidBuffMonitor.RequestBuffName(value)end
     end
     edit:HookScript("OnTextChanged",RefreshIcon)
-    local play=W.Check(panel,"播放声音",function(value)
-        O.FlushEditor()
-        if Editable(panel.owner,panel.entry)then panel.entry.soundEnabled=value==true;M:Commit()end
-    end)
-    play:SetPoint("TOPLEFT",-4,-85)
-    local sound=Drop(panel,"音效",270,O.Sounds,function(value)
-        O.FlushEditor()
-        if Editable(panel.owner,panel.entry)then panel.entry.sound=value;M:Commit()end
-    end)
-    sound:SetPoint("TOPLEFT",0,-120)
-    local preview=W.Button(panel,"试听",72,function()if panel.entry then O.Play(panel.entry)end end)
-    preview:SetPoint("LEFT",sound,"RIGHT",12,-11)
-    local pathLabel=W.Label(panel,"声音文件路径",11);pathLabel:SetPoint("TOPLEFT",0,-178)
-    local path=Input(400,"soundPath",512);path:SetPoint("TOPLEFT",0,-199)
-    local soundID=Input(180,"soundID",12);soundID:SetPoint("TOPLEFT",0,-199)
-    panel:SetScript("OnHide",function()
-        O.FlushEditor()
-        if sound.menu then sound.menu:Hide()end
-    end)
+    local refreshOptions=M.PlayerOtherMonitor.BuildAuraOptions(panel,true,function()return panel.entry end,
+        function()return Editable(panel.owner,panel.entry)end,O.FlushEditor)
+    panel:HookScript("OnHide",O.FlushEditor)
 
     function panel:RefreshSettings(group)
         local width=e.props:GetWidth()
         sharing:SetWidth(width)
-        swipe:SetChecked(group.skillCooldownSwipe~=false)
+        raidOnly:SetChecked(group.raidOnly==true)
         export:SetWidth((width-8)/2);import:SetWidth((width-8)/2)
     end
 
@@ -129,14 +96,6 @@ function O.BuildControls(e,parent)
         edit:SetWidth(math.min(width-36,width*.55))
         if not edit:HasFocus()then W.SetInputValue(edit,entry.value)end
         RefreshIcon()
-        play:SetChecked(entry.soundEnabled)
-        sound:SetShown(entry.soundEnabled);sound:SetWidth(width*.58);sound:SetValue(entry.sound or "kit:8960")
-        preview:SetShown(entry.soundEnabled)
-        local custom,id=entry.soundEnabled and entry.sound=="custom",entry.soundEnabled and entry.sound=="id"
-        pathLabel:SetText(M:T(id and "音效ID" or "声音文件路径"));pathLabel:SetShown(custom or id)
-        path:SetWidth(width-4);path:SetShown(custom);soundID:SetShown(id)
-        if not path:HasFocus()then path:SetText(entry.soundPath or "")end
-        if not soundID:HasFocus()then soundID:SetText(entry.soundID or "")end
-        return entry.soundEnabled and ((custom or id) and 237 or 177) or 116
+        return refreshOptions(entry,85)+8
     end
 end

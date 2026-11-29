@@ -315,7 +315,7 @@ local function BuffCanvasSlots(e,group,object,config)
     for i,entry in ipairs(entries)do
         local slot=slots[i]
         if not slot then
-            slot=CreateFrame("Frame",nil,e.input);slots[i]=slot
+            slot=CreateFrame("Button",nil,e.input);slots[i]=slot
             slot:EnableMouse(false)
             slot.texture=slot:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
             slot.time=slot:CreateFontString(nil,"OVERLAY")
@@ -327,17 +327,6 @@ local function BuffCanvasSlots(e,group,object,config)
         slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),math.max(1,16*scale),"OUTLINE")
         slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or
             group.id=="receivedBuffs" and S.FormatCountdown(math.max(1,30-i)) or "")
-        local swipe=group.id=="receivedBuffs" and group.skillCooldownSwipe~=false
-        if swipe and not slot.swipe then
-            slot.swipe=CreateFrame("Cooldown",nil,slot,"CooldownFrameTemplate")
-            slot.swipe:SetAllPoints();slot.swipe:EnableMouse(false)
-            slot.swipe:SetReverse(true);slot.swipe:SetDrawEdge(false)
-            if slot.swipe.SetHideCountdownNumbers then slot.swipe:SetHideCountdownNumbers(true)end
-        end
-        if slot.swipe then
-            slot.swipe:SetShown(swipe)
-            if swipe then slot.swipe:SetCooldown(GetTime()-math.min(i,44),45)end
-        end
         slot.entry=entry;slot:SetSize(size*scale,size*scale)
         local column=S.Direction(group)=="LEFT" and count-i or i-1
         slot:ClearAllPoints();slot:SetPoint("CENTER",e.input,"CENTER",(column-count/2)*pitch*scale,0)
@@ -421,8 +410,14 @@ local function RefreshSkillButtons(e,group)
         local hit=e.skillHits[i]
         local index=entry and (indices[entry] or indices[entry.source])
         if index and slot then
-            if not hit then
+            if e.buffCanvasGroup==group then
+                if hit then hit:Hide();hit.target=nil end
+                hit=slot
+            elseif not hit then
                 hit=CreateFrame("Button",nil,e.input);e.skillHits[i]=hit
+            end
+            if not hit.monitorInput then
+                hit.monitorInput=true
                 hit:SetFrameStrata(e.input:GetFrameStrata())
                 hit:EnableMouse(true)
                 if hit.SetMouseClickEnabled then hit:SetMouseClickEnabled(true)end
@@ -446,9 +441,11 @@ local function RefreshSkillButtons(e,group)
             end
             hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
             hit:SetFrameLevel(e.input:GetFrameLevel()+4)
-            local scale=slot:GetEffectiveScale()/hit:GetEffectiveScale()
-            hit:ClearAllPoints();hit:SetPoint("CENTER",slot,"CENTER")
-            hit:SetSize(slot:GetWidth()*scale,slot:GetHeight()*scale)
+            if hit~=slot then
+                local scale=slot:GetEffectiveScale()/hit:GetEffectiveScale()
+                hit:ClearAllPoints();hit:SetPoint("CENTER",slot,"CENTER")
+                hit:SetSize(slot:GetWidth()*scale,slot:GetHeight()*scale)
+            end
             hit:Show()
             if not button then
                 button=CreateFrame("Button",nil,e.input);button:SetSize(18,16)

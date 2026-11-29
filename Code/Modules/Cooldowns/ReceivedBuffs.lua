@@ -13,8 +13,8 @@ function I.ValidEntries(entries)
         for _,field in ipairs({"sound","soundPath","soundID"})do
             if entry[field]~=nil and (type(entry[field])~="string"or #entry[field]>1024)then return false end
         end
-        for field in pairs(entry)do
-            if field~="value"and field~="soundEnabled"and field~="sound"and field~="soundPath"and field~="soundID"then return false end
+        for field,value in pairs(entry)do
+            if field~="value"and field~="soundEnabled"and field~="sound"and field~="soundPath"and not O.AuraOption(field,value)then return false end
         end
     end
     for index=1,#entries do if type(entries[index])~="table"then return false end end
@@ -52,7 +52,7 @@ function M:EnsureReceivedBuffs(design)
     if not I.ValidEntries(group.monitors)then group.monitors={I.NewEntry()}end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
     for key,limits in pairs(S.IconLimits)do group[key]=M.Clamp(tonumber(group[key]) or limits[3],limits[1],limits[2])end
-    group.skillCooldownSwipe=group.skillCooldownSwipe~=false
+    group.raidOnly=group.raidOnly==true
     group.growthDirection=S.Direction(group)
     for _,entry in ipairs(group.monitors)do
         entry.value=S.Input(entry.value);entry.soundEnabled=entry.soundEnabled==true

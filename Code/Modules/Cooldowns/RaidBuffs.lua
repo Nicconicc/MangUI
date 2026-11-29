@@ -75,9 +75,9 @@ function I.ValidEntries(entries)
         if entry.earlyWarning~=nil and type(entry.earlyWarning)~="boolean" then return false end
         if entry.earlyMinutes~=nil and (type(entry.earlyMinutes)~="number" or not (entry.earlyMinutes>=0 and entry.earlyMinutes<=1440)) then return false end
         if entry.triggerGlow~=nil and type(entry.triggerGlow)~="boolean" then return false end
-        for field in pairs(entry)do
+        for field,value in pairs(entry)do
             if field~="value"and field~="alternative"and field~="type"and field~="slot"and field~="classes"
-                and field~="earlyWarning"and field~="earlyMinutes"and field~="triggerGlow" then return false end
+                and field~="earlyWarning"and field~="earlyMinutes"and field~="triggerGlow" and not M.PlayerOtherMonitor.AuraOption(field,value) then return false end
         end
     end
     for index=1,#entries do if type(entries[index])~="table"then return false end end

@@ -134,10 +134,8 @@ function I.BuildControls(e,parent)
                 self.editEntry=nil;self:ClearFocus()
             end)
             row.minutesLabel=W.Label(row,"分钟");row.minutesLabel:SetPoint("LEFT",row.minutes,"RIGHT",6,0)
-            row.glow=W.Check(row,"触发发光",function(value)
-                Flush();if Editable(row)then row.entry.triggerGlow=value==true;M:Commit()end
-            end)
-            row.glow:SetPoint("TOPLEFT",-4,-151)
+            row.refreshOptions=M.PlayerOtherMonitor.BuildAuraOptions(row,false,function()return row.entry end,
+                function()return Editable(row)end,Flush)
             M.MonitorSharing.BuildClassControls(row,Flush,function()return Editable(row)end)
         end
         row.owner,row.entry=group,entry;row:SetSize(width,218)
@@ -172,9 +170,10 @@ function I.BuildControls(e,parent)
         row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-116)
         row.minutes:SetShown(entry.earlyWarning==true);row.minutesLabel:SetShown(entry.earlyWarning==true)
         if not row.minutes:HasFocus()then row.minutes:SetText(tostring(entry.earlyMinutes or 3))end
-        row.glow:SetChecked(entry.triggerGlow==true)
-        M.MonitorSharing.RefreshClassControls(row,entry,width,-185)
+        local bottom=row.refreshOptions(entry,151)
+        M.MonitorSharing.RefreshClassControls(row,entry,width,-bottom-4)
+        row:SetHeight(bottom+34)
         PreviewIcon(row)
-        return 262
+        return bottom+74
     end
 end

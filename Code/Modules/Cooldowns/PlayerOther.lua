@@ -212,7 +212,7 @@ function O.Play(entry)
     if not entry or not entry.soundEnabled then return end
     local sound=entry.sound or "kit:8960"
     if sound=="custom"then
-        if entry.soundPath~=""then O.Safe(PlaySoundFile,entry.soundPath,"Master")end
+        if entry.soundPath and entry.soundPath~=""then O.Safe(PlaySoundFile,entry.soundPath,"Master")end
     elseif sound=="id"then local id=tonumber(entry.soundID);if id and id>0 then O.Safe(PlaySound,id,"Master")end
     elseif sound:sub(1,4)=="kit:"then O.Safe(PlaySound,tonumber(sound:sub(5)),"Master")
     elseif sound:sub(1,6)=="media:"then
@@ -221,3 +221,167 @@ function O.Play(entry)
     end
 end
 
+
+local auraOptions={
+    onlyWhenTriggered="boolean", triggerGlow="boolean", maxStackGlow="boolean",
+    reverseDisplay="boolean", soundEnabled="boolean", sound="string", soundID="string", soundPath="string",
+    combatVisibility="visibility", bossVisibility="visibility", triggerGlowColor="color", maxStackGlowColor="color",
+    maxStacks="count",
+}
+function O.AuraOption(key,value)
+    local kind=auraOptions[key]
+    if kind=="visibility" then return value=="only" or value=="hide" end
+    if kind=="string" then return type(value)=="string" and #value<=1024 end
+    if kind=="count" then return type(value)=="number" and value>=0 and value<=999 and value%1==0 end
+    if kind=="color" then
+        if type(value)~="table" or #value~=4 then return false end
+        for index,part in pairs(value)do
+            if type(index)~="number" or index%1~=0 or index<1 or index>4
+                or type(part)~="number" or not (part>=0 and part<=1) then return false end
+        end
+        return true
+    end
+    return kind=="boolean" and type(value)=="boolean"
+end
+
+function O.AuraAllowed(view,entry)
+    if view.preview then return true end
+    local function Match(rule,active)
+        return rule==nil or (rule=="only" and active) or (rule=="hide" and not active)
+    end
+    local boss=view.skillBossEncounter
+    if boss==nil then boss=M.Compat.Bool(O.Safe(IsEncounterInProgress))end
+    return Match(entry.combatVisibility,InCombatLockdown()) and Match(entry.bossVisibility,boss)
+end
+
+function O.PaintAuraOptions(view,slot,entry,triggered,count,now,play)
+    local full=triggered and entry.maxStackGlow and count and count>=math.max(2,entry.maxStacks or 2)
+    local glow=triggered and (full or entry.triggerGlow==true)
+    local color=full and (entry.maxStackGlowColor or {1,1,1,1}) or entry.triggerGlowColor
+    if glow and not slot.optionGlow then slot.optionGlow=M.CustomMonitor.CreateGlow(slot.optionGlowParent or slot.base)end
+    if slot.optionGlow then M.CustomMonitor.PaintGlow(slot.optionGlow,glow,color,now)end
+    slot.texture:SetDesaturated(entry.reverseDisplay==true and triggered or not triggered and entry.reverseDisplay~=true)
+    if slot.optionEntry~=entry then slot.optionEntry,slot.optionActive=entry,nil end
+    if play~=false then
+        if triggered and slot.optionActive==false and not view.preview and not (M.editor and M.editor.window:IsShown()) then O.Play(entry)end
+        slot.optionActive=triggered==true
+    end
+end
+
+function O.BuildAuraOptions(parent,hasStacks,current,editable,flush)
+    local W=M.Widgets
+    local controls={}
+    local white={1,1,1,1}
+    local function Change(key,value)
+        local entry=current()
+        flush()
+        if entry and current()==entry and editable()then entry[key]=value;M:Commit()end
+    end
+    local function Add(label,key,color)
+        local check=W.Check(parent,label,function(value)Change(key,value==true)end)
+        local swatch
+        if color then
+            local selected
+            swatch=W.ColorSwatch(parent,function(value)
+                if current()==selected then Change(color,M.Copy(value))end
+            end)
+            local open=swatch:GetScript("OnClick")
+            swatch:SetScript("OnClick",function(self)
+                selected=current()
+                if selected and editable() then open(self)end
+            end)
+            W.SetControlTooltip(swatch,label)
+            swatch:SetPoint("LEFT",check.label,"RIGHT",12,0)
+        end
+        controls[#controls+1]={check=check,key=key,swatch=swatch,color=color}
+    end
+    if hasStacks then Add("仅触发时显示","onlyWhenTriggered")end
+    Add("触发发光","triggerGlow","triggerGlowColor")
+    if hasStacks then Add("最大层数发光","maxStackGlow","maxStackGlowColor")end
+    local limit
+    if hasStacks then
+        limit=W.SpinBox(parent,190,2,999,1)
+        limit:SetHoverTooltip("光环层数")
+        limit:SetScript("OnValueChanged",function(self,value)
+            if not self.updating then Change("maxStacks",value)end
+        end)
+    end
+    Add("反转褪色效果","reverseDisplay")
+    Add("播放声音","soundEnabled")
+    for _,option in ipairs({{"仅战斗时显示","combatVisibility"},{"仅首领战时显示","bossVisibility"}})do
+        local label,key=unpack(option)
+        local check=W.VisibilityCheck(parent,label,function()return current() and current()[key]end,
+            function(value)Change(key,value)end)
+        controls[#controls+1]={check=check,key=key,visibility=true}
+    end
+    local menu
+    menu=W.MediaSelect(parent,"音效",230,"choice",function()
+        if menu.menu then menu.menu:Hide();return end
+        local entry=current()
+        W.MediaMenu(menu,O.Sounds(),"choice",entry.sound or "kit:8960",function(choice)
+            if current()==entry then Change("sound",choice.path)end
+        end)
+    end)
+    local hear=W.Button(parent,"试听",72,function()O.Play(current())end)
+    hear:SetPoint("LEFT",menu,"RIGHT",10,-11)
+    local label=W.Label(parent,"声音文件路径",11)
+    local input=W.Edit(parent,230);input:SetMaxLetters(512)
+    W.SetControlTooltip(input,"音效")
+    if parent.inputs then parent.inputs[#parent.inputs+1]=input end
+    local owner,field
+    input:SetScript("OnEditFocusGained",function()
+        owner=current();field=owner and (owner.sound=="id" and "soundID" or "soundPath")
+    end)
+    input:SetScript("OnEditFocusLost",function(self)
+        if owner and current()==owner and field and editable() and owner[field]~=self:GetText() then
+            owner[field]=self:GetText();M:Commit()
+        end
+        owner,field=nil,nil
+    end)
+    input:SetScript("OnEnterPressed",function(self)self:ClearFocus()end)
+    input:SetScript("OnEscapePressed",function(self)
+        owner=nil
+        self:ClearFocus()
+    end)
+    parent:HookScript("OnHide",function()
+        input:ClearFocus()
+        if menu.menu then menu.menu:Hide()end
+    end)
+    return function(entry,y)
+        for _,control in ipairs(controls)do
+            control.check:SetPoint("TOPLEFT",-4,-y)
+            if control.visibility then control.check:SetVisibilityState(entry[control.key])
+            else control.check:SetChecked(entry[control.key]==true)end
+            if control.swatch then control.swatch:SetColor(entry[control.color] or white)end
+            y=y+33
+            if control.key=="maxStackGlow" and limit then
+                limit:SetShown(entry.maxStackGlow==true)
+                if entry.maxStackGlow then
+                    limit:SetPoint("TOPLEFT",4,-y)
+                    limit.updating=true;limit:SetValue(math.max(2,entry.maxStacks or 2));limit.updating=false
+                    y=y+32
+                end
+            end
+        end
+        local enabled=entry.soundEnabled==true
+        local selection=entry.sound or "kit:8960"
+        menu:SetShown(enabled);hear:SetShown(enabled)
+        menu:SetPoint("TOPLEFT",0,-y)
+        if enabled then
+            for _,choice in ipairs(O.Sounds())do
+                if choice.path==selection then menu:SetMedia(choice.name,selection);break end
+            end
+            y=y+54
+        end
+        local custom=enabled and (selection=="id" or selection=="custom")
+        label:SetShown(custom);input:SetShown(custom)
+        if custom then
+            label:SetText(selection=="id" and "音效ID" or "声音文件路径")
+            label:SetPoint("TOPLEFT",0,-y)
+            input:SetPoint("TOPLEFT",0,-y-18)
+            if not input:HasFocus()then input:SetText(entry[selection=="id" and "soundID" or "soundPath"] or "")end
+            y=y+46
+        end
+        return y
+    end
+end

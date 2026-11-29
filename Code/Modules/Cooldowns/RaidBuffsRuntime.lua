@@ -55,7 +55,7 @@ local function Bind(slot)
             local native={frame=frame,gate=gate}
             slot.lastGate=gate;M.MasqueIcons.Reparent(slot.texture,gate)
             slot.timerGate:SetParent(gate)
-            if slot.reminderGlow then slot.reminderGlow:SetParent(gate)end
+            if slot.optionGlow then slot.optionGlow:SetParent(gate)end
             if #slot.nativeFrames==0 and frame.SetDurationText then
                 native.time=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
                 native.time:SetAlpha(0);frame:SetDurationText(native.time,S.DurationTextOptions())
@@ -76,7 +76,7 @@ local function Bind(slot)
     slot.container:SetEnabled(true);slot.container:UpdateAllAuras();slot.bound=true
     M.MasqueIcons.Reparent(slot.texture,slot.lastGate or slot.base)
     slot.timerGate:SetParent(slot.lastGate or slot.base)
-    if slot.reminderGlow then slot.reminderGlow:SetParent(slot.lastGate or slot.base)end
+    if slot.optionGlow then slot.optionGlow:SetParent(slot.lastGate or slot.base)end
 end
 local function Icon(view,o,index)
     local slot=o.buffIcons[index];if slot then return slot end
@@ -303,7 +303,7 @@ function I.Configure(view,o)
         if slot.weapon then
             M.MasqueIcons.Reparent(slot.texture,slot.base)
             slot.timerGate:SetParent(slot.base)
-            if slot.reminderGlow then slot.reminderGlow:SetParent(slot.base)end
+            if slot.optionGlow then slot.optionGlow:SetParent(slot.base)end
             for _,native in ipairs(slot.nativeFrames or {})do native.gate:SetAlpha(1)end
         end
     end
@@ -415,18 +415,27 @@ function I.Paint(view,o,animateOnly)
                     visible=visible and d and (W.Applicable(16,d)==true or W.Applicable(17,d)==true)
                 end
             end
-            slot:SetShown(visible)
-            local glow=visible and (slot.entry.source or slot.entry).triggerGlow==true
-            if glow and not slot.reminderGlow then
-                slot.reminderGlow=M.CustomMonitor.CreateGlow(nativeOK and slot.lastGate or slot.base)
+            local entry=slot.entry.source or slot.entry
+            local allowed=M.PlayerOtherMonitor.AuraAllowed(view,entry)
+            local triggered=visible
+            if nativeOK and not complete then
+                -- Blizzard owns visibility when aura presence is protected.
+                slot.optionGlowParent=slot.lastGate
+            else
+                slot.optionGlowParent=slot.base
             end
-            if slot.reminderGlow then M.CustomMonitor.PaintGlow(slot.reminderGlow,glow,nil,now)end
+            if slot.optionGlow and slot.optionGlow:GetParent()~=slot.optionGlowParent then
+                slot.optionGlow:SetParent(slot.optionGlowParent)
+            end
+            visible=visible and allowed
+            slot:SetShown(visible)
+            M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,triggered and allowed,nil,now,allowed and not nativeOK)
             slot.remaining=remaining
             if not nativeOK or not (slot.nativeFrames[1] and slot.nativeFrames[1].time)then
                 M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or visible and remaining or nil))
             end
             if visible then displayed[#displayed+1]=slot end
-            slot.texture:SetDesaturated(false);slot.texture:SetAlpha(1)
+            slot.texture:SetAlpha(1)
         end
     end
     if now>=(o.nextInfo or 0)then o.nextInfo=now+1 end

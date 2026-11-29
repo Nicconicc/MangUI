@@ -55,6 +55,7 @@ local function Bind(slot)
         container:AddAuraGroup("received","HELPFUL|!PLAYER",{maxFrameCount=0,initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false);frame:EnableMouseMotion(true)
             frame:SetTooltipAnchorPoint("ANCHOR_RIGHT");frame:SetHideTooltipInCombat(false)
+            slot.nativeFrame=frame
             frame.icon=frame:CreateTexture(nil,"ARTWORK");frame.icon:SetAllPoints();M.MasqueIcons.Attach(frame.icon,"receivedBuffs",40,40);frame:SetIcon(frame.icon)
             frame.time=frame:CreateFontString(nil,"OVERLAY");Font(frame.time);frame.time:SetPoint("BOTTOM",frame,"TOP",0,7)
             frame.count=frame:CreateFontString(nil,"OVERLAY");Font(frame.count);frame.count:SetPoint("BOTTOM",frame,"TOP",0,29)
@@ -102,7 +103,7 @@ function I.Configure(view,o)
         if slot.value~=entry.value then slot.seen=nil;slot.initialized=false;slot.value=entry.value end
         slot.entry=entry;Resolve(slot,entry);Font(slot.time);Font(slot.count)
         slot:SetScale(S.IconSize(group)/40);slot.rowX=nil
-        slot.showSwipe=group.skillCooldownSwipe~=false
+        slot.showSwipe=false
         if slot.nativeSwipe then Safe(slot.nativeSwipe.SetDrawSwipe,slot.nativeSwipe,slot.showSwipe)end
         if not view.preview then
             if InCombatLockdown()then slot.pending=true
@@ -154,8 +155,9 @@ local function Scan(slot,auras,play)
 end
 function I.Paint(view,o,animateOnly)
     local group=view.byID[o.spec.parent]
+    local raid=M.Compat.Bool(Safe(IsInRaid)) or (Number(Safe(GetNumRaidMembers)) or 0)>0
     local shown=not(view.hidden and view.hidden[o.spec.id])and (view.preview or
-        (group.enabled~=false and o.spec.enabled~=false and (not group.hideWithoutTarget or M.Compat.Bool(Safe(UnitExists,"target")))))
+        (group.enabled~=false and o.spec.enabled~=false and (not group.raidOnly or raid) and (not group.hideWithoutTarget or M.Compat.Bool(Safe(UnitExists,"target")))))
     o.frame:SetShown(shown)
     if not o.entries or #o.entries==0 or (not view.preview and (group.enabled==false or o.spec.enabled==false))then
         o.rowCount=0
@@ -173,10 +175,24 @@ function I.Paint(view,o,animateOnly)
                 local changed=Resolve(slot,slot.entry);if o.native and (changed or not slot.bound)then slot.pending=true end
             end
             if slot.pending and o.native and not InCombatLockdown()then Bind(slot)end
-            if not view.preview then Scan(slot,auras,play)end
+            local entry=slot.entry
+            local allowed=M.PlayerOtherMonitor.AuraAllowed(view,entry)
+            if not view.preview then Scan(slot,auras,play and allowed)end
             local native=not view.preview and o.native and slot.bound
-            local visible=view.preview or native or (auras~=nil and slot.aura~=nil)
-            slot:SetShown(visible);slot.base:SetAlpha(native and 0 or 1)
+            local active=slot.aura~=nil and auras~=nil
+            local nativeShown=native and slot.nativeFrame and Safe(slot.nativeFrame.IsShown,slot.nativeFrame)
+            local nativeActive=Readable(nativeShown) and nativeShown==true
+            local nativeUnknown=native and not Readable(nativeShown)
+            local visible=allowed and (view.preview or not entry.onlyWhenTriggered or active or nativeActive or nativeUnknown)
+            if slot.container then
+                slot.container:SetAlpha(visible and not active and 1 or 0)
+            end
+            M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,active or nativeActive,
+                slot.aura and Number(slot.aura.count),now,false)
+            slot:SetShown(visible);slot.base:SetAlpha((native and not active and (nativeActive or entry.onlyWhenTriggered)) and 0 or 1)
+            if nativeActive and not active then
+                slot.nativeFrame.icon:SetDesaturated(entry.reverseDisplay==true)
+            end
             if visible then displayed[#displayed+1]=slot end
             if view.preview then
                 M.CustomMonitor.SetText(slot.time,S.FormatCountdown(30-index));M.CustomMonitor.SetText(slot.count,"")
