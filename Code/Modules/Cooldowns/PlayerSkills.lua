@@ -1167,9 +1167,12 @@ local function BindEffect(slot)
         native=CreateFrame("AuraContainer",nil,slot,"CustomAuraContainerTemplate")
         slot.effectNative=native
         native:SetEnabled(false);native:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
-        native:AddAuraGroup("effect",effect.filter,{maxFrameCount=1,initializeFrame=function(frame)
+        local single=type(native.AddAuraSlot)=="function"
+        slot.effectNativeSingle=single
+        local options={candidateFilters={includeSpellIDs=effect.ids,maxDuration=effect.timedOnly and math.huge or nil},initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false)
             frame:SetFrameLevel(slot.baseIconFrame:GetFrameLevel()+2)
+            if single then frame:SetPoint("TOPLEFT",slot,"TOPLEFT")end
             local icon=frame:CreateTexture(nil,"ARTWORK");icon:SetAllPoints()
             slot.effectNativeIcon=icon
             local reversed=slot.entry.reverseDisplay==true
@@ -1197,15 +1200,27 @@ local function BindEffect(slot)
             end
             local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
             count:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(count,{})
-        end})
-        native:SetFlowLayoutAnchorPoint("TOPLEFT")
-        native:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
-        native:SetFlowLayoutMaximumLineSize(40.001)
-        native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=40,elementHeight=40})
+        end}
+        if single then
+            native:AddAuraSlot("effect",effect.filter,options)
+        else
+            options.maxFrameCount=1
+            native:AddAuraGroup("effect",effect.filter,options)
+            native:SetFlowLayoutAnchorPoint("TOPLEFT")
+            native:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
+            native:SetFlowLayoutMaximumLineSize(40.001)
+            native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=40,elementHeight=40})
+        end
     end
     native:SetUnit(effect.unit)
-    native:SetAuraGroupFilterString("effect",effect.filter)
-    native:SetAuraGroupCandidateFilters("effect",{includeSpellIDs=effect.ids})
+    local filters={includeSpellIDs=effect.ids,maxDuration=effect.timedOnly and math.huge or nil}
+    if slot.effectNativeSingle then
+        native:SetAuraSlotFilterString("effect",effect.filter)
+        native:SetAuraSlotCandidateFilters("effect",filters)
+    else
+        native:SetAuraGroupFilterString("effect",effect.filter)
+        native:SetAuraGroupCandidateFilters("effect",filters)
+    end
     if slot.effectNativeStack then BindNativeStackGlow(slot,slot.effectNativeStack)end
     if slot.effectNativeIcon then
         local reversed=slot.entry.reverseDisplay==true
@@ -1219,10 +1234,33 @@ end
 
 local function SameEffectBinding(first,second)
     if first==second then return true end
-    if not first or not second or first.unit~=second.unit or first.filter~=second.filter then return false end
+    if not first or not second or first.unit~=second.unit or first.filter~=second.filter
+        or first.timedOnly~=second.timedOnly then return false end
     for id in pairs(first.ids)do if not second.ids[id]then return false end end
     for id in pairs(second.ids)do if not first.ids[id]then return false end end
     return true
+end
+local function TargetDebuffEffect(slot,name,id)
+    if slot.cooldownDebuffName~=name then
+        slot.cooldownDebuffName,slot.cooldownDebuffIDs=name,{}
+    end
+    if not NativeAurasAvailable()then return end
+    local ids=M.Copy(slot.cooldownDebuffIDs)
+    local function Add(candidate)
+        if candidate and candidate>0 and M.PetBuffs.SpellInfo(candidate)==name then ids[candidate]=true end
+    end
+    Add(id)
+    local override=id and Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,id))
+    Add(override)
+    local lookup=C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID
+    if id then Add(Number(Safe(lookup,id)))end
+    if override and override>0 and override~=id then Add(Number(Safe(lookup,override)))end
+    local raid=M.RaidBuffMonitor
+    if raid and raid.ResolveName then
+        local _,_,_,ranks=raid.ResolveName(name)
+        for rank in pairs(ranks or {})do Add(Number(rank))end
+    end
+    return {unit="target",filter="HARMFUL|PLAYER",timedOnly=true,ids=ids}
 end
 local function ResolveEffect(slot,preview)
     local entry,id=slot.entry,slot.spellID
@@ -1313,7 +1351,10 @@ local function ResolveEffect(slot,preview)
     end
     if not preview and entry.type=="cooldown" and entry.auraBeforeCooldown~=false then
         local name=slot.auraMatchName
-        if name and name~="" then slot.auraBeforeCooldownName=name end
+        if name and name~="" then
+            slot.auraBeforeCooldownName=name
+            slot.effect=TargetDebuffEffect(slot,name,id)
+        end
     elseif not preview and id and entry.type=="usable" then
         local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,id))
         local lookup=C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID
@@ -1369,7 +1410,7 @@ function S.Configure(view,o)
         slot.effectSwipe:SetDrawSwipe(slot.showCooldownSwipe);ClearCooldown(slot.effectSwipe);slot.effectSwipe.monitorStart=nil
         if slot.effectNativeSwipe then Safe(slot.effectNativeSwipe.SetDrawSwipe,slot.effectNativeSwipe,slot.showCooldownSwipe)end
         slot.cooldownDesaturates=nil;slot.spellR,slot.spellG,slot.spellB=1,1,1
-        ClearCooldown(slot.gcd)
+        ClearCooldown(slot.gcd);slot.gcd:SetAlpha(1)
         slot.gcdStart=nil;slot.gcd.monitorStart=nil;slot.cooldown.monitorStart=nil
         ResolveEffect(slot,view.preview)
         if not view.preview and (slot.effect or slot.effectNative) and not InCombatLockdown()then
@@ -1776,7 +1817,32 @@ local function FindEffectAura(effect,now)
     return best
 end
 
-local function FindCooldownAura(name,now,snapshots)
+local function FindCooldownAura(slot,now,snapshots)
+    local name=slot.auraBeforeCooldownName
+    local api=C_UnitAuras
+    local function TargetExpiration(aura)
+        local source=aura.sourceUnit
+        if Readable(source) and source~=nil and not AuraSourceIsPlayer(aura)then return end
+        -- This query and snapshot both use the client's HARMFUL|PLAYER filter.
+        local instance=Number(aura.auraInstanceID)
+        local id=Number(aura.spellId) or Number(aura.spellID)
+        if id and id>0 and slot.effect and not slot.effect.ids[id]then
+            slot.cooldownDebuffIDs[id]=true
+            local effect=M.Copy(slot.effect)
+            effect.ids[id]=true
+            slot.effect,slot.effectNeedsBind=effect,true
+        end
+        local expires=Number(aura.expirationTime)
+        if expires or not instance then return expires end
+        local duration=Safe(api and api.GetAuraDuration,"target",instance)
+        local remaining=Number(Safe(function()return duration:GetRemainingDuration()end))
+        if remaining and remaining>0 then
+            return now+remaining,Number(Safe(function()return duration:GetTotalDuration()end))
+        end
+    end
+    local direct=Safe(api and api.GetAuraDataBySpellName,"target",name,"HARMFUL|PLAYER")
+    if not Readable(direct) or type(direct)~="table"
+        or (canaccesstable and not canaccesstable(direct))then direct=nil end
     -- Prefer the current target when the same spell is active on both units.
     for _,kind in ipairs({"debuff","targetBuff","buff","playerDebuff"})do
         local category=auraTypes[kind]
@@ -1785,14 +1851,25 @@ local function FindCooldownAura(name,now,snapshots)
             auras=M.Compat.AuraSnapshot(category.unit,AuraFilter(category,true))
             snapshots[kind]=auras
         end
-        local best,latest
-        for _,aura in ipairs(auras)do
+        local best,latest,total
+        local function Consider(aura)
             local auraName=aura.name
-            local expires=Number(aura.expirationTime)
-            if Readable(auraName) and auraName==name and expires and expires>now and AuraSourceIsPlayer(aura)
-                and (not latest or expires>latest)then
-                best,latest=aura,expires
+            if not Readable(auraName) or auraName~=name then return end
+            local expires,duration
+            if kind=="debuff" then
+                expires,duration=TargetExpiration(aura)
+            elseif AuraSourceIsPlayer(aura)then
+                expires=Number(aura.expirationTime)
             end
+            if expires and expires>now and (not latest or expires>latest)then
+                best,latest,total=aura,expires,duration
+            end
+        end
+        if kind=="debuff" and direct then Consider(direct)end
+        for _,aura in ipairs(auras)do Consider(aura)end
+        if best and Number(best.expirationTime)==nil then
+            best={expirationTime=latest,duration=total or best.duration,icon=best.icon,
+                applications=best.applications,auraInstanceID=best.auraInstanceID}
         end
         if best then return best,category.unit end
     end
@@ -1936,11 +2013,12 @@ local function PaintEffect(slot,now,reversed)
     SetCount(slot,display)
 
     local native=slot.effectNative
-    local useNative=effect and native and not active and not slot.effectNeedsBind
+    local useNative=effect and native and slot.boundEffect and not active and not slot.effectNeedsBind
     if native then native:SetAlpha(useNative and 1 or 0)end
     if native then slot.baseIconFrame:SetAlpha(1)end
     slot.countGate:SetAlpha(1)
     slot.timerGate:SetAlpha(1)
+    if slot.auraBeforeCooldownName then slot.gcd:SetAlpha(1)end
     M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",timed and 0 or 1)
     if timed then
         Remaining(slot,expires-now)
@@ -1957,10 +2035,12 @@ local function PaintEffect(slot,now,reversed)
             if slot.timerGate.SetAlphaFromBoolean then
                 slot.timerGate:SetAlphaFromBoolean(present,0,1)
                 slot.countGate:SetAlphaFromBoolean(present,0,1)
+                if effect.timedOnly then slot.gcd:SetAlphaFromBoolean(present,0,1)end
                 if reversed then slot.baseIconFrame:SetAlphaFromBoolean(present,0,1)end
             elseif Readable(present) then
                 local alpha=present and 0 or 1
                 slot.timerGate:SetAlpha(alpha);slot.countGate:SetAlpha(alpha)
+                if effect.timedOnly then slot.gcd:SetAlpha(alpha)end
                 if reversed then slot.baseIconFrame:SetAlpha(alpha)end
             end
         end
@@ -2340,7 +2420,7 @@ function S.Paint(view,o,animateOnly)
                         BindEffect(slot);slot.effectNeedsBind=false
                     end
                     if cooldown and slot.auraBeforeCooldownName then
-                        slot.effectAura,slot.effectAuraUnit=FindCooldownAura(slot.auraBeforeCooldownName,now,auraSnapshots)
+                        slot.effectAura,slot.effectAuraUnit=FindCooldownAura(slot,now,auraSnapshots)
                     elseif cooldown and slot.effect then
                         local effect=slot.effect
                         -- Blizzard prefers active player auras before checking the current target.
@@ -2392,6 +2472,9 @@ function S.Paint(view,o,animateOnly)
         if o.usesNativeAuras and o.nativeTargetGeneration~=version then
             for _,slot in ipairs(o.skillIcons)do
                 if slot.nativeAuras and slot.entry and auraTypes[slot.entry.type] and auraTypes[slot.entry.type].unit=="target" then slot.nativeAuras:UpdateAllAuras()end
+                if slot.effectNative and slot.boundEffect and slot.boundEffect.timedOnly then
+                    Safe(slot.effectNative.UpdateAllAuras,slot.effectNative)
+                end
             end
             o.nativeTargetGeneration=version
         end
