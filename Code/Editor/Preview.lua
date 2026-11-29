@@ -102,6 +102,10 @@ local function UpdateMonitorHighlight(e)
     if isSkillDrag then drag.moved=SkillDragHasMoved(drag)end
     local moving=drag and (not isSkillDrag or drag.moved)
     local target=MonitorTarget(e,moving and drag or nil)
+    if e.worldMarkerPreview or (not drag and target and target.entry=="worldMarkers") then
+        local anchor=not drag and target and target.entry=="worldMarkers" and target.slot
+        M.ChatButtons.UpdateWorldMarkerPreview(e,anchor)
+    end
     if moving and e.monitorGhost then
         local x,y=GetCursorPosition();local scale=e.monitorGhost:GetEffectiveScale()
         e.monitorGhost:ClearAllPoints()

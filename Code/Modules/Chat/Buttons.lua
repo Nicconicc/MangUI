@@ -324,9 +324,10 @@ local function MarkerIcon(texture,index)
     end
 end
 
-local function AttachWorldMarkers(opener)
+local function CreateWorldMarkerList(parent,opener,preview)
     local W=M.Widgets
-    local popup=CreateFrame("Frame",nil,opener,"SecureHandlerBaseTemplate,BackdropTemplate")
+    local template=preview and "BackdropTemplate" or "SecureHandlerStateTemplate,BackdropTemplate"
+    local popup=CreateFrame("Frame",nil,parent,template)
     popup:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
     popup:SetBackdropColor(.08,.08,.09,.97)
     popup:SetBackdropBorderColor(.62,.47,.24,1)
@@ -334,18 +335,23 @@ local function AttachWorldMarkers(opener)
     popup:SetPoint("BOTTOMRIGHT",opener,"TOPRIGHT")
     popup:SetClampedToScreen(true)
     popup:SetFrameStrata("DIALOG")
-    popup:EnableMouse(true)
+    popup:EnableMouse(not preview)
     popup:Hide()
     for i,marker in ipairs(worldMarkers)do
         local label,iconIndex=unpack(marker)
-        local row=CreateFrame("Button",nil,popup,"SecureActionButtonTemplate")
+        local row=CreateFrame("Button",nil,popup,not preview and "SecureActionButtonTemplate" or nil)
         row:SetPoint("TOPLEFT",6,-6-(i-1)*28)
         row:SetPoint("TOPRIGHT",-6,-6-(i-1)*28)
         row:SetHeight(28)
-        row:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2","ADD")
-        row:RegisterForClicks("LeftButtonDown","LeftButtonUp")
-        row:SetAttribute("type1","macro")
-        row:SetAttribute("macrotext1",iconIndex and ("/wm [@cursor] "..i) or "/cwm all")
+        if preview then
+            row:EnableMouse(false)
+        else
+            row:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2","ADD")
+            row:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+            row:SetAttribute("type1","macro")
+            row:SetAttribute("macrotext1",iconIndex and ("/wm [@cursor] "..i) or "/cwm all")
+            W.SetControlTooltip(row,label)
+        end
         local icon=row:CreateTexture(nil,"ARTWORK")
         icon:SetSize(19,19);icon:SetPoint("LEFT",7,0)
         if iconIndex then
@@ -359,13 +365,61 @@ local function AttachWorldMarkers(opener)
         text:SetPoint("LEFT",icon,"RIGHT",8,0)
         text:SetPoint("RIGHT",-6,0)
         text:SetJustifyH("LEFT");text:SetWordWrap(false)
-        W.SetControlTooltip(row,label)
     end
-    SecureHandlerWrapScript(opener,"OnEnter",popup,[[
-        control:Show()
-        control:RegisterAutoHide(.25)
-        control:AddToAutoHide(self)
-    ]])
+    return popup
+end
+
+local function AttachWorldMarkers(opener)
+    local popup=CreateWorldMarkerList(opener,opener,false)
+    -- The regular hover event also fires when a frame appears under a
+    -- stationary cursor. Secure OnEnter only runs for a mouse-motion event.
+    opener:HookScript("OnEnter",function()
+        if not InCombatLockdown() then
+            if GameTooltip:IsOwned(opener) then GameTooltip:Hide()end
+            popup.leaveAt=nil
+            popup:Show()
+        end
+    end)
+    popup:SetScript("OnUpdate",function(self)
+        if InCombatLockdown() then return end
+        if M.Compat.MouseOver(opener) or M.Compat.MouseOver(self) then
+            self.leaveAt=nil
+        elseif not self.leaveAt then
+            self.leaveAt=GetTime()+.25
+        elseif GetTime()>=self.leaveAt then
+            self:Hide()
+        end
+    end)
+    if SecureHandlerWrapScript then
+        popup:SetAttribute("_onstate-combat",[[self:Hide()]])
+        RegisterStateDriver(popup,"combat","[combat] combat; peace")
+        SecureHandlerWrapScript(opener,"OnEnter",popup,[[
+            if not SecureCmdOptionParse("[combat] yes") then return end
+            control:Show()
+            control:RegisterAutoHide(.25)
+            control:AddToAutoHide(self)
+        ]])
+    end
+    return popup
+end
+
+function B.UpdateWorldMarkerPreview(editor,anchor)
+    local popup=editor.worldMarkerPreview
+    if not anchor then
+        if popup and popup:IsShown() then popup:Hide()end
+        return
+    end
+    if not popup then
+        popup=CreateWorldMarkerList(editor.window,anchor,true)
+        popup:SetFrameLevel(editor.input:GetFrameLevel()+20)
+        popup.anchor=anchor
+        editor.worldMarkerPreview=popup
+    elseif popup.anchor~=anchor then
+        popup:ClearAllPoints()
+        popup:SetPoint("BOTTOMRIGHT",anchor,"TOPRIGHT")
+        popup.anchor=anchor
+    end
+    if not popup:IsShown() then popup:Show()end
 end
 
 function B.Build(view,o)
@@ -403,10 +457,15 @@ function B.Build(view,o)
         text:SetPoint("CENTER",0,30);text:SetTextColor(unpack(def.color))
         shadow:SetPoint("CENTER",2,28);shadow:SetTextColor(0,0,0,1)
         local secureBag=def.key=="bags" and not view.preview
-        local template=secureBag and "SecureActionButtonTemplate,SecureHandlerBaseTemplate" or nil
+        local template=secureBag and "SecureActionButtonTemplate,SecureHandlerBaseTemplate"
+            or (markers and not view.preview and "SecureHandlerBaseTemplate" or nil)
         local click=CreateFrame("Button",nil,slot,template)
         click:SetAllPoints(slot);click:SetFrameLevel(visual:GetFrameLevel()+1)
-        if view.preview then click:EnableMouse(false) end
+        if view.preview then click:EnableMouse(false)
+        elseif markers then
+            click:EnableMouse(true)
+            if click.EnableMouseMotion then click:EnableMouseMotion(true)end
+        end
         local entry={frame=slot,visual=visual,button=click,texture=texture,text=text,shadow=shadow,definition=def}
         local isDurability=def.key=="durability"
         if isDurability then
@@ -486,7 +545,9 @@ function B.Build(view,o)
         click:SetScript("OnLeave",Reset);click:SetScript("OnHide",Reset)
         entry.communityHeart=communityHeart
         if community and not view.preview then M.FooterLinks.AttachChatCommunity(click,communityHeart) end
-        if markers and not view.preview and SecureHandlerWrapScript then AttachWorldMarkers(click)end
+        if markers and not view.preview and not InCombatLockdown() then
+            entry.markerPopup=AttachWorldMarkers(click)
+        end
         o.chatButtons[index]=entry
         o.chatButtonsByKey[def.key]=entry
     end
@@ -579,6 +640,12 @@ end
 function B.Event(view,event)
     local row=view.nodes.chatButtonsRow
     if not row or not row.chatButtons then return end
+    if event=="PLAYER_REGEN_ENABLED" then
+        local markers=row.chatButtonsByKey.worldMarkers
+        if markers and not markers.markerPopup and not InCombatLockdown() then
+            markers.markerPopup=AttachWorldMarkers(markers.button)
+        end
+    end
     if event=="PLAYER_ENTERING_WORLD" or event=="BAG_UPDATE_DELAYED" then
         if not row.module or row.module.enabled~=false then RefreshBagSpace(view,row) end
     end
