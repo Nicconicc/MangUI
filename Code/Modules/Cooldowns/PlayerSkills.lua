@@ -935,11 +935,6 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
     -- secret. Our own child exposes inherited visibility as a secret boolean;
     -- pass it straight to the alpha setter without querying the AuraButton.
     frame.monitorPresence=presence
-    -- Each native aura frame gates the annotation through engine alpha. This
-    -- also handles private visibility without testing secret booleans in Lua.
-    frame.shortcutGate=CreateFrame("Frame",nil,slot.shortcutGate or slot.shortcutFrame)
-    frame.shortcutGate:SetAllPoints();frame.shortcutGate:EnableMouse(false)
-    slot.shortcutGate=frame.shortcutGate
     -- Remove the colored backing while a native aura icon is present, so its
     -- half opacity is not composited over another fully opaque icon.
     frame.baseIconGate=CreateFrame("Frame",nil,slot.baseIconGate or slot.baseIconFrame)
@@ -978,7 +973,7 @@ local function NativeAura(slot,aura,reversed)
 end
 -- Native AuraButtons can become inaccessible after initialization. Keep one
 -- initialized container per style and switch containers without restyling them.
-local nativeVariantFields={"nativeAuras","nativeHost","nativeBackdrop","nativeFrames","nativeGlows","nativeStacks","nativeAuraType","nativeAuraFilter","shortcutGate","baseIconGate"}
+local nativeVariantFields={"nativeAuras","nativeHost","nativeBackdrop","nativeFrames","nativeGlows","nativeStacks","nativeAuraType","nativeAuraFilter","baseIconGate"}
 local function SelectNativeAura(slot,aura)
     local reversed=slot.entry.reverseDisplay==true
     if slot.nativeAuras and slot.nativeReversed==reversed then return end
@@ -1533,8 +1528,10 @@ local function ActionBindings()
 end
 Shortcut=function(slot,group)
     slot.bindingRevision=S.bindingRevision
+    slot.shortcutEffectSpell=slot.effectSpell
+    local spell=slot.spellID or slot.effectSpell
     local binding
-    if group.skillShowShortcut~=false and slot.spellID then
+    if group.skillShowShortcut~=false and spell then
         local keys=ActionBindings()
         local function Find(id)
             for _,index in ipairs(SpellActionSlots(id) or {})do
@@ -1542,10 +1539,17 @@ Shortcut=function(slot,group)
                 if candidate and (not binding or (candidate.visible and not binding.visible)) then binding=candidate end
             end
         end
-        Find(slot.spellID)
-        local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,slot.spellID))
-        if override and override>0 and override~=slot.spellID then Find(override)end
+        Find(spell)
+        local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,spell))
+        if override and override>0 and override~=spell then Find(override)end
+        if slot.effectSpell and slot.effectSpell~=spell and slot.effectSpell~=override then Find(slot.effectSpell)end
+        local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,spell))
+        if base and base>0 and base~=spell and base~=override and base~=slot.effectSpell then Find(base)end
+        -- A combat refresh can temporarily lose access to action slots. Keep
+        -- the last key for this spell until the out-of-combat refresh.
+        if not binding and slot.shortcutSpell==spell and InCombatLockdown() then binding=slot.shortcutBinding end
     end
+    slot.shortcutSpell,slot.shortcutBinding=spell,binding
     slot.shortcut:SetFont(M:EffectiveFontPath(M.MYRIAD),20,"OUTLINE")
     slot.shortcut:SetTextColor(1,1,1,1)
     slot.shortcut:SetText(binding and binding.key:gsub("|","||") or "")
@@ -2283,13 +2287,13 @@ function S.Paint(view,o,animateOnly)
             if useNative then
                 local present=Safe(frame.monitorPresence.IsVisible,frame.monitorPresence)
                 if type(present)=="nil"then
-                    frame.shortcutGate:SetAlpha(1);frame.baseIconGate:SetAlpha(1)
-                elseif frame.shortcutGate.SetAlphaFromBoolean then
-                    frame.shortcutGate:SetAlphaFromBoolean(present,0,1);frame.baseIconGate:SetAlphaFromBoolean(present,0,1)
+                    frame.baseIconGate:SetAlpha(1)
+                elseif frame.baseIconGate.SetAlphaFromBoolean then
+                    frame.baseIconGate:SetAlphaFromBoolean(present,0,1)
                 elseif Readable(present)then
-                    frame.shortcutGate:SetAlpha(present and 0 or 1);frame.baseIconGate:SetAlpha(present and 0 or 1)
+                    frame.baseIconGate:SetAlpha(present and 0 or 1)
                 end
-            else frame.shortcutGate:SetAlpha(1);frame.baseIconGate:SetAlpha(1)end
+            else frame.baseIconGate:SetAlpha(1)end
         end
         if slot.entry.type=="custom"then
             if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
@@ -2472,11 +2476,10 @@ function S.Paint(view,o,animateOnly)
         end
         if not view.preview then
             S.UpdateSkillSwipe(slot,group,now,effectVisible)
-            if slot.bindingRevision~=S.bindingRevision then Shortcut(slot,group)end
+            if slot.bindingRevision~=S.bindingRevision or slot.shortcutEffectSpell~=slot.effectSpell then Shortcut(slot,group)end
         end
         M.CustomMonitor.SetVisual(slot.cooldown,"SetHideCountdownNumbers",not useCooldownNumbers)
         M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
-        M.CustomMonitor.SetVisual(slot.shortcutFrame,"SetAlpha",1)
     end
     LayoutSkillRow(view,o,entries,group)
 end
@@ -2498,7 +2501,8 @@ function S.Event(view,event,unit,castGUID,spellID)
     elseif event=="PLAYER_ENTERING_WORLD" then activationEvents={} end
     if event=="ACTIONBAR_SLOT_CHANGED" or event=="PLAYER_ENTERING_WORLD" then legacyActionSlots=nil end
     if event=="UPDATE_BINDINGS" or event=="ACTIONBAR_SLOT_CHANGED" or event=="ACTIONBAR_PAGE_CHANGED"
-        or event=="UPDATE_BONUS_ACTIONBAR" or event=="UPDATE_SHAPESHIFT_FORM" or event=="PLAYER_ENTERING_WORLD" then
+        or event=="UPDATE_BONUS_ACTIONBAR" or event=="UPDATE_SHAPESHIFT_FORM" or event=="PLAYER_ENTERING_WORLD"
+        or event=="PLAYER_REGEN_ENABLED" or event=="COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED" then
         S.bindingRevision=(S.bindingRevision or 0)+1
     end
     if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_TAB" or event=="PLAYER_ENTERING_WORLD" then learnedSpells=nil end
