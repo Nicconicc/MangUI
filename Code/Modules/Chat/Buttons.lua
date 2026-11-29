@@ -342,7 +342,8 @@ local function CreateWorldMarkerList(parent,opener,preview)
     popup:Hide()
     for i,marker in ipairs(worldMarkers)do
         local label,iconIndex=unpack(marker)
-        local row=CreateFrame("Button",nil,popup,not preview and "SecureActionButtonTemplate" or nil)
+        local row=CreateFrame(preview and "Button" or "CheckButton",nil,popup,
+            not preview and "SecureActionButtonTemplate" or nil)
         row:SetPoint("TOPLEFT",6,-6-(i-1)*28)
         row:SetPoint("TOPRIGHT",-6,-6-(i-1)*28)
         row:SetHeight(28)
@@ -350,13 +351,20 @@ local function CreateWorldMarkerList(parent,opener,preview)
             row:EnableMouse(false)
         else
             row:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2","ADD")
-            row:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+            -- Enter targeting on one release, regardless of the action bar CVar.
+            row:RegisterForClicks("LeftButtonUp")
+            row:SetAttribute("useOnKeyDown",false)
             row:SetAttribute("type1","worldmarker")
             if iconIndex then
-                row:SetAttribute("marker1",i)
-                row:SetAttribute("action1","set")
+                row:SetAttribute("marker",tostring(i))
+                row:SetAttribute("action","set")
             else
-                row:SetAttribute("action1","clear")
+                row:SetAttribute("action","clear")
+            end
+            if SecureHandlerWrapScript then
+                SecureHandlerWrapScript(row,"PostClick",popup,[[
+                    if button=="LeftButton" and not down then control:Hide() end
+                ]])
             end
             W.SetControlTooltip(row,label)
         end
