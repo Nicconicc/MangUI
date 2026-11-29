@@ -419,6 +419,7 @@ local function RefreshProperties(self)
     for _,rule in ipairs(n.rules or {}) do rules[#rules+1]=(rule.invert and "非 " or "")..(rule.unit or "player").." · "..({casting="施法中",exists="单位存在",classification="分类",isPlayer="玩家",friendly="友方",leader="队长",afk="暂离",dead="死亡",hearth="炉石",raid="团队标记"})[rule.test] end
     e.ruleText:SetText(#rules>0 and table.concat(rules,"\n") or "跟随所属单位显示")
     M.MonitorSharing.RefreshControls(e,n)
+    M.MonitorSharing.RefreshAppearance(e,n)
     if n.id=="playerResources"then e.resourceHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)end
     if M.ModuleGuides.Supports(n)and n.id~="raidBuffs"then e.moduleGuidePanel:Refresh(n)end
     if n.compound=="raidBuffs"then
@@ -480,16 +481,19 @@ local function RefreshProperties(self)
                         or (row.key=="skillMonitorImport" and e.skillMonitorImport.available~=nil)
                 end
             elseif n.compound=="raidBuffs"then
-                visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsSharedRows"or row.key=="raidBuffsGuideSettings"
+                if e.skillEntry then visible=row.key=="raidBuffsSharedRows"
+                else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"end
             elseif n.compound=="receivedBuffs"then
                 if e.skillEntry then visible=row.key=="receivedBuffEntry"
                 else visible=row.key=="receivedBuffAppearance" or row.key=="receivedBuffSharing"end
             elseif n.compound=="raidVulnerability"then
-                visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"or row.key=="raidVulnerabilitySharedRows"
+                if e.skillEntry then visible=row.key=="raidVulnerabilitySharedRows"
+                else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"end
             elseif n.compound=="commonItems"then
-                visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="skillMonitorDirection"or row.key=="commonItemsSharing"or row.key=="commonItemsSharedRows"
+                if e.skillEntry then visible=row.key=="commonItemsSharedRows"
+                else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="skillMonitorDirection"or row.key=="commonItemsSharing"end
             elseif n.compound=="cooldownMonitor" then
-                visible=row.key=="scale" or row.key=="minCooldown" or row.key=="maxCooldown" or row.key=="blacklist"
+                visible=row.key=="minCooldown" or row.key=="maxCooldown" or row.key=="blacklist"
             elseif n.compound=="chatButtons" then
                 visible=row.key=="iconSize" or row.key=="nameFont" or row.key=="fontSize" or row.key=="fontYOffset" or row.key=="buttonSpacing"
                     or row.key=="pullSeconds" or row.key=="customChannelName" or row.key=="chatTextLabels"
@@ -522,6 +526,13 @@ local function RefreshProperties(self)
                 visible=row.key=="x" or row.key=="y" or row.key=="scale" or row.key=="flags"
                 if (n.compound=="focusHP" or n.compound=="focusMP") and row.key=="hpMaterial" then visible=true end
             end
+        end
+        local iconMonitor=n.compound=="raidBuffs" or n.compound=="raidVulnerability" or n.compound=="commonItems"
+        if row.key=="monitorAppearance" then
+            visible=(iconMonitor and not e.skillEntry) or n.compound=="cooldownMonitor" or n.compound=="targetDistance"
+                or n.compound=="targetThreat" or n.compound=="mouseCircle"
+        elseif row.key=="monitorIconAppearance" then
+            visible=(iconMonitor and not e.skillEntry) or n.compound=="cooldownMonitor"
         end
         if MainBarPart(n) then visible=row.key=="x" or row.key=="hpMaterial" end
         if row.key=="healthGradient" or row.key=="healthColors" then visible=healthBar~=nil end
@@ -562,7 +573,7 @@ local function RefreshProperties(self)
         end
         if e.mainPreview and row.key=="overallScale" and n.compound~="targetCast" then visible=false end
         if row.key=="moduleGuideSettings"then visible=M.ModuleGuides.Supports(n) and n.id~="raidBuffs"
-            and ((n.compound~="playerSkillMonitor" and n.compound~="receivedBuffs") or not e.skillEntry)end
+            and ((n.compound~="playerSkillMonitor" and n.compound~="receivedBuffs" and not iconMonitor) or not e.skillEntry)end
         if M.DisplayModes.IsBar(n) then
             visible=row.key=="hpMaterial" or row.key=="width" or row.key=="height" or row.key=="barBackgroundColor"
                 or (n.id=="minimalHealth" and row.key=="healthColors")

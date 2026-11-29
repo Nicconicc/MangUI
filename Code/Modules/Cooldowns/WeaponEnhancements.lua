@@ -1,7 +1,7 @@
 local _,M=...
 local W,I,S=M.WeaponEnhancements,M.RaidBuffMonitor,M.PlayerSkillMonitor
 local Safe,Number,Readable=I.Safe,I.Number,I.Readable
-W.types={{name="常驻Buff",path="buff"},{name="职业武器强化",path="classWeapon"},{name="消耗品武器强化",path="consumable"}}
+W.types={{name="玩家Buff",path="buff"},{name="职业武器强化",path="classWeapon"},{name="消耗品武器强化",path="consumable"}}
 W.slots={{name="主手",path="main"},{name="副手",path="off"},{name="主副手",path="both"},{name="任一武器",path="any"}}
 function W.Types()
     -- Every class can configure all enhancement rules; runtime checks decide which apply.
@@ -248,7 +248,7 @@ function W.Present(slot,info,snapshot,lines)
     end end
     return false
 end
-function W.Missing(entry,info,snapshot,lines)
+function W.Missing(entry,info,snapshot,lines,threshold)
     if not info.supported then return false end
     local level=Number(Safe(UnitLevel,"player"))
     if info.requiredLevel and level and level<info.requiredLevel then return false end
@@ -266,7 +266,7 @@ function W.Missing(entry,info,snapshot,lines)
         elseif applicable==nil then unknown=true end
     end
     if unknown then return false end
-    if presentAny then return longest>0 and longest<180,longest end
+    if presentAny then return longest>0 and longest<(threshold or 0),longest end
     return eligible
 end
 function W.SlotName(entry)

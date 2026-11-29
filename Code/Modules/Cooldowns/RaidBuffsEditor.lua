@@ -3,13 +3,11 @@ local I,S,Wep=M.RaidBuffMonitor,M.PlayerSkillMonitor,M.WeaponEnhancements
 local function Index(entries,entry)for index,item in ipairs(entries or {})do if item==entry then return index end end end
 function I.BuildControls(e,parent)
     local W=M.Widgets;local panels={};local guide
-    local function Current()local group=M.byID[M.selection];return group and group.compound=="raidBuffs"and group end
     local function Flush()
         for _,panel in ipairs(panels)do for _,row in ipairs(panel.rows)do for _,edit in ipairs(row.inputs)do edit:ClearFocus()end end end
         if guide and guide.text then guide.text:ClearFocus()end
     end
     function I.FlushEditor()
-        for _,panel in ipairs(panels)do panel:FinishDrag(false)end
         Flush()
     end
     M.MonitorSharing.BuildControls(e,parent,"raidBuffs",Flush)
@@ -51,79 +49,20 @@ function I.BuildControls(e,parent)
     for _,definition in ipairs({{"raidBuffs","监控设置","raidBuffsSharedRows"}})do
         local key,title,property=unpack(definition)
         local panel=CreateFrame("Frame",nil,parent);panel:SetSize(470,32);panel.rows={};panel.key=key;panels[#panels+1]=panel
-        panel.title=W.Label(panel,title,12);panel.title:SetPoint("CENTER",panel,"TOP",0,12);panel.title:SetTextColor(1,.82,0)
-        local left=panel:CreateTexture(nil,"ARTWORK");left:SetColorTexture(.5,.5,.5,.45);left:SetHeight(1)
-        left:SetPoint("LEFT",panel,"TOPLEFT",0,12);left:SetPoint("RIGHT",panel.title,"LEFT",-8,0)
-        local right=panel:CreateTexture(nil,"ARTWORK");right:SetColorTexture(.5,.5,.5,.45);right:SetHeight(1)
-        right:SetPoint("LEFT",panel.title,"RIGHT",8,0);right:SetPoint("RIGHT",panel,"TOPRIGHT",0,12)
-        if key=="raidBuffs"then W.DragListHeader(panel,right)end
+        local back=W.Button(panel,"返回",96,function()
+            Flush();e.skillEntry=nil;e.propScroll:SetVerticalScroll(0);M:RefreshEditor()
+        end)
+        back:SetPoint("TOPLEFT",0,-4)
         local propertyRow={height=32,controls={{panel,0,0}},kinds={},key=property};panel.propertyRow=propertyRow;e.propRows[#e.propRows+1]=propertyRow
         e.raidBuffsSharedPanel=panel
-        panel.marker=CreateFrame("Frame",nil,panel);panel.marker:SetHeight(2);panel.marker:SetFrameLevel(panel:GetFrameLevel()+40);panel.marker:Hide()
-        local marker=panel.marker:CreateTexture(nil,"OVERLAY");marker:SetAllPoints();marker:SetColorTexture(1,.82,0,1)
-        panel.ghost=W.Panel(e.window);panel.ghost:SetSize(220,32);panel.ghost:SetFrameStrata("TOOLTIP");panel.ghost:SetFrameLevel(9200);panel.ghost:Hide()
-        panel.ghostText=W.Label(panel.ghost,"",12);panel.ghostText:SetPoint("LEFT",10,0);panel.ghostText:SetWidth(200);panel.ghostText:SetWordWrap(false)
-        function panel:FinishDrag(apply)
-            local drag=self.drag;if not drag then return end
-            W.SetEditorKeyboard(self,false,true)
-            self.drag=nil;self.marker:Hide();self.ghost:Hide()
-            for _,row in ipairs(self.rows)do row.tint:Hide()end
-            if apply and drag.valid and Current()==drag.owner and drag.entries==drag.owner[self.key]and M:CanEdit()then
-                local from=Index(drag.entries,drag.entry)
-                if from and from~=drag.target then table.remove(drag.entries,from);table.insert(drag.entries,drag.target,drag.entry);M:Commit()end
-            end
-        end
-        function panel:UpdateDrag(elapsed)
-            local drag=self.drag;if not drag then return end
-            if not self:IsVisible()or Current()~=drag.owner or drag.entries~=drag.owner[self.key]or not M:CanEdit()then self:FinishDrag(false);return end
-            local cx,cy=GetCursorPosition();local scale=self:GetEffectiveScale();local x,y=cx/scale,cy/scale
-            local scroll=e.propScroll;local top,bottom,left,right=scroll:GetTop(),scroll:GetBottom(),scroll:GetLeft(),scroll:GetRight()
-            if not top or not self:GetTop()then self:FinishDrag(false);return end
-            drag.valid=x>=left and x<=right and y>=bottom and y<=top
-            if drag.valid then
-                local direction=y>top-22 and -1 or (y<bottom+22 and 1 or 0)
-                if direction~=0 then scroll:SetVerticalScroll(M.Clamp(scroll:GetVerticalScroll()+direction*(elapsed or 0)*260,0,math.max(0,e.props:GetHeight()-scroll:GetHeight())))end
-                local offset=self:GetTop()-y;local insertion=1
-                for index=1,#drag.entries do if offset>self.rows[index].offset+68 then insertion=index+1 end end
-                local from=Index(drag.entries,drag.entry);drag.target=insertion-(insertion>from and 1 or 0)
-                self.marker:ClearAllPoints();self.marker:SetPoint("TOPLEFT",0,-(insertion-1)*140+3);self.marker:SetWidth(self:GetWidth());self.marker:Show()
-            else self.marker:Hide()end
-            self.ghost:ClearAllPoints();self.ghost:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",cx/self.ghost:GetEffectiveScale()+14,cy/self.ghost:GetEffectiveScale()+12)
-        end
-        function panel:BeginDrag(row)
-            if self.drag or not Editable(row)or #row.owner[self.key]<2 then return end
-            Flush();self.drag={owner=row.owner,entry=row.entry,entries=row.owner[self.key],target=Index(row.owner[self.key],row.entry),valid=false}
-            local name=I.Resolve(row.entry).name
-            row.tint:Show();self.ghostText:SetText(name:gsub("|","||"));self.ghost:Show()
-            W.SetEditorKeyboard(self,true,true);self:UpdateDrag(0)
-        end
-        local function Drag(surface,row)
-            surface:EnableMouse(true);surface:RegisterForDrag("LeftButton")
-            surface:SetScript("OnDragStart",function()panel:BeginDrag(row)end)
-            surface:SetScript("OnDragStop",function()panel:UpdateDrag(0);panel:FinishDrag(true)end)
-        end
-        W.SetEditorKeyboard(panel,false,true)
-        panel:SetScript("OnUpdate",function(self,elapsed)
-            if self.drag then self:UpdateDrag(elapsed)end
-            self.infoElapsed=(self.infoElapsed or 0)+(elapsed or 0)
-            if self.infoElapsed>=1 and self:IsVisible()and Current()then
-                self.infoElapsed=0
-                for _,row in ipairs(self.rows)do if row:IsShown()and row.entry and I.Kind(row.entry)~="buff"then PreviewIcon(row)end end
-            end
-        end)
-        panel:SetScript("OnKeyDown",function(self,button)if InCombatLockdown()then self:FinishDrag(false);return end;if self.drag and button=="ESCAPE"then W.SetEditorKeyboard(self,nil,false);self:FinishDrag(false)end end)
-        panel:SetScript("OnHide",function(self)self:FinishDrag(false);Flush()end)
-        panel.add=W.Button(panel,"添加监控",130,function()
-            Flush();local owner=Current();if owner and M:CanEdit()then owner[key][#owner[key]+1]=I.NewEntry();M:Commit()end
-        end)
+        panel:SetScript("OnHide",Flush)
         function panel:Refresh(group)
-            local width=e.props:GetWidth();local entries=group[self.key];self:SetWidth(width)
-            if self.drag and self.drag.entries~=entries then self:FinishDrag(false)end
+            local width=e.props:GetWidth();local entries=Index(group[self.key],e.skillEntry) and {e.skillEntry} or {};self:SetWidth(width)
+            if #entries==0 then e.skillEntry=nil end
             for index,entry in ipairs(entries)do
                 local row=self.rows[index]
                 if not row then
                     row=CreateFrame("Frame",nil,self);self.rows[index]=row;row.inputs={};row.listKey=self.key
-                    row.tint=row:CreateTexture(nil,"BACKGROUND");row.tint:SetAllPoints();row.tint:SetColorTexture(.2,.6,.9,.2);row.tint:Hide();Drag(row,row)
                     row.type=Drop(row,"监控类型",Wep.Types,function()return I.Kind(row.entry)end,function(value)
                         row.entry.type=value;row.entry.value=value=="classWeapon"and "auto"or "";row.entry.alternative="";row.entry.slot="main"
                     end)
@@ -131,9 +70,9 @@ function I.BuildControls(e,parent)
                     row.enhancement=Drop(row,"",function()return Wep.ClassChoices(true)end,function()return row.entry.value end,function(value)row.entry.value=value end)
                     row.enhancement.caption:Hide()
                     row.icon=CreateFrame("Button",nil,row);row.icon:SetSize(26,26);row.icon:SetPoint("TOPLEFT",0,-62)
-                    row.icon.texture=row.icon:CreateTexture(nil,"ARTWORK");row.icon.texture:SetAllPoints();Drag(row.icon,row)
+                    row.icon.texture=row.icon:CreateTexture(nil,"ARTWORK");row.icon.texture:SetAllPoints()
                     row.alternativeIcon=CreateFrame("Button",nil,row);row.alternativeIcon:SetSize(26,26)
-                    row.alternativeIcon.texture=row.alternativeIcon:CreateTexture(nil,"ARTWORK");row.alternativeIcon.texture:SetAllPoints();Drag(row.alternativeIcon,row)
+                    row.alternativeIcon.texture=row.alternativeIcon:CreateTexture(nil,"ARTWORK");row.alternativeIcon.texture:SetAllPoints()
                     row.orLabel=W.Label(row,"或",12);row.orLabel:SetWidth(24);row.orLabel:SetJustifyH("CENTER")
                     for _,field in ipairs({"value","alternative"})do
                         local edit=W.Edit(row,170);edit:SetMaxLetters(128);edit:SetAutoFocus(false);edit:SetTextInsets(6,6,0,0)
@@ -176,16 +115,35 @@ function I.BuildControls(e,parent)
                         Flush();row.entry.value=tostring(id or link or "");ClearCursor();M:Commit()
                     end
                     row.item:SetScript("OnReceiveDrag",ReceiveItem);row.icon:SetScript("OnReceiveDrag",ReceiveItem)
-                    row.remove=W.Button(row,"删除",72,function()
-                        Flush();if Editable(row)then table.remove(row.owner[row.listKey],Index(row.owner[row.listKey],row.entry));M:Commit()end
+                    row.early=W.Check(row,"少于该时间提前显示",function(value)
+                        Flush();if Editable(row)then row.entry.earlyWarning=value==true;M:Commit()end
                     end)
-                    row.remove:SetPoint("TOPRIGHT",0,-63)
-                    row.handle=CreateFrame("Button",nil,row);row.handle:SetSize(100,18);row.handle:SetPoint("TOPRIGHT",0,-96)
-                    row.dragLabel=W.Label(row.handle,"",12);row.dragLabel:SetTextColor(.65,.65,.65);row.dragLabel:SetPoint("CENTER");Drag(row.handle,row)
-                    row.handle:Hide()
+                    row.early:SetPoint("TOPLEFT",-4,-117)
+                    row.minutes=W.Edit(row,72);row.minutes:SetMaxLetters(8);row.minutes:SetAutoFocus(false)
+                    row.inputs[#row.inputs+1]=row.minutes
+                    W.SetControlTooltip(row.minutes,"分钟","少于该时间提前显示")
+                    row.minutes:SetScript("OnEditFocusGained",function(self)self.editEntry=row.entry end)
+                    row.minutes:SetScript("OnEditFocusLost",function(self)
+                        local entry=self.editEntry;self.editEntry=nil
+                        local value=tonumber(self:GetText())
+                        if entry==row.entry and Editable(row) and value and value==value then
+                            value=M.Clamp(value,0,1440)
+                            if value~=entry.earlyMinutes then entry.earlyMinutes=value;M:Commit()end
+                        end
+                        if row.entry then self:SetText(tostring(row.entry.earlyMinutes or 3))end
+                    end)
+                    row.minutes:SetScript("OnEnterPressed",function(self)self:ClearFocus()end)
+                    row.minutes:SetScript("OnEscapePressed",function(self)
+                        self.editEntry=nil;self:ClearFocus()
+                    end)
+                    row.minutesLabel=W.Label(row,"分钟");row.minutesLabel:SetPoint("LEFT",row.minutes,"RIGHT",6,0)
+                    row.glow=W.Check(row,"触发发光",function(value)
+                        Flush();if Editable(row)then row.entry.triggerGlow=value==true;M:Commit()end
+                    end)
+                    row.glow:SetPoint("TOPLEFT",-4,-151)
                     M.MonitorSharing.BuildClassControls(row,Flush,function()return Editable(row)end)
                 end
-                row.owner,row.entry=group,entry;row.offset=(index-1)*140;row:SetSize(width,136);row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-row.offset)
+                row.owner,row.entry=group,entry;row.offset=(index-1)*140;row:SetSize(width,218);row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-row.offset-40)
                 local kind=I.Kind(entry);local weapon=kind~="buff";local dw=(width-16)/2
                 row.type:ClearAllPoints();row.type:SetPoint("TOPLEFT",0,-10);row.type:SetWidth(dw);row.type:SetValue(kind)
                 row.slot:ClearAllPoints();row.slot:SetPoint("TOPRIGHT",0,-10);row.slot:SetWidth(dw);row.slot:SetValue(entry.slot or "main")
@@ -213,11 +171,16 @@ function I.BuildControls(e,parent)
                 if not row.alternative:HasFocus()then W.SetInputValue(row.alternative,entry.alternative or "")end
                 row.item.placeholder:SetShown(W.InputValue(row.item)=="")
                 row.alternative.placeholder:SetShown(W.InputValue(row.alternative)=="")
-                M.MonitorSharing.RefreshClassControls(row,entry,width)
-                PreviewIcon(row);W.ShadeDragRow(row,index);row:Show()
+                row.early:SetChecked(entry.earlyWarning==true)
+                row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-116)
+                row.minutes:SetShown(entry.earlyWarning==true);row.minutesLabel:SetShown(entry.earlyWarning==true)
+                if not row.minutes:HasFocus()then row.minutes:SetText(tostring(entry.earlyMinutes or 3))end
+                row.glow:SetChecked(entry.triggerGlow==true)
+                M.MonitorSharing.RefreshClassControls(row,entry,width,-185)
+                PreviewIcon(row);row:Show()
             end
             for index=#entries+1,#self.rows do self.rows[index]:Hide()end
-            local height=#entries*140+32;self.add:ClearAllPoints();self.add:SetPoint("TOPLEFT",0,-#entries*140)
+            local height=self.rows[1] and self.rows[1]:GetHeight()+44 or 44
             if self:GetHeight()~=height then e.propertyLayoutSignature=nil end
             self:SetHeight(height);self.propertyRow.height=height
         end

@@ -56,6 +56,10 @@ function I.ForClass(entry,class)return entry.classes==nil or entry.classes[class
 function I.ClassMask(entry)return M.Copy(entry.classes or I.AllClasses())end
 function I.NewEntry()return {value="",alternative="",classes=I.AllClasses()}end
 function I.Kind(entry)return entry.type or "buff"end
+function I.ReminderSeconds(entry)
+    entry=entry.source or entry
+    return entry.earlyWarning==true and (entry.earlyMinutes or 3)*60 or 0
+end
 function I.ValidEntries(entries)
     if type(entries)~="table"or #entries>4096 then return false end
     for k,entry in pairs(entries)do
@@ -68,7 +72,13 @@ function I.ValidEntries(entries)
             if type(entry.classes)~="table"then return false end
             for class,enabled in pairs(entry.classes)do if not S.ValidClass(class)or type(enabled)~="boolean"then return false end end
         end
-        for field in pairs(entry)do if field~="value"and field~="alternative"and field~="type"and field~="slot"and field~="classes"then return false end end
+        if entry.earlyWarning~=nil and type(entry.earlyWarning)~="boolean" then return false end
+        if entry.earlyMinutes~=nil and (type(entry.earlyMinutes)~="number" or not (entry.earlyMinutes>=0 and entry.earlyMinutes<=1440)) then return false end
+        if entry.triggerGlow~=nil and type(entry.triggerGlow)~="boolean" then return false end
+        for field in pairs(entry)do
+            if field~="value"and field~="alternative"and field~="type"and field~="slot"and field~="classes"
+                and field~="earlyWarning"and field~="earlyMinutes"and field~="triggerGlow" then return false end
+        end
     end
     for index=1,#entries do if type(entries[index])~="table"then return false end end
     return true
@@ -109,7 +119,7 @@ function I.Entries(group)
 end
 function I.MoveBounds(group)
     local count=math.max(1,#I.Entries(group))
-    return S.RowOffset(group,count),-25,math.max(320,count*44+160),156
+    return S.RowOffset(group,count),-25,math.max(320,S.IconRowWidth(group,count)+164),156
 end
 function I.RestorePosition(group,reference)
     local x,y=320,-380
@@ -143,6 +153,7 @@ function M:EnsureRaidBuffMonitor(design)
     group.guideFontPath=I.GuideFontPath(group)
     if type(group.guideText)~="string"or #group.guideText>384 then group.guideText=I.DefaultGuideText()end
     group.growthDirection=S.Direction(group)
+    S.EnsureIconAppearance(group)
     for _,node in ipairs(design.nodes)do if node.id=="raidBuffsIcons"then return end end
     design.nodes[#design.nodes+1]={id="raidBuffsIcons",label="玩家常驻团队增益监控",kind="raidbuffs",parent="raidBuffs",
         internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=40,height=66,autoWidth=true,

@@ -329,12 +329,20 @@ function W.SpellInputDisplay(value)
 end
 function W.InputValue(edit)
     local text=edit:GetText()
-    if edit.inputNameKind=="spell"and text==edit.inputDisplayText then return edit.inputRawValue end
+    if edit.inputNameKind and text==edit.inputDisplayText then return edit.inputRawValue end
     return text
 end
 function W.SetInputValue(edit,value)
     value=tostring(value or "")
     local display=edit.inputNameKind=="spell"and W.SpellInputDisplay(value)or value
+    if edit.inputNameKind=="item" then
+        local id=tonumber(value) or tonumber(value:match("item:(%d+)"))
+        local resolver=C_Item and C_Item.GetItemInfo or GetItemInfo
+        if id and id>0 and id%1==0 and resolver then
+            local ok,name=pcall(resolver,id)
+            if ok and M.Compat.Readable(name) and type(name)=="string" and name~="" then display=name end
+        end
+    end
     -- Keep exact IDs in saved data and matching rules, even for same-name ranks.
     edit.inputRawValue,edit.inputDisplayText=value,display
     if edit:GetText()~=display then edit:SetText(display)end

@@ -5,7 +5,7 @@ local function Templates()
     return {
         {id="cooldownMonitor",label="玩家技能冷却监控",kind="group",compound="cooldownMonitor",scope="player",unit="player",
             x=0,y=-375,width=2,height=2,scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=350,
-            blacklist=D.defaultBlacklist,minCooldown=1.5,maxCooldown=86400,rules={},conditions={}},
+            skillIconScale=1,skillIconSpacing=4,blacklist=D.defaultBlacklist,minCooldown=1.5,maxCooldown=86400,rules={},conditions={}},
         {id="cooldownMonitorIcons",label="玩家技能冷却监控",kind="cooldowns",parent="cooldownMonitor",internal=true,locked=true,
             scope="player",unit="player",x=0,y=0,width=216,height=60,autoWidth=true,scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=351},
     }
@@ -19,6 +19,7 @@ function M:EnsureCooldownModule(design)
     local group=seen.cooldownMonitor
     if group and type(group.blacklist)~="string" then group.blacklist=D.defaultBlacklist end
     if group then
+        if M.PlayerSkillMonitor then M.PlayerSkillMonitor.EnsureIconAppearance(group)end
         group.minCooldown=M.Clamp(type(group.minCooldown)=="number" and group.minCooldown or 1.5,0,86400)
         group.maxCooldown=M.Clamp(type(group.maxCooldown)=="number" and group.maxCooldown or 86400,group.minCooldown,86400)
     end
@@ -373,7 +374,9 @@ function D.Paint(view,o)
             o.activeSource,o.activeRevision,o.minimum,o.maximum=D.active,D.activeRevision,minimum,maximum
         end
     end
-    local width=math.max(1,#entries*44-4)
+    local S=M.PlayerSkillMonitor
+    local scale=S.IconSize(group)/40
+    local width=S.IconRowWidth(group,#entries)
     if o.cooldownWidth~=width then o.frame:SetSize(width,60);o.cooldownWidth=width end
     o.cooldownByKey=o.cooldownByKey or {}
     local seen=o.cooldownSeen or {};o.cooldownSeen=Clear(seen)
@@ -393,12 +396,15 @@ function D.Paint(view,o)
         slot.key=state.key;slot.state=state
         if slot.lastIcon~=state.icon then slot.texture:SetTexture(M:TextureFile(state.icon));slot.lastIcon=state.icon end
         local progress=M.Clamp((now-(slot.added or now))/.25,0,1)
-        local desired=-(#entries-1)*22+(i-1)*44
+        local desired=(i-(#entries+1)/2)*S.IconPitch(group)
         if slot.desired~=desired then slot.from=slot.position or desired;slot.desired=desired;slot.moved=now end
         local move=M.Clamp((now-(slot.moved or now))/.2,0,1)
         slot.position=slot.from+(desired-slot.from)*(1-(1-move)^3)
         local x=slot.position-50*(1-progress)
-        if slot.lastX~=x then slot:ClearAllPoints();slot:SetPoint("CENTER",o.frame,"CENTER",x,0);slot.lastX=x end
+        if slot.lastX~=x or slot.iconScale~=scale then
+            slot:SetScale(scale);slot:ClearAllPoints();slot:SetPoint("CENTER",o.frame,"CENTER",x/scale,0)
+            slot.lastX,slot.iconScale=x,scale
+        end
         SetAlpha(slot,progress);if not slot:IsShown() then slot:Show() end
         if state.nativeDuration then
             -- Pass secret remaining time straight to native font formatting;

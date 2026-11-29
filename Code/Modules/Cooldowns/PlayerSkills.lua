@@ -87,7 +87,20 @@ function S.Direction(group)
     return (direction=="LEFT"or direction=="RIGHT")and direction or "CENTER"
 end
 local function UsesIconAppearance(group)
-    return group and (group.compound=="playerSkillMonitor" or group.compound=="receivedBuffs")
+    return group and group.skillIconScale~=nil
+end
+function S.EnsureIconAppearance(group)
+    for key,limits in pairs(skillNumeric)do group[key]=M.Clamp(tonumber(group[key]) or limits[3],limits[1],limits[2])end
+end
+function S.IconRowWidth(group,count)
+    return count>0 and S.IconSize(group)+(count-1)*S.IconPitch(group) or 1
+end
+function S.PreviewEntries(entries,draft,configured)
+    local result={}
+    for _,entry in ipairs(entries or {})do
+        if entry==draft or configured(entry)then result[#result+1]=entry end
+    end
+    return result
 end
 function S.IconSize(group)
     return 40*(UsesIconAppearance(group) and group.skillIconScale or 1)

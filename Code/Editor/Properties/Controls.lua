@@ -842,6 +842,7 @@ local function BuildProperties(e)
     e.petNameEnabled:SetPoint("TOPLEFT",-4,y);e.petNameEnabled.label:SetTextColor(1,1,1)
     Row(30,{{e.petNameEnabled,-4,0}},{},"petNameEnabled");y=y-30
     M.PlayerSkillMonitor.BuildControls(e,content,Row)
+    M.MonitorSharing.BuildAppearance(e,content,Row)
     M.CommonItems.BuildControls(e,content)
     M.RaidVulnerability.BuildControls(e,content)
     M.ReceivedBuffs.BuildControls(e,content)

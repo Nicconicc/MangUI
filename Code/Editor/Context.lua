@@ -143,18 +143,18 @@ local propertyCategories={
     playerSkillMonitor={{"skillMonitorImport","skillMonitorAppearance","skillIconScale","skillMonitorDirection",
         "skillMonitorChecks1","skillMonitorChecks2","skillMonitorChecks3","skillMonitorEntry"},{"skillMonitorSharing"}},
     playerOtherMonitor={{"scale","skillMonitorHideWithoutTarget","skillMonitorDirection"},{"otherMonitorItems"},{"otherMonitorEquipment"},{"otherMonitorSharing"}},
-    cooldownMonitor={{"scale"},{"minCooldown","maxCooldown"},{"blacklist"}},
-    raidBuffs={{"scale","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid","skillMonitorDirection"},{"raidBuffsSharedRows"},{"raidBuffsSharing"},{"raidBuffsGuideSettings"}},
+    cooldownMonitor={{"monitorAppearance","monitorIconAppearance"},{"minCooldown","maxCooldown"},{"blacklist"}},
+    raidBuffs={{"monitorAppearance","monitorIconAppearance","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid","skillMonitorDirection"},{"raidBuffsSharedRows"},{"raidBuffsSharing"},{"raidBuffsGuideSettings"}},
     receivedBuffs={{"receivedBuffAppearance"},{"receivedBuffSharing"},{"receivedBuffEntry"}},
-    raidVulnerability={{"scale","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid","skillMonitorDirection"},{"raidVulnerabilitySharedRows"},{"raidVulnerabilitySharing"}},
-    commonItems={{"scale","skillMonitorHideWithoutTarget","skillMonitorDirection"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
+    raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid","skillMonitorDirection"},{"raidVulnerabilitySharedRows"},{"raidVulnerabilitySharing"}},
+    commonItems={{"monitorAppearance","monitorIconAppearance","skillMonitorHideWithoutTarget","skillMonitorDirection"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
     chatButtons={{"iconSize","buttonSpacing"},{"nameFont","fontSize","fontYOffset","chatTextLabels"},{"customChannelName","pullSeconds"}},
-    targetThreat={{"nameFont","fontSize"},{"threatInstanceOnly"}},
+    targetThreat={{"monitorAppearance","nameFont","fontSize","threatInstanceOnly"}},
     experienceBar={{"scale","experienceHeight"},{"nameFont","experienceHoverTop"}},
     systemMenu={{"scale","menuIconSpacing","menuAlwaysVisible","menuCornerSocial"}},combatNotices={{"scale"},{"combatNoticeHold","combatSound"}},
     attackVoice={{"attackVoiceChance","attackVoiceSelect","attackVoiceDialogueTarget","attackVoiceDialogueCombat","attackVoiceDialogueCast","attackVoiceDialogueAfter","attackVoiceDialogueDeath",
         "attackVoiceChannelAttack","attackVoiceChannelTarget","attackVoiceChannelCombat","attackVoiceChannelCast","attackVoiceChannelAfter","attackVoiceChannelDeath"}},
-    mouseCircle={{"showMouseCircle","scale"},{"mouseColors"},
+    mouseCircle={{"monitorAppearance","showMouseCircle","scale"},{"mouseColors"},
         {"mouseShortcutsTitle","mouseUnitMenu","mouseUnitMarks","mouseCombatMarkerKey","mouseAltInvite","mouseChatAltInvite","mouseShiftFocus"}},
     portrait={{"overallScale"},{"portraitAvatarScale","portraitOuterScale","portraitFrameTexture"},
         {"portraitLightEnabled","portraitLightScale"},{"portraitGlassEnabled","portraitGlassScale","portraitGlassAlpha"}},
@@ -174,7 +174,7 @@ local function OrganizePropertyRows(n,rows)
     elseif n.compound=="targetCast"then profile={{"overallScale","x","y","castIconSize"},{"nameFont","castFontSize"},{"hideCastName"}}
     elseif n.compound=="playerCast"then profile=propertyCategories.cast
     elseif n.compound=="targetDistance"then
-        profile={{"showOnRing","showOnNameplate"},{"distanceIconSize","distanceX","distanceY"},{"showDistanceNumber","hideFriendlyDistanceNumber","nameFont","fontSize","distanceNumberColor"},{"distanceTitle","distanceHint"}}
+        profile={{"monitorAppearance","showOnRing","showOnNameplate"},{"distanceIconSize","distanceX","distanceY"},{"showDistanceNumber","hideFriendlyDistanceNumber","nameFont","fontSize","distanceNumberColor"},{"distanceTitle","distanceHint"}}
         for _,class in ipairs(M.TargetDistance.classes)do profile[#profile+1]={"rangeSpell"..class[1],"rangeManual"..class[1]}end
     end
     local order,section={},{}

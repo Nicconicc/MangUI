@@ -10585,3 +10585,18 @@ for _,catalog in pairs(M.localeTables) do
     if label then catalog["职业技能监控2"]=label:gsub("1$","2") end
 end
 M:RebuildLocaleKeys()
+
+-- Monitoring labels shared by the icon editors.
+do
+    local locales={"enUS","zhTW","deDE","frFR","esES","itIT","ptBR","ruRU","koKR"}
+    local labels={
+        {"少于该时间提前显示","Show before the effect expires","少於此時間提前顯示","Vor Ablauf anzeigen","Afficher avant expiration","Mostrar antes de que expire","Mostra prima della scadenza","Mostrar antes de expirar","Показывать до истечения","만료 전에 표시"},
+        {"分钟","Minutes","分鐘","Minuten","Minutes","Minutos","Minuti","Minutos","Минуты","분"},
+        {"左键丨输入物品名或ID","Left click | Item name or ID","左鍵丨輸入物品名稱或 ID","Linksklick | Gegenstandsname oder ID","Clic gauche | Nom ou ID de l’objet","Clic izquierdo | Nombre o ID del objeto","Clic sinistro | Nome o ID dell’oggetto","Clique esquerdo | Nome ou ID do item","ЛКМ | Название или ID предмета","왼쪽 클릭 | 아이템 이름 또는 ID"},
+        {"右键丨输入制造物品的法术名或ID","Right click | Crafting spell name or ID","右鍵丨輸入製造物品的法術名稱或 ID","Rechtsklick | Name oder ID des Herstellungszaubers","Clic droit | Nom ou ID du sort de fabrication","Clic derecho | Nombre o ID del hechizo de fabricación","Clic destro | Nome o ID della magia di creazione","Clique direito | Nome ou ID do feitiço de criação","ПКМ | Название или ID заклинания создания","오른쪽 클릭 | 제작 주문 이름 또는 ID"},
+    }
+    for _,row in ipairs(labels)do
+        for i,locale in ipairs(locales)do M.localeTables[locale][row[1]]=row[i+1]end
+        M.localeTables.esMX[row[1]]=M.localeTables.esES[row[1]]
+    end
+end

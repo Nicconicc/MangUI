@@ -38,7 +38,7 @@ function I.Entries(group)
 end
 function I.MoveBounds(group)
     local count=math.max(1,#I.Entries(group))
-    return S.RowOffset(group,count),20,math.max(180,count*44+20),112
+    return S.RowOffset(group,count),20,math.max(180,S.IconRowWidth(group,count)+24),112
 end
 function I.RestorePosition(group,reference)
     local x,y=0,-420
@@ -62,6 +62,7 @@ function M:EnsureCommonItems(design)
     if not I.ValidEntries(group.classItems)then group.classItems={}end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
     group.growthDirection=S.Direction(group)
+    S.EnsureIconAppearance(group)
     for _,node in ipairs(design.nodes)do if node.id=="commonItemsIcons"then return end end
     design.nodes[#design.nodes+1]={id="commonItemsIcons",label="常用物品监控",kind="commonitems",parent="commonItems",
         internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=40,height=66,autoWidth=true,

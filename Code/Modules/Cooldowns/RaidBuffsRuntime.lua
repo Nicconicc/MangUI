@@ -1,17 +1,19 @@
 local _,M=...
 local I,S,W=M.RaidBuffMonitor,M.PlayerSkillMonitor,M.WeaponEnhancements
 local Safe,Number,Readable=I.Safe,I.Number,I.Readable
-local expiryCurve
 local function HideConnector(connector)
     connector.row:Hide();connector.link:Hide()
     if connector.joint then connector.joint:Hide()end
 end
-local function ExpiryCurve()
-    if not expiryCurve and C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType then
-        expiryCurve=C_CurveUtil.CreateCurve();expiryCurve:SetType(Enum.LuaCurveType.Step)
-        expiryCurve:AddPoint(0,0);expiryCurve:AddPoint(.001,1);expiryCurve:AddPoint(180,0)
+local function ExpiryCurve(slot,threshold)
+    if threshold<=0 then return end
+    if slot.expiryThreshold~=threshold and C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType then
+        local curve=C_CurveUtil.CreateCurve();curve:SetType(Enum.LuaCurveType.Step)
+        local first=math.min(.001,threshold/2)
+        curve:AddPoint(0,0);curve:AddPoint(first,1);curve:AddPoint(threshold,0)
+        slot.expiryThreshold,slot.expiryCurve=threshold,curve
     end
-    return expiryCurve
+    return slot.expiryCurve
 end
 local function NativeAvailable()
     local interface=M.Compat.interface or 0
@@ -53,6 +55,7 @@ local function Bind(slot)
             local native={frame=frame,gate=gate}
             slot.lastGate=gate;M.MasqueIcons.Reparent(slot.texture,gate)
             slot.timerGate:SetParent(gate)
+            if slot.reminderGlow then slot.reminderGlow:SetParent(gate)end
             if #slot.nativeFrames==0 and frame.SetDurationText then
                 native.time=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
                 native.time:SetAlpha(0);frame:SetDurationText(native.time,S.DurationTextOptions())
@@ -73,6 +76,7 @@ local function Bind(slot)
     slot.container:SetEnabled(true);slot.container:UpdateAllAuras();slot.bound=true
     M.MasqueIcons.Reparent(slot.texture,slot.lastGate or slot.base)
     slot.timerGate:SetParent(slot.lastGate or slot.base)
+    if slot.reminderGlow then slot.reminderGlow:SetParent(slot.lastGate or slot.base)end
 end
 local function Icon(view,o,index)
     local slot=o.buffIcons[index];if slot then return slot end
@@ -141,7 +145,7 @@ local function LayoutDecoration(o,group,count)
     frame.title:SetShown(group.showGuideText~=false);frame.titleShadow:SetShown(group.showGuideText~=false)
     local bounds=o.guideBounds
     local textOffset=o.guideTextOffsetX or 0
-    local rowWidth=bounds and bounds.width or count*44-4
+    local rowWidth=bounds and bounds.width or S.IconRowWidth(group,count)
     local scale=math.max(.001,frame:GetEffectiveScale())
     local _,screenHeight=Safe(GetPhysicalScreenSize)
     local pixel=(PixelUtil and PixelUtil.GetPixelToUIUnitFactor and PixelUtil.GetPixelToUIUnitFactor()
@@ -164,7 +168,7 @@ local function LayoutDecoration(o,group,count)
     local width=math.ceil(math.max(rowWidth+144,textWidth+40)/pixel)*pixel
     local center=bounds and bounds.x or S.RowOffset(group,count)
     local centerY=bounds and bounds.y or -7
-    local bodyHeight=bounds and bounds.height or 40
+    local bodyHeight=bounds and bounds.height or S.IconSize(group)
     if frame.layoutWidth~=width or frame.layoutRowWidth~=rowWidth or frame.layoutCenter~=center
         or frame.layoutPixel~=pixel or frame.layoutTextWidth~=textWidth
         or frame.layoutCenterY~=centerY or frame.layoutBodyHeight~=bodyHeight or frame.layoutTextOffsetX~=textOffset then
@@ -276,12 +280,17 @@ I.CreateGuideDecoration=Decoration
 I.LayoutGuideDecoration=LayoutDecoration
 I.UpdateGuideConnector=UpdateConnector
 function I.Configure(view,o)
-    o.buffIcons=o.buffIcons or {};o.entries=I.Entries(view.byID[o.spec.parent]);o.native=not view.preview and NativeAvailable()
+    local group=view.byID[o.spec.parent]
+    local editing=view.preview and view.previewScope=="raidBuffs"
+    o.buffIcons=o.buffIcons or {};o.entries=editing and S.PreviewEntries(group.raidBuffs,M.editor and M.editor.skillEntry,
+        function(entry)return I.Kind(entry)~="buff" or entry.value~="" or (entry.alternative or "")~="" end) or I.Entries(group)
+    o.native=not view.preview and NativeAvailable()
     local decoration=Decoration(o)
     decoration.title:SetFont(M:EffectiveFontPath(M:DefaultFontPath()),12,"");decoration.layoutFontSize=nil
     decoration.layoutWidth=nil
     for index,entry in ipairs(o.entries)do
         local slot=Icon(view,o,index);slot.entry=entry;ResolveSlot(slot,entry)
+        slot:SetScale(S.IconSize(group)/40);slot.rowX=nil
         slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),16,"OUTLINE")
         M.CustomMonitor.SetText(slot.time,"");slot.timerGate:SetAlpha(1)
         if not view.preview then
@@ -292,6 +301,7 @@ function I.Configure(view,o)
         if slot.weapon then
             M.MasqueIcons.Reparent(slot.texture,slot.base)
             slot.timerGate:SetParent(slot.base)
+            if slot.reminderGlow then slot.reminderGlow:SetParent(slot.base)end
             for _,native in ipairs(slot.nativeFrames or {})do native.gate:SetAlpha(1)end
         end
     end
@@ -330,8 +340,8 @@ local function BuffRemaining(slot,byID,byName,now)
     end
     return active,longest
 end
-local function PaintNative(slot)
-    local curve=ExpiryCurve()
+local function PaintNative(slot,threshold)
+    local curve=ExpiryCurve(slot,threshold)
     for _,native in ipairs(slot.nativeFrames)do
         local frame=native.frame
         if frame.IsForbidden and frame:IsForbidden()then return false end
@@ -340,7 +350,7 @@ local function PaintNative(slot)
         local duration=curve and frame.GetAuraDuration and Safe(frame.GetAuraDuration,frame)
         if duration and duration.EvaluateRemainingDuration then alpha=duration:EvaluateRemainingDuration(curve,0)end
         if native.gate.SetAlphaFromBoolean then native.gate:SetAlphaFromBoolean(present,alpha,1)
-        elseif Readable(present)then native.gate:SetAlpha(present and 0 or 1)
+        elseif Readable(present)then native.gate:SetAlpha(present and alpha or 1)
         else return false end
         if native.time then
             M.CustomMonitor.SetText(slot.time,native.time:GetText())
@@ -360,6 +370,7 @@ function I.Paint(view,o,animateOnly)
     if not shown then return end
     if not o.entries or #o.entries==0 then
         o.rowCount=0
+        if o.rowWidth~=1 then o.rowWidth=1;o.frame:SetSize(1,66)end
         LayoutDecoration(o,group,0)
         UpdateConnector(view,o)
         return
@@ -379,9 +390,10 @@ function I.Paint(view,o,animateOnly)
             end
             if slot.pending and o.native and not slot.weapon and not InCombatLockdown()then Bind(slot)end
             local active,remaining=BuffRemaining(slot,byID,byName,now)
+            local threshold=I.ReminderSeconds(slot.entry)
             local useNative=not view.preview and o.native and slot.bound and not slot.weapon
             slot.timerGate:SetAlpha(1)
-            local nativeOK=useNative and Safe(PaintNative,slot)
+            local nativeOK=useNative and not complete and Safe(PaintNative,slot,threshold)
             if useNative and not nativeOK then
                 -- A forbidden Blizzard aura frame can no longer drive these gates.
                 for _,native in ipairs(slot.nativeFrames)do native.gate:SetAlpha(1)end
@@ -390,9 +402,9 @@ function I.Paint(view,o,animateOnly)
             local visible
             if slot.weapon then
                 if not snapshot then snapshot,lines=W.Snapshot(),{} end
-                visible,remaining=W.Missing(slot.entry,slot.spell,snapshot,lines);visible=view.preview or visible
+                visible,remaining=W.Missing(slot.entry,slot.spell,snapshot,lines,threshold);visible=view.preview or visible
             else
-                local shouldRemind=not active or (remaining and remaining<180)
+                local shouldRemind=not active or (remaining and remaining<threshold)
                 visible=view.preview or nativeOK or ((not useNative or complete or active)and shouldRemind)
                 if slot.entry.type=="weaponAura"and not view.preview then
                     local d=slot.spell.definition
@@ -400,6 +412,11 @@ function I.Paint(view,o,animateOnly)
                 end
             end
             slot:SetShown(visible)
+            local glow=visible and (slot.entry.source or slot.entry).triggerGlow==true
+            if glow and not slot.reminderGlow then
+                slot.reminderGlow=M.CustomMonitor.CreateGlow(nativeOK and slot.lastGate or slot.base)
+            end
+            if slot.reminderGlow then M.CustomMonitor.PaintGlow(slot.reminderGlow,glow,nil,now)end
             slot.remaining=remaining
             if not nativeOK or not (slot.nativeFrames[1] and slot.nativeFrames[1].time)then
                 M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or visible and remaining or nil))
@@ -409,11 +426,14 @@ function I.Paint(view,o,animateOnly)
         end
     end
     if now>=(o.nextInfo or 0)then o.nextInfo=now+1 end
-    o.rowCount=#displayed;local width=math.max(1,#displayed*44-4)
+    o.rowCount=#displayed;local width=S.IconRowWidth(group,#displayed)
     if o.rowWidth~=width then o.rowWidth=width;o.frame:SetSize(width,66)end
     for index,slot in ipairs(displayed)do
         local x=S.IconOffset(group,index,#displayed)
-        if slot.rowX~=x then slot.rowX=x;slot:ClearAllPoints();slot:SetPoint("CENTER",o.frame,"CENTER",x,-7)end
+        if slot.rowX~=x then
+            local scale=slot:GetScale()
+            slot.rowX=x;slot:ClearAllPoints();slot:SetPoint("CENTER",o.frame,"CENTER",x/scale,-7/scale)
+        end
     end
     LayoutDecoration(o,group,#displayed)
     UpdateConnector(view,o)

@@ -15,7 +15,7 @@ local function Configured(d,entry)
 end
 local function EntryKey(d,entry)
     local parts={}
-    for _,value in ipairs({d.api.Kind(entry),entry.value,entry.alternative or "",entry.createSpell or "",tostring(entry.slot or 13)})do parts[#parts+1]=#value..":"..value end
+    for _,value in ipairs({d.api.Kind(entry),d.api.Unit and d.api.Unit(entry) or "",entry.value,entry.alternative or "",entry.createSpell or "",tostring(entry.slot or 13)})do parts[#parts+1]=#value..":"..value end
     return table.concat(parts,"|")
 end
 function H.AddClassEntries(d,result,entries,class)
@@ -82,16 +82,57 @@ function H.BuildClassControls(row,flush,editable)
         button:SetScript("OnLeave",function()GameTooltip:Hide()end)
     end
 end
-function H.RefreshClassControls(row,entry,width)
+function H.RefreshClassControls(row,entry,width,y)
+    y=y or -102
+    row.classLabel:ClearAllPoints();row.classLabel:SetPoint("TOPLEFT",0,y-3)
     local I=M.RaidBuffMonitor;local step=math.min(28,math.max(18,(width-96)/#row.classButtons))
     for index,button in ipairs(row.classButtons)do
-        button:ClearAllPoints();button:SetPoint("TOPLEFT",96+(index-1)*step,-102);button:SetWidth(math.min(24,step))
+        button:ClearAllPoints();button:SetPoint("TOPLEFT",96+(index-1)*step,y);button:SetWidth(math.min(24,step))
         local info=button.classInfo;local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[button.classToken];local enabled=I.ForClass(entry,button.classToken)
         if enabled then
             local r,g,b=color and color.r or info[4],color and color.g or info[5],color and color.b or info[6]
             button.icon:SetVertexColor(math.min(1,r*1.08),math.min(1,g*1.08),math.min(1,b*1.08),1)
         else button.icon:SetVertexColor(.78,.78,.78,.1)end
         button.selected=enabled
+    end
+end
+
+function H.BuildAppearance(e,parent,Row)
+    local W,S=M.Widgets,M.PlayerSkillMonitor
+    local heading=CreateFrame("Frame",nil,parent)
+    heading:SetSize(470,29);heading.propertyLayoutWidth=470
+    W.SettingsSectionTitle(heading,"外观与显示",-8)
+    Row(29,{{heading,0,0}},{},"monitorAppearance")
+    e.monitorAppearanceHeading=heading
+    local controls={}
+    e.monitorIconSliders={}
+    for index,option in ipairs({{"图标缩放","skillIconScale",.05},{"图标间距","skillIconSpacing",1}})do
+        local label,key,step=option[1],option[2],option[3]
+        local limits=S.IconLimits[key]
+        local caption=W.Label(parent,label)
+        local slider=W.SpinBox(parent,205,limits[1],limits[2],step)
+        slider:SetHoverTooltip(label)
+        slider:SetScript("OnValueChanged",function(self,value)
+            local group=M.byID[M.selection]
+            if not self.updating and group and group.skillIconScale and M:CanEdit() then
+                group[key]=value;M:Commit()
+            end
+        end)
+        local x=(index-1)*250
+        controls[#controls+1]={caption,x,0}
+        controls[#controls+1]={slider,x+12,-22}
+        e.monitorIconSliders[key]=slider
+    end
+    Row(53,controls,{},"monitorIconAppearance")
+end
+
+function H.RefreshAppearance(e,group)
+    e.monitorAppearanceHeading:SetWidth(e.props:GetWidth())
+    if not group.skillIconScale then return end
+    for key,slider in pairs(e.monitorIconSliders)do
+        slider.updating=true
+        slider:SetValue(group[key] or M.PlayerSkillMonitor.IconLimits[key][3])
+        slider.updating=nil
     end
 end
 function H.Scope(scope)

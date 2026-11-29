@@ -258,15 +258,16 @@ local function UpdateDropTargets(view,o,reposition)
     if not root:IsShown() or reposition or root.rowCount~=rowCount or root.direction~=direction then
         if not Position(view,o,root,0) then root:Hide();return end
         root.rowCount,root.direction=rowCount,direction
-        local nextOffset=rowCount>0 and S.IconOffset(group,rowCount,rowCount)+(direction=="LEFT" and -44 or 44) or 0
-        root.add:ClearAllPoints();root.add:SetPoint("CENTER",root,"CENTER",nextOffset,-7)
+        local nextOffset=rowCount>0 and S.IconOffset(group,rowCount,rowCount)+(direction=="LEFT" and -1 or 1)*S.IconPitch(group) or 0
+        root.add:SetSize(S.IconSize(group),S.IconSize(group));root.add:ClearAllPoints();root.add:SetPoint("CENTER",root,"CENTER",nextOffset,-7)
         for index,button in ipairs(root.slots) do
-            button:ClearAllPoints();button:SetPoint("CENTER",root,"CENTER",S.IconOffset(group,index,rowCount),-7)
+            button:SetSize(S.IconSize(group),S.IconSize(group));button:ClearAllPoints();button:SetPoint("CENTER",root,"CENTER",S.IconOffset(group,index,rowCount),-7)
         end
     end
     for index=#root.slots+1,visibleCount do
         local button=DropButton(view,o,root,index)
         root.slots[index]=button
+        button:SetSize(S.IconSize(group),S.IconSize(group))
         button:SetPoint("CENTER",root,"CENTER",S.IconOffset(group,index,rowCount),-7)
     end
     for index,button in ipairs(root.slots) do button:SetShown(index<=visibleCount) end
@@ -290,8 +291,11 @@ end
 function I.Configure(view,o)
     if not view.preview and InCombatLockdown()then o.pending=true;return end
     o.pending=nil;o.itemIcons=o.itemIcons or {};local group=view.byID[o.spec.parent]
-    local entries=I.Entries(group);o.entries=entries;o.rowCount=#entries
-    local width=math.max(1,#entries*44-4);o.frame:SetSize(width,66);o.rowWidth=width
+    local editing=view.preview and view.previewScope=="commonItems"
+    local entries=editing and S.PreviewEntries(group.commonItems,M.editor and M.editor.skillEntry,
+        function(entry)return I.Kind(entry)=="equipment" or entry.value~="" or (entry.createSpell or "")~="" end) or I.Entries(group)
+    o.entries=entries;o.rowCount=#entries
+    local width=S.IconRowWidth(group,#entries);o.frame:SetSize(width,66);o.rowWidth=width
     local parent=Root(view,o)
     for index,entry in ipairs(entries)do
         local button=o.itemIcons[index]
@@ -310,7 +314,8 @@ function I.Configure(view,o)
         end
         button.entry=entry;button.item=I.Resolve(entry);button.texture:SetTexture(M:TextureFile(button.item.icon or 134400))
         button.grayTexture:SetTexture(M:TextureFile(button.item.icon or 134400));Font(button.time);Font(button.count)
-        button:ClearAllPoints();button:SetPoint("CENTER",parent,"CENTER",S.IconOffset(group,index,#entries),-7)
+        local scale=S.IconSize(group)/40
+        button:SetScale(scale);button:ClearAllPoints();button:SetPoint("CENTER",parent,"CENTER",S.IconOffset(group,index,#entries)/scale,-7/scale)
         if not view.preview then
             BindItem(button,button.item,entry)
         end
