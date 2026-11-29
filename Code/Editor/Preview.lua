@@ -23,7 +23,14 @@ local monitorPreview={
     commonItems={list="commonItems",slots="itemIcons"},
 }
 local function HasIconEditor(group)
-    return group and (group.compound=="playerSkillMonitor" or group.compound=="receivedBuffs")
+    return group and monitorPreview[group.id]~=nil
+end
+local function MonitorAPI(group)
+    if group.id=="receivedBuffs" then return M.ReceivedBuffs end
+    if group.id=="raidVulnerability" then return M.RaidVulnerability end
+    if group.id=="raidBuffs" then return M.RaidBuffMonitor end
+    if group.id=="commonItems" then return M.CommonItems end
+    return M.PlayerSkillMonitor
 end
 
 local function SkillInsertion(group,targetIndex,x,center)
@@ -162,7 +169,8 @@ local function EndMonitorDrag(e)
     if not target or drag.list[drag.index]~=drag.entry or not M:CanEdit()then return end
     if skill and not moving then
         if target.entry==drag.entry then
-            if drag.group.compound=="receivedBuffs" and M.ReceivedBuffs.FlushEditor then M.ReceivedBuffs.FlushEditor()end
+            local api=MonitorAPI(drag.group)
+            if api.FlushEditor then api.FlushEditor()end
             e.skillEntry=drag.entry;e.propScroll:SetVerticalScroll(0)
             M:RefreshEditor(true)
         end
@@ -281,7 +289,9 @@ local function RefreshSkillButtons(e,group)
     if not object then return end
     local S=M.PlayerSkillMonitor
     local function Flush()
-        if M.ReceivedBuffs.FlushEditor then M.ReceivedBuffs.FlushEditor()end
+        local owner=Selected()
+        local api=owner and MonitorAPI(owner)
+        if api and api.FlushEditor then api.FlushEditor()end
         local panel=e.skillMonitorPanel
         if panel and panel.edit then panel.edit:ClearFocus()end
         if panel and panel.soundInput then panel.soundInput:ClearFocus()end
@@ -291,13 +301,17 @@ local function RefreshSkillButtons(e,group)
             local owner=Selected()
             if not HasIconEditor(owner) or not M:CanEdit()then return end
             Flush()
+            local list=owner[monitorPreview[owner.id].list]
             local entry
-            for _,candidate in ipairs(owner.monitors)do
-                if candidate.value=="" and (owner.compound=="receivedBuffs" or candidate.type=="cooldown") then entry=candidate;break end
+            for _,candidate in ipairs(list)do
+                if candidate.value=="" and (candidate.alternative or "")=="" and (candidate.createSpell or "")==""
+                    and (not candidate.type or candidate.type=="cooldown" or candidate.type=="buff" or candidate.type=="debuff" or candidate.type=="item") then
+                    entry=candidate;break
+                end
             end
             if not entry then
-                entry=owner.compound=="receivedBuffs" and M.ReceivedBuffs.NewEntry() or S.NewEntry()
-                owner.monitors[#owner.monitors+1]=entry
+                entry=MonitorAPI(owner).NewEntry()
+                list[#list+1]=entry
             end
             e.skillEntry=entry;e.propScroll:SetVerticalScroll(0);M:Commit()
         end)
@@ -336,10 +350,12 @@ local function RefreshSkillButtons(e,group)
                     local owner=Selected()
                     if owner~=self.owner or not M:CanEdit()then return end
                     Flush()
-                    local index=S.EntryIndex(owner,self.entry)
+                    local list=owner[monitorPreview[owner.id].list]
+                    local index
+                    for i,entry in ipairs(list)do if entry==self.entry then index=i;break end end
                     if not index then return end
                     if e.skillEntry==self.entry then e.skillEntry=nil end
-                    table.remove(owner.monitors,index);M:Commit()
+                    table.remove(list,index);M:Commit()
                 end)
                 e.skillDeletes[i]=button
             end
@@ -493,6 +509,7 @@ function M:RefreshEditor(unchanged)
         e.drag=nil;e.pendingOverlap=nil
         if e.overlap then e.overlap:Hide() end
     end
+    self:RefreshSelectedModuleArea()
     e.mainPreview=MainPreviewSelection(selected)
     local chatPreview=selected and selected.id=="chatButtons"
     local previewHeight=e.mainPreview and 200 or (chatPreview and 145 or 125)

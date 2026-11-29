@@ -40,7 +40,7 @@ end
 local function UnlockedBounds(group,geometry)
     if group.id=="mainComposite"then return MainCompositeMoveBounds(geometry)end
     local g=geometry[group.id]
-    if group.id=="targetDistance"then
+    if group.id=="targetDistance" and geometry.targetDistanceNumber then
         local number=geometry.targetDistanceNumber
         return number.x,number.y,math.max(100,number.w*number.s),math.max(40,number.h*number.s)
     end
@@ -61,6 +61,40 @@ local function PlaceUnlockedMover(mode,mover,x,y,width,height,ax,ay)
         end
     end
 end
+function M:RefreshSelectedModuleArea()
+    local e=self.editor
+    if not e or not e.window:IsVisible() or not e.left:IsVisible() or self.moveMode then
+        if e and e.selectedModuleArea then e.selectedModuleArea:Hide()end
+        return
+    end
+    local id=self:ModuleID(self.byID[self.selection])
+    local group=id and self.byID[id]
+    local geometry=group and self:Geometry()
+    if not geometry or not geometry[id] then
+        if e.selectedModuleArea then e.selectedModuleArea:Hide()end
+        return
+    end
+    local area=e.selectedModuleArea
+    if not area then
+        area=CreateFrame("Frame",nil,UIParent)
+        area:SetFrameStrata("HIGH")
+        area:EnableMouse(false)
+        W.RoundedMoveArea(area)
+        area.label=W.Label(area,"",14)
+        area.label:SetPoint("BOTTOMLEFT",area,"TOPLEFT",0,4)
+        area.label:SetJustifyH("LEFT")
+        M:SetLocaleLineHeight(area.label,24)
+        e.selectedModuleArea=area
+        e.left:HookScript("OnHide",function()area:Hide()end)
+    end
+    local x,y,width,height=UnlockedBounds(group,geometry)
+    area:ClearAllPoints()
+    area:SetPoint("CENTER",UIParent,"CENTER",x,y)
+    area:SetSize(width,height)
+    area.label:SetText(private.ModuleName(group))
+    area:Show()
+end
+
 local function PositionUnlockedMover(mode,mover,geometry)
     local x,y,width,height=UnlockedBounds(mover.node,geometry)
     local anchor=mover.node.id=="mainComposite" and geometry[M.DisplayModes.Minimal() and "minimalHealth" or "wabc757f81ee"]
