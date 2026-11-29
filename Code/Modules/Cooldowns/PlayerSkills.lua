@@ -3013,7 +3013,67 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
     end
 end
 
+function S.EntryBody(e,compound,listKey,flush)
+    local shell=e.monitorEntryPanel
+    local body=CreateFrame("Frame",nil,shell)
+    body:SetPoint("TOPLEFT")
+    body:Hide()
+    body.listKey=listKey
+    body.flush=flush
+    shell.bodies[compound]=body
+    return body
+end
+
+local function BuildEntryPanel(e,parent)
+    local W=M.Widgets
+    local shell=CreateFrame("Frame",nil,parent)
+    shell.bodies={}
+    shell:SetSize(470,40)
+    shell:SetPoint("TOPLEFT")
+    shell:Hide()
+    e.monitorEntryPanel=shell
+    local back=W.Button(shell,"返回",96,function()
+        shell:Flush()
+        e.skillEntry=nil
+        e.propScroll:SetVerticalScroll(0)
+        M:RefreshEditor(true)
+    end)
+    back:SetPoint("TOPLEFT")
+    local icon=back:CreateTexture(nil,"OVERLAY")
+    icon:SetSize(16,16);icon:SetPoint("LEFT",6,0)
+    icon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+    back:SetFrameLevel(shell:GetFrameLevel()+2)
+
+    function shell:Flush()
+        if self.active and self.active.flush then self.active.flush()end
+    end
+    function shell:Refresh(owner)
+        local body=owner and self.bodies[owner.compound]
+        local entry=body and e.skillEntry
+        if entry then
+            local found=false
+            for _,item in ipairs(owner[body.listKey] or {})do
+                if item==entry then found=true;break end
+            end
+            if not found then entry=nil;e.skillEntry=nil end
+        end
+        if self.active and (self.active~=body or self.owner~=owner or self.entry~=entry)then
+            self:Flush()
+            self.active:Hide()
+        end
+        self.active,self.owner,self.entry=entry and body or nil,entry and owner or nil,entry
+        if not entry then self:Hide();return false end
+        local width=e.props:GetWidth()
+        self:SetWidth(width);body:SetWidth(width)
+        local height=body:Refresh(owner,entry,width)
+        body:SetHeight(height);body:Show()
+        self:SetHeight(height);self:Show()
+        return true
+    end
+end
+
 function S.BuildControls(e,parent,Row)
+    BuildEntryPanel(e,parent)
     local W=M.Widgets
     local choices={
         {name="跟随暴雪CDM",path="blizzard"},{name="法术冷却",path="cooldown"},
@@ -3037,20 +3097,13 @@ function S.BuildControls(e,parent,Row)
     local appearance=Panel(24,"skillMonitorAppearance")
     W.SettingsSectionTitle(appearance,"外观与显示",-8)
     local share=Panel(56,"skillMonitorSharing")
-    local panel,panelRow=Panel(271,"skillMonitorEntry");e.skillMonitorPanel=panel
+    local panel
     local function Flush()
         if panel.edit and panel.edit:HasFocus() then panel.edit:ClearFocus() end
         if panel.soundInput and panel.soundInput:HasFocus() then panel.soundInput:ClearFocus() end
     end
-    local back=W.Button(panel,"返回",96,function()
-        Flush()
-        e.skillEntry=nil;e.propScroll:SetVerticalScroll(0)
-        M:RefreshEditor(true)
-    end)
-    back:SetPoint("TOPLEFT",0,0)
-    local backIcon=back:CreateTexture(nil,"OVERLAY");backIcon:SetSize(16,16)
-    backIcon:SetPoint("LEFT",6,0)
-    backIcon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+    panel=S.EntryBody(e,"playerSkillMonitor","monitors",Flush)
+    e.skillMonitorPanel=panel
     imports.available=S.AddBlizzardCooldownButton and S.AddBlizzardCooldownButton(imports,Current,Flush)
     e.skillMonitorImport=imports
     W.SettingsSectionTitle(share,"配置分享",10)
@@ -3270,9 +3323,7 @@ function S.BuildControls(e,parent,Row)
         Flush()
         for _,button in ipairs({kind,unit,filter,equipment,when,sound})do if button.menu then button.menu:Hide()end end
     end)
-    function panel:Refresh(owner)
-        local entry=e.skillEntry
-        if entry and not S.EntryIndex(owner,entry)then e.skillEntry=nil;entry=nil end
+    function panel:RefreshSettings(owner)
         local width=e.props:GetWidth()
         share:SetWidth(width);export:SetWidth((width-8)/2);import:SetWidth((width-8)/2)
         imports:SetWidth(width);appearance:SetWidth(width)
@@ -3283,12 +3334,9 @@ function S.BuildControls(e,parent,Row)
             else control:SetChecked(SkillChecked(owner,key))end
             control.updating=false
         end
-        if self.entry~=entry or self.owner~=owner then
-            Flush()
-            for _,button in ipairs({kind,unit,filter,equipment,when,sound})do if button.menu then button.menu:Hide()end end
-        end
+    end
+    function panel:Refresh(owner,entry)
         self.owner,self.entry=owner,entry
-        if not entry then return end
         local aura=auraTypes[entry.type]
         local combined=effectTypes[entry.type]
         local isEquipment=entry.type=="equipment"
@@ -3338,8 +3386,6 @@ function S.BuildControls(e,parent,Row)
         soundLabel:SetPoint("TOPLEFT",0,-496+offset);soundInput:SetPoint("TOPLEFT",0,-513+offset)
         when:SetShown(soundEnabled);sound:SetShown(soundEnabled);hear:SetShown(soundEnabled)
         soundLabel:SetShown(extended);soundInput:SetShown(extended)
-        panelRow.height=(extended and 548 or (soundEnabled and 496 or 399))-offset
-        panel:SetHeight(panelRow.height)
         if soundEnabled then when:SetValue(entry.soundWhen or "start");sound:SetValue(selectedSound)end
         if extended then
             soundLabel:SetText(M:T(selectedSound=="id" and "音效ID" or "声音文件路径"))
@@ -3347,5 +3393,6 @@ function S.BuildControls(e,parent,Row)
                 soundInput:SetText(entry[selectedSound=="id" and "soundID" or "soundPath"] or "")
             end
         end
+        return (extended and 548 or (soundEnabled and 496 or 399))-offset
     end
 end

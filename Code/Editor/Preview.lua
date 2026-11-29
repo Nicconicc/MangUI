@@ -162,17 +162,19 @@ end
 
 local function OpenMonitorEntry(e,target)
     local group=Selected()
-    if not target or not group or group~=target.group or not M:CanEdit()then return end
+    if not target or not group or group~=target.group then return end
     local list=group[monitorPreview[group.id].list]
     if list~=target.list or list[target.index]~=target.entry then return end
-    local api=MonitorAPI(group)
-    if api.FlushEditor then api.FlushEditor()end
+    e.monitorEntryPanel:Flush()
+    if group.id=="commonItems" then M.CommonItems.FlushEditor()end
     if Selected()~=group or group[monitorPreview[group.id].list]~=list or list[target.index]~=target.entry then return end
+    local previous=e.skillEntry
     e.skillEntry=target.entry
-    e.propertyLayoutSignature=nil
+    e.pendingOverlap=nil
     e.propScroll:SetVerticalScroll(0)
+    if e.propScroll.ScrollBar then e.propScroll.ScrollBar:SetValue(0)end
     M:RefreshProperties()
-    M:RefreshEditor(true)
+    if previous and previous~=target.entry and previous.value=="" then M:RefreshEditor(true) end
 end
 
 local function EndMonitorDrag(e)
@@ -307,9 +309,7 @@ local function RefreshSkillButtons(e,group)
         local owner=Selected()
         local api=owner and MonitorAPI(owner)
         if api and api.FlushEditor then api.FlushEditor()end
-        local panel=e.skillMonitorPanel
-        if panel and panel.edit then panel.edit:ClearFocus()end
-        if panel and panel.soundInput then panel.soundInput:ClearFocus()end
+        e.monitorEntryPanel:Flush()
     end
     if not e.skillAdd then
         e.skillAdd=W.Button(e.input,"+",32,function()
@@ -361,6 +361,7 @@ local function RefreshSkillButtons(e,group)
         if index and slot then
             if not hit then
                 hit=CreateFrame("Button",nil,e.input);e.skillHits[i]=hit
+                hit:SetFrameStrata(e.input:GetFrameStrata())
                 hit:EnableMouse(true)
                 if hit.SetMouseClickEnabled then hit:SetMouseClickEnabled(true)end
                 hit:RegisterForClicks("LeftButtonUp")
@@ -383,7 +384,10 @@ local function RefreshSkillButtons(e,group)
             end
             hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
             hit:SetFrameLevel(e.input:GetFrameLevel()+4)
-            hit:ClearAllPoints();hit:SetAllPoints(slot);hit:Show()
+            local scale=slot:GetEffectiveScale()/hit:GetEffectiveScale()
+            hit:ClearAllPoints();hit:SetPoint("CENTER",slot,"CENTER")
+            hit:SetSize(slot:GetWidth()*scale,slot:GetHeight()*scale)
+            hit:Show()
             if not button then
                 button=CreateFrame("Button",nil,e.input);button:SetSize(18,16)
                 button:RegisterForClicks("LeftButtonUp")

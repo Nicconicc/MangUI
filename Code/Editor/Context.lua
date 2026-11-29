@@ -141,12 +141,12 @@ local propertyCategories={
         {"partyFont","partyNameSize"},{"partyHideInRaid","partyHideNumbers","partyHidePlayer","partyBuffsTimedOnly","partyBuffsOnlyPlayer"},{"partyMouseoverCast"}},
     cast={{"overallScale","castHorizontalScale","castIconSize","castColor","castStageSound"},{"hidePlayerCastText","nameFont","castFontSize"},{"showRangedProgress","showMeleeProgress"}},
     playerSkillMonitor={{"skillMonitorImport","skillMonitorAppearance","skillIconScale","skillMonitorDirection",
-        "skillMonitorChecks1","skillMonitorChecks2","skillMonitorChecks3","skillMonitorEntry"},{"skillMonitorSharing"}},
+        "skillMonitorChecks1","skillMonitorChecks2","skillMonitorChecks3"},{"skillMonitorSharing"}},
     playerOtherMonitor={{"scale","skillMonitorHideWithoutTarget","skillMonitorDirection"},{"otherMonitorItems"},{"otherMonitorEquipment"},{"otherMonitorSharing"}},
     cooldownMonitor={{"monitorAppearance","monitorIconAppearance"},{"minCooldown","maxCooldown"},{"blacklist"}},
-    raidBuffs={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidBuffsSharedRows"},{"raidBuffsSharing"},{"raidBuffsGuideSettings"}},
-    receivedBuffs={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","receivedBuffSwipe"},{"receivedBuffSharing"},{"receivedBuffEntry"}},
-    raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidVulnerabilitySharedRows"},{"raidVulnerabilitySharing"}},
+    raidBuffs={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidBuffsSharing"},{"raidBuffsGuideSettings"}},
+    receivedBuffs={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","receivedBuffSwipe"},{"receivedBuffSharing"}},
+    raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidVulnerabilitySharing"}},
     commonItems={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
     chatButtons={{"iconSize","buttonSpacing"},{"nameFont","fontSize","fontYOffset","chatTextLabels"},{"customChannelName","pullSeconds"}},
     targetThreat={{"monitorAppearance","nameFont","fontSize","threatInstanceOnly"}},
@@ -323,8 +323,7 @@ end
 local function SetSelection(id)
     if M.commitRefreshToken then M:FlushCommit() end
     if M.editor and M.editor.skillEntry then
-        local panel=M.editor.skillMonitorPanel
-        if panel and panel.edit then panel.edit:ClearFocus()end
+        M.editor.monitorEntryPanel:Flush()
         M.editor.skillEntry=nil
         M.editor.propScroll:SetVerticalScroll(0)
     end

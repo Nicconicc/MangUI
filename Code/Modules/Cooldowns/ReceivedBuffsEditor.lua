@@ -18,8 +18,7 @@ function O.BuildControls(e,parent)
         return frame
     end
     local sharing=Panel("receivedBuffSharing",56)
-    local panel=Panel("receivedBuffEntry",104)
-    e.receivedBuffPanel=panel
+    local panel
     local swipe=W.Check(parent,"显示冷却刷",function(value)
         local owner=Current()
         if owner and M:CanEdit()then owner.skillCooldownSwipe=value==true;M:Commit()end
@@ -29,6 +28,8 @@ function O.BuildControls(e,parent)
     function O.FlushEditor()
         for _,edit in ipairs(panel.inputs or {})do edit:ClearFocus()end
     end
+    panel=S.EntryBody(e,"receivedBuffs","monitors",O.FlushEditor)
+    e.receivedBuffPanel=panel
     local export=W.Button(sharing,"导出配置",150,function()
         O.FlushEditor();M:ShowConfigStringDialog("export","received")
     end)
@@ -55,13 +56,6 @@ function O.BuildControls(e,parent)
         end
         return drop
     end
-    local back=W.Button(panel,"返回",96,function()
-        O.FlushEditor();e.skillEntry=nil;e.propScroll:SetVerticalScroll(0);M:RefreshEditor(true)
-    end)
-    back:SetPoint("TOPLEFT",0,-4)
-    local backIcon=back:CreateTexture(nil,"OVERLAY")
-    backIcon:SetSize(16,16);backIcon:SetPoint("LEFT",6,0)
-    backIcon:SetTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
     local icon=CreateFrame("Button",nil,panel)
     icon:SetSize(26,26);icon:SetPoint("TOPLEFT",0,-46)
     icon.texture=icon:CreateTexture(nil,"ARTWORK");icon.texture:SetAllPoints()
@@ -118,17 +112,20 @@ function O.BuildControls(e,parent)
     local pathLabel=W.Label(panel,"声音文件路径",11);pathLabel:SetPoint("TOPLEFT",0,-178)
     local path=Input(400,"soundPath",512);path:SetPoint("TOPLEFT",0,-199)
     local soundID=Input(180,"soundID",12);soundID:SetPoint("TOPLEFT",0,-199)
-    panel:SetScript("OnHide",O.FlushEditor)
+    panel:SetScript("OnHide",function()
+        O.FlushEditor()
+        if sound.menu then sound.menu:Hide()end
+    end)
 
-    function panel:Refresh(group)
+    function panel:RefreshSettings(group)
         local width=e.props:GetWidth()
-        sharing:SetWidth(width);self:SetWidth(width)
+        sharing:SetWidth(width)
         swipe:SetChecked(group.skillCooldownSwipe~=false)
         export:SetWidth((width-8)/2);import:SetWidth((width-8)/2)
-        if e.skillEntry and not S.EntryIndex(group,e.skillEntry)then e.skillEntry=nil end
-        local entry=e.skillEntry
+    end
+
+    function panel:Refresh(group,entry,width)
         self.owner,self.entry=group,entry
-        if not entry then return end
         edit:SetWidth(math.min(width-36,width*.55))
         if not edit:HasFocus()then W.SetInputValue(edit,entry.value)end
         RefreshIcon()
@@ -140,8 +137,6 @@ function O.BuildControls(e,parent)
         path:SetWidth(width-4);path:SetShown(custom);soundID:SetShown(id)
         if not path:HasFocus()then path:SetText(entry.soundPath or "")end
         if not soundID:HasFocus()then soundID:SetText(entry.soundID or "")end
-        local height=entry.soundEnabled and ((custom or id) and 237 or 177) or 116
-        if self.propertyRow.height~=height then e.propertyLayoutSignature=nil end
-        self.propertyRow.height=height;self:SetHeight(height)
+        return entry.soundEnabled and ((custom or id) and 237 or 177) or 116
     end
 end

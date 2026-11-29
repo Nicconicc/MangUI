@@ -29,6 +29,22 @@ local function ResetDividers(e)
     for _,line in ipairs(e.propertyDividers) do line:Hide() end
 end
 
+local function ShowMonitorEntry(e)
+    if e.propertyLayoutSignature~="skillMonitorEntry" then
+        e.propertyLayoutSignature="skillMonitorEntry"
+        ResetDividers(e)
+        for _,row in ipairs(e.propRows)do
+            for _,control in ipairs(row.controls)do control[1]:Hide()end
+        end
+        e.propTitle:Hide();e.empty:Hide();e.props:Show()
+        e.propScroll:ClearAllPoints()
+        e.propScroll:SetPoint("TOPLEFT",e.right,"TOPLEFT",12,-12)
+        e.propScroll:SetPoint("BOTTOMRIGHT",e.right,"BOTTOMRIGHT",-30,12)
+        e.propScroll:Show()
+    end
+    e.props:SetHeight(e.monitorEntryPanel:GetHeight()+10)
+end
+
 local function RefreshProperties(self)
     local layoutEditor=self.editor
     layoutEditor.propertyDividers=layoutEditor.propertyDividers or {}
@@ -65,6 +81,7 @@ local function RefreshProperties(self)
             e.mainShakeEnabled:SetChecked(mainRoot.shakeEnabled~=false)
         end
     end
+    if e.monitorEntryPanel:Refresh(n) then ShowMonitorEntry(e);return end
     if n and n.noProperties then
         ResetDividers(e);e.propertyLayoutSignature=nil
         e.props:Hide();e.propTitle:Hide();e.empty:SetText("");e.empty:Show()
@@ -426,19 +443,17 @@ local function RefreshProperties(self)
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
         e.raidBuffsOnlyRaid:SetChecked(n.raidOnly~=false)
         e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
-        e.raidBuffsSharedPanel:Refresh(n)
         e.raidBuffsGuidePanel:Refresh(n)
     end
     if n.compound=="receivedBuffs"then
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
         e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
-        e.receivedBuffPanel:Refresh(n)
+        e.receivedBuffPanel:RefreshSettings(n)
     end
     if n.compound=="raidVulnerability"then
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
         e.raidBuffsOnlyRaid:SetChecked(n.raidOnly~=false)
         e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
-        e.raidVulnerabilitySharedPanel:Refresh(n)
     end
     if n.compound=="commonItems"then
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
@@ -453,7 +468,7 @@ local function RefreshProperties(self)
     if n.compound=="playerSkillMonitor" then
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
         e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
-        e.skillMonitorPanel:Refresh(n)
+        e.skillMonitorPanel:RefreshSettings(n)
     end
     local rows={}
     local propertyRows=e.propRows or {}
@@ -476,22 +491,16 @@ local function RefreshProperties(self)
             elseif n.compound=="playerOtherMonitor" then
                 visible=row.key=="scale"or row.key=="skillMonitorHideWithoutTarget"or row.key=="skillMonitorDirection"or row.key=="otherMonitorSharing"or row.key=="otherMonitorItems"or row.key=="otherMonitorEquipment"
             elseif n.compound=="playerSkillMonitor" then
-                if e.skillEntry then visible=row.key=="skillMonitorEntry"
-                else
-                    visible=row.key=="skillMonitorAppearance" or row.key=="skillIconScale" or row.key=="skillMonitorDirection"
-                        or (row.key and row.key:match("^skillMonitorChecks[123]$")) or row.key=="skillMonitorSharing"
-                        or (row.key=="skillMonitorImport" and e.skillMonitorImport.available~=nil)
-                end
+                visible=row.key=="skillMonitorAppearance" or row.key=="skillIconScale" or row.key=="skillMonitorDirection"
+                    or (row.key and row.key:match("^skillMonitorChecks[123]$")) or row.key=="skillMonitorSharing"
+                    or (row.key=="skillMonitorImport" and e.skillMonitorImport.available~=nil)
             elseif n.compound=="raidBuffs"then
-                if e.skillEntry then visible=row.key=="raidBuffsSharedRows"
-                else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"end
+                visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"
             elseif n.compound=="receivedBuffs"then
-                if e.skillEntry then visible=row.key=="receivedBuffEntry"
-                else visible=row.key=="skillMonitorHideWithoutTarget" or row.key=="skillMonitorDirection"
-                    or row.key=="receivedBuffSwipe" or row.key=="receivedBuffSharing"end
+                visible=row.key=="skillMonitorHideWithoutTarget" or row.key=="skillMonitorDirection"
+                    or row.key=="receivedBuffSwipe" or row.key=="receivedBuffSharing"
             elseif n.compound=="raidVulnerability"then
-                if e.skillEntry then visible=row.key=="raidVulnerabilitySharedRows"
-                else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"end
+                visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"
             elseif n.compound=="commonItems"then
                 if e.skillEntry then visible=row.key=="commonItemsSharedRows"
                 else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="skillMonitorDirection"or row.key=="commonItemsSharing"end
@@ -630,9 +639,9 @@ local function RefreshProperties(self)
         local row,visible=entry.row,entry.visible and not entry.fontPairHidden and not entry.inlineHidden
         if visible and previousSection and previousSection~=entry.section then
             height=PropertyDivider(e,height)
-            if row.key=="moduleGuideSettings"or (n.compound=="raidBuffs"and (row.key=="raidBuffsSharing"or row.key=="raidBuffsSharedRows"or row.key=="raidBuffsGuideSettings"))
+            if row.key=="moduleGuideSettings"or (n.compound=="raidBuffs"and (row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"))
                 or (n.compound=="receivedBuffs"and row.key=="receivedBuffSharing")
-                or (n.compound=="raidVulnerability"and (row.key=="raidVulnerabilitySharing"or row.key=="raidVulnerabilitySharedRows"))
+                or (n.compound=="raidVulnerability"and row.key=="raidVulnerabilitySharing")
                 or (n.compound=="commonItems"and (row.key=="commonItemsSharing"or row.key=="commonItemsSharedRows"))
                 or (n.compound=="playerSkillMonitor"and (row.key=="skillMonitorSharing"or row.key=="skillMonitorItems"))
                 or (n.compound=="playerOtherMonitor"and (row.key=="otherMonitorSharing"or row.key=="otherMonitorItems"or row.key=="otherMonitorEquipment"))then
