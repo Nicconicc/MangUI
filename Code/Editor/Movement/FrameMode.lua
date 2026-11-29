@@ -170,6 +170,7 @@ function M:StartFrameMoveMode()
     if group.id=="partyFrames" then moveView=M.PartyFrames.StartMovePreview() end
     local live=moveView and moveView.nodes[group.id]
     if not live then self:Print("游戏框体尚未就绪，请稍后重试。") return end
+    self:HideSelectedModuleArea()
 
     local overlay=self.frameMoveOverlay
     if not overlay then

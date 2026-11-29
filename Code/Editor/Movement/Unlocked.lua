@@ -61,38 +61,142 @@ local function PlaceUnlockedMover(mode,mover,x,y,width,height,ax,ay)
         end
     end
 end
+local function CanPreviewUnlocked(group)
+    local id=group.id
+    return group.enabled~=false and not unlockExcluded[id] and private.ModuleAvailable(id)
+        and (id~="targetDistance" or group.showDistanceNumber~=false)
+end
+
+local function UnlockedPreviewDesign()
+    local design={nodes={}}
+    local ids={}
+    for _,id in ipairs(topLevelFrames)do
+        local group=M.byID[id]
+        if group and CanPreviewUnlocked(group)then ids[id]=true end
+    end
+    for _,node in ipairs(M.db.design.nodes)do
+        local id=M:ModuleID(node)
+        if not id or ids[id] then
+            design.nodes[#design.nodes+1]=M.Copy(node)
+        end
+    end
+    return design,ids
+end
+
+local function IsolateUnlockedPreview(design,selectedID)
+    local index,visible,hidden={},{},{}
+    for _,node in ipairs(design.nodes)do index[node.id]=node end
+    for _,node in ipairs(design.nodes)do
+        if M:ModuleID(node)==selectedID then
+            -- Logical ownership and physical parenting differ in the main
+            -- frames. Preserve the full parent chain, including the shared root.
+            local parent=node
+            while parent and not visible[parent.id] do
+                visible[parent.id]=true
+                parent=index[parent.parent]
+            end
+        end
+    end
+    for _,node in ipairs(design.nodes)do
+        if not visible[node.id] then hidden[node.id]=true end
+    end
+    return hidden
+end
+
+local function ColorUnlockedArea(area,color,active)
+    local r,g,b=unpack(color)
+    for i,texture in ipairs(area.moveAreaTextures)do
+        if i<=9 then
+            texture:SetVertexColor(r*.8,g*.8,b*.8,active and .42 or .27)
+        elseif active then
+            texture:SetVertexColor(r+(1-r)*.45,g+(1-g)*.45,b+(1-b)*.45,1)
+        else
+            texture:SetVertexColor(r,g,b,.95)
+        end
+    end
+end
+
+function M:HideSelectedModuleArea()
+    local stage=self.editor and self.editor.selectedModuleStage
+    if stage then stage:Hide()end
+end
+
+local function NewUnlockedPreview(parent)
+    local view=R.New(parent,true)
+    view.unlockMode=true
+    view.scene="cast"
+    return view
+end
+
 function M:RefreshSelectedModuleArea()
     local e=self.editor
-    if not e or not e.window:IsVisible() or not e.left:IsVisible() or self.moveMode then
-        if e and e.selectedModuleArea then e.selectedModuleArea:Hide()end
+    if not e then return end
+    local stage=e.selectedModuleStage
+    local group
+    if e.window:IsVisible() and e.left:IsVisible() and not self.moveMode and not InCombatLockdown() then
+        local id=self:ModuleID(self.byID[self.selection])
+        group=id and self.byID[id]
+    end
+    if not group or not CanPreviewUnlocked(group) then
+        if stage then stage:Hide()end
         return
     end
-    local id=self:ModuleID(self.byID[self.selection])
-    local group=id and self.byID[id]
-    local geometry=group and self:Geometry()
-    if not geometry or not geometry[id] then
-        if e.selectedModuleArea then e.selectedModuleArea:Hide()end
+    local geometry=self:Geometry()
+    if not geometry[group.id] then
+        if stage then stage:Hide()end
         return
     end
-    local area=e.selectedModuleArea
-    if not area then
-        area=CreateFrame("Frame",nil,UIParent)
-        area:SetFrameStrata("HIGH")
-        area:EnableMouse(false)
-        W.RoundedMoveArea(area)
-        area.label=W.Label(area,"",14)
-        area.label:SetPoint("BOTTOMLEFT",area,"TOPLEFT",0,4)
-        area.label:SetJustifyH("LEFT")
-        M:SetLocaleLineHeight(area.label,24)
-        e.selectedModuleArea=area
-        e.left:HookScript("OnHide",function()area:Hide()end)
+    if not stage then
+        stage=CreateFrame("Frame",nil,UIParent)
+        stage:SetAllPoints(UIParent)
+        stage:SetFrameStrata("HIGH")
+        stage:EnableMouse(false)
+        stage:Hide()
+        stage.view=NewUnlockedPreview(stage)
+        stage.area=CreateFrame("Frame",nil,stage)
+        stage.area:EnableMouse(false)
+        stage.area:SetFrameLevel(8000)
+        W.RoundedMoveArea(stage.area)
+        stage.area.label=W.Label(stage.area,"",14)
+        stage.area.label:SetPoint("BOTTOMLEFT",stage.area,"TOPLEFT",0,4)
+        stage.area.label:SetJustifyH("LEFT")
+        M:SetLocaleLineHeight(stage.area.label,24)
+        stage:SetScript("OnUpdate",function(self)R.Animate(self.view)end)
+        stage:SetScript("OnSizeChanged",function(self)
+            if self:IsVisible() then M:RefreshSelectedModuleArea()end
+        end)
+        stage:SetScript("OnHide",function(self)
+            if not self.liveView then return end
+            self.liveView.root:SetAlpha(self.liveAlpha)
+            R.SetMovementModelsHidden(self.liveView,false)
+            self.liveView,self.liveAlpha=nil,nil
+        end)
+        stage:RegisterEvent("PLAYER_REGEN_DISABLED")
+        stage:RegisterEvent("PLAYER_REGEN_ENABLED")
+        stage:SetScript("OnEvent",function(self,event)
+            if event=="PLAYER_REGEN_DISABLED" then self:Hide()
+            else M:RefreshSelectedModuleArea()end
+        end)
+        e.selectedModuleStage=stage
+        e.left:HookScript("OnHide",function()stage:Hide()end)
     end
     local x,y,width,height=UnlockedBounds(group,geometry)
+    local area=stage.area
     area:ClearAllPoints()
-    area:SetPoint("CENTER",UIParent,"CENTER",x,y)
+    area:SetPoint("CENTER",stage,"CENTER",x,y)
     area:SetSize(width,height)
-    area.label:SetText(private.ModuleName(group))
-    area:Show()
+    area.label:SetText(group.id=="targetDistance" and "目标距离数字" or private.ModuleName(group))
+    ColorUnlockedArea(area,unlockModuleColors[group.id] or unlockGroupColors[1],false)
+    local design=UnlockedPreviewDesign()
+    stage.view.hidden=IsolateUnlockedPreview(design,group.id)
+    R.Apply(stage.view,design)
+    if not stage.liveView and self.live then
+        stage.liveView=self.live
+        stage.liveAlpha=self.live.root:GetAlpha()
+        self.live.root:SetAlpha(0)
+        R.SetMovementModelsHidden(self.live,true)
+    end
+    stage:Show()
 end
 
 local function PositionUnlockedMover(mode,mover,geometry)
@@ -189,16 +293,8 @@ local function SelectUnlockedMover(mode,selected)
     mode.selectedMover=selected
     for _,mover in ipairs(mode.movers)do
         local active=mover==selected
-        local r,g,b=unpack(mover.groupColor)
         mover:SetFrameLevel(active and 8500 or mover.baseLevel or 8000)
-        for i,texture in ipairs(mover.moveAreaTextures)do
-            if i<=9 then
-                texture:SetVertexColor(r*.8,g*.8,b*.8,active and .42 or .27)
-            else
-                if active then texture:SetVertexColor(r+(1-r)*.45,g+(1-g)*.45,b+(1-b)*.45,1)
-                else texture:SetVertexColor(r,g,b,.95)end
-            end
-        end
+        ColorUnlockedArea(mover,mover.groupColor,active)
     end
 end
 local function UnlockedOverlapMenu(mode)
@@ -239,7 +335,7 @@ function M:StartUnlockedMoveMode()
         local grid=CreateFrame("Frame",nil,stage);grid:SetAllPoints();grid:EnableMouse(false)
         mode={allModules=true,stage=stage,dim=dim,gridFrame=grid,canvas=stage,gridLines={},movers={}}
         self.unlockedMoveMode=mode
-        mode.view=R.New(stage,true);mode.view.unlockMode=true;mode.view.scene="cast"
+        mode.view=NewUnlockedPreview(stage)
         local panel=W.Panel(stage);mode.panel=panel;panel:SetSize(560,110)
         panel:SetPoint("CENTER",UIParent,"TOP",0,-UIParent:GetHeight()/3);panel:SetFrameStrata("FULLSCREEN_DIALOG");panel:SetFrameLevel(9100)
         panel.label=W.Label(panel,"拖动彩色区域调整位置；右键选择重叠框体。",13);panel.label:SetPoint("TOP",0,-12)
@@ -290,19 +386,9 @@ function M:StartUnlockedMoveMode()
     mode.snapCheck:SetChecked(self.db.editor.snap~=false);mode.snapCheck:Disable()
     mode.centralGroup=false;mode.centralCheck:SetChecked(false);mode.centralCheck:Disable()
     mode.panel:ClearAllPoints();mode.panel:SetPoint("CENTER",UIParent,"TOP",0,-UIParent:GetHeight()/3)
+    self:HideSelectedModuleArea()
     mode.liveAlpha=self.live.root:GetAlpha()
-    local design={nodes={}};local ids={}
-    for _,id in ipairs(topLevelFrames)do
-        local group=self.byID[id]
-        if group and group.enabled~=false and not unlockExcluded[id] and (id~="targetDistance" or group.showDistanceNumber~=false) and private.ModuleAvailable(id)then ids[id]=true end
-    end
-    for _,node in ipairs(self.db.design.nodes)do
-        local moduleID=M:ModuleID(node)
-        if not moduleID or ids[moduleID]then
-            local n=M.Copy(node)
-            design.nodes[#design.nodes+1]=n
-        end
-    end
+    local design,ids=UnlockedPreviewDesign()
     -- Prepare the preview before the full-screen stage starts capturing input.
     mode.view.root:Show();R.Apply(mode.view,design)
     local geometry=self:Geometry();local count=0
