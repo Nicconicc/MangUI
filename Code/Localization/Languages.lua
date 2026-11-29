@@ -10600,3 +10600,21 @@ do
         M.localeTables.esMX[row[1]]=M.localeTables.esES[row[1]]
     end
 end
+
+local markerLocales={"enUS","deDE","frFR","esES","itIT","ptBR","ruRU","koKR","zhTW"}
+local markerLabels={
+    {"地标","World markers","Weltmarkierungen","Marqueurs au sol","Marcadores de mundo","Indicatori sul terreno","Marcadores de mundo","Метки на местности","세계 징표","地標"},
+    {"蓝色方块","Blue square","Blaues Quadrat","Carré bleu","Cuadrado azul","Quadrato blu","Quadrado azul","Синий квадрат","파란 사각형","藍色方塊"},
+    {"绿色三角","Green triangle","Grünes Dreieck","Triangle vert","Triángulo verde","Triangolo verde","Triângulo verde","Зелёный треугольник","초록 삼각형","綠色三角"},
+    {"紫色菱形","Purple diamond","Violette Raute","Losange violet","Rombo morado","Rombo viola","Losango roxo","Фиолетовый ромб","보라 마름모","紫色菱形"},
+    {"红色叉号","Red cross","Rotes Kreuz","Croix rouge","Cruz roja","Croce rossa","Cruz vermelha","Красный крест","빨간 엑스","紅色叉號"},
+    {"黄色星星","Yellow star","Gelber Stern","Étoile jaune","Estrella amarilla","Stella gialla","Estrela amarela","Жёлтая звезда","노란 별","黃色星星"},
+    {"橙色圆形","Orange circle","Oranger Kreis","Cercle orange","Círculo naranja","Cerchio arancione","Círculo laranja","Оранжевый круг","주황 원","橙色圓形"},
+    {"银色月亮","Silver moon","Silberner Mond","Lune argentée","Luna plateada","Luna argentata","Lua prateada","Серебряная луна","은색 달","銀色月亮"},
+    {"白色骷髅","White skull","Weißer Totenkopf","Crâne blanc","Calavera blanca","Teschio bianco","Caveira branca","Белый череп","하얀 해골","白色骷髏"},
+    {"清除全部光柱","Clear all markers","Alle Markierungen entfernen","Effacer tous les marqueurs","Quitar todos los marcadores","Rimuovi tutti gli indicatori","Remover todos os marcadores","Убрать все метки","모든 징표 지우기","清除全部光柱"},
+}
+for _,labels in ipairs(markerLabels)do
+    for i,locale in ipairs(markerLocales)do M.localeTables[locale][labels[1]]=labels[i+1] end
+    M.localeTables.esMX[labels[1]]=labels[5]
+end

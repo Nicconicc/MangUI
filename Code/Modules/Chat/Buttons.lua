@@ -30,9 +30,10 @@ B.definitions={
         color={1,.90588242,.34117648},hover=1.15,iconScale=bagIconScale},
     {key="addons",text="AddOns",tip="插件入口",texture="AddonWrench.tga",color={1,.83,.44},hover=1.15,iconScale=launcherIconScale},
     {key="community",text="",tip="加入社区与作者互动",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
+    {key="worldMarkers",text="WM",tip="地标",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
 }
 local textLabels={say="说",yell="大喊",guild="公会",party="队伍",raid="团队",battle="战场",
-    instance="副本",lfg="世界",roll="骰子",duty="职责",ready="就位",pull="倒计时",addons="插件入口"}
+    instance="副本",lfg="世界",roll="骰子",duty="职责",ready="就位",pull="倒计时",addons="插件入口",worldMarkers="地标"}
 function B.LabelText(def,group)
     local label=textLabels[def.key]
     return label and group and group.textLabels==true and M:T(label) or def.text
@@ -307,6 +308,66 @@ local function RefreshDurability(view,o)
     tooltip:AddDoubleLine(M:T("全身耐久度"),percent,1,.82,0,color.r,color.g,color.b)
     tooltip:Show()
 end
+-- World marker indices differ from the raid target texture indices.
+local worldMarkers={
+    {"蓝色方块",6},{"绿色三角",4},{"紫色菱形",3},{"红色叉号",7},
+    {"黄色星星",1},{"橙色圆形",2},{"银色月亮",5},{"白色骷髅",8},
+    {"清除全部光柱"},
+}
+local function MarkerIcon(texture,index)
+    texture:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
+    if SetRaidTargetIconTexture then
+        SetRaidTargetIconTexture(texture,index)
+    else
+        local x,y=(index-1)%4/4,math.floor((index-1)/4)/4
+        texture:SetTexCoord(x,x+.25,y,y+.25)
+    end
+end
+
+local function AttachWorldMarkers(opener)
+    local W=M.Widgets
+    local popup=CreateFrame("Frame",nil,opener,"SecureHandlerBaseTemplate,BackdropTemplate")
+    popup:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
+    popup:SetBackdropColor(.08,.08,.09,.97)
+    popup:SetBackdropBorderColor(.62,.47,.24,1)
+    popup:SetSize(228,#worldMarkers*28+12)
+    popup:SetPoint("BOTTOMRIGHT",opener,"TOPRIGHT")
+    popup:SetClampedToScreen(true)
+    popup:SetFrameStrata("DIALOG")
+    popup:EnableMouse(true)
+    popup:Hide()
+    for i,marker in ipairs(worldMarkers)do
+        local label,iconIndex=unpack(marker)
+        local row=CreateFrame("Button",nil,popup,"SecureActionButtonTemplate")
+        row:SetPoint("TOPLEFT",6,-6-(i-1)*28)
+        row:SetPoint("TOPRIGHT",-6,-6-(i-1)*28)
+        row:SetHeight(28)
+        row:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2","ADD")
+        row:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+        row:SetAttribute("type1","macro")
+        row:SetAttribute("macrotext1",iconIndex and ("/wm [@cursor] "..i) or "/cwm all")
+        local icon=row:CreateTexture(nil,"ARTWORK")
+        icon:SetSize(19,19);icon:SetPoint("LEFT",7,0)
+        if iconIndex then
+            MarkerIcon(icon,iconIndex)
+        elseif C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("common-icon-delete") then
+            icon:SetAtlas("common-icon-delete")
+        else
+            icon:SetTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up")
+        end
+        local text=W.Label(row,label,12)
+        text:SetPoint("LEFT",icon,"RIGHT",8,0)
+        text:SetPoint("RIGHT",-6,0)
+        text:SetJustifyH("LEFT");text:SetWordWrap(false)
+        W.SetControlTooltip(row,label)
+    end
+    SecureHandlerWrapScript(opener,"OnEnter",popup,[[
+        control:Show()
+        control:RegisterAutoHide(.25)
+        control:AddToAutoHide(self)
+    ]])
+end
+
 function B.Build(view,o)
     o.chatButtons={}
     o.chatButtonsByKey={}
@@ -319,9 +380,16 @@ function B.Build(view,o)
         if def.iconScale then texture:SetPoint("CENTER",visual,"CENTER")
         else texture:SetAllPoints() end
         local community=def.key=="community"
+        local markers=def.key=="worldMarkers"
         local communityHeart
         if community then
             communityHeart=M.FooterLinks.ChatCommunityArt(visual,texture,view.preview)
+        elseif markers then
+            texture:SetTexture(M:TextureFile(ART.."CommunityHeartRing.tga"))
+            local star=visual:CreateTexture(nil,"OVERLAY")
+            star:SetPoint("CENTER",texture,"CENTER")
+            MarkerIcon(star,1)
+            texture.markerStar=star
         elseif def.texture then
             texture:SetTexture(M:TextureFile(M:TexturePath(o.spec,ART..def.texture,"button_"..def.key)))
         elseif def.atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(def.atlas) then
@@ -346,7 +414,7 @@ function B.Build(view,o)
         else
             click:RegisterForClicks("LeftButtonUp","RightButtonUp")
             if def.key=="bags" then o.bagSlot=entry
-            elseif def.key~="addons" and not community then click:SetScript("OnClick",function(_,button)if not view.preview then B.Click(def,button,o.module) end end) end
+            elseif def.key~="addons" and not community and not markers then click:SetScript("OnClick",function(_,button)if not view.preview then B.Click(def,button,o.module) end end) end
             click:SetScript("OnMouseDown",function()visual:SetAlpha(.5)end)
             click:SetScript("OnMouseUp",function()visual:SetAlpha(1)end)
         end
@@ -401,7 +469,7 @@ function B.Build(view,o)
         click:SetScript("OnEnter",function(self)
             if def.key=="addons" and not view.preview then
                 B.ShowAddonLauncher(self)
-            elseif not community or view.preview then
+            elseif (not community and not markers) or view.preview then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
                 if isDurability then
                     entry.durabilityHovered=true
@@ -418,6 +486,7 @@ function B.Build(view,o)
         click:SetScript("OnLeave",Reset);click:SetScript("OnHide",Reset)
         entry.communityHeart=communityHeart
         if community and not view.preview then M.FooterLinks.AttachChatCommunity(click,communityHeart) end
+        if markers and not view.preview and SecureHandlerWrapScript then AttachWorldMarkers(click)end
         o.chatButtons[index]=entry
         o.chatButtonsByKey[def.key]=entry
     end
@@ -457,6 +526,7 @@ function B.Configure(view,o)
         slot.visual:SetSize(size,size)
         local iconScale=slot.definition.iconScale
         if iconScale then slot.texture:SetSize(size*iconScale,size*iconScale) end
+        if slot.texture.markerStar then slot.texture.markerStar:SetSize(size*iconScale*.54,size*iconScale*.54)end
         if slot.communityHeart then slot.communityHeart:SetScale(size*iconScale/39) end
         for _,label in ipairs({slot.text,slot.shadow}) do
             label:ClearAllPoints()
