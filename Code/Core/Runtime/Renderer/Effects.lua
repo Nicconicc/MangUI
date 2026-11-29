@@ -18,11 +18,13 @@ local function FillStart(view,n,barFrame)
         local barScale,edgeScale=barFrame:GetEffectiveScale(),edge:GetEffectiveScale()
         local barEdge=n.reverse and barFrame:GetRight() or barFrame:GetLeft()
         local _,tokenY=edge:GetCenter();local _,barY=barFrame:GetCenter()
+        local tokenEdge=edge:GetLeft()
+        -- A frame can be shown before the client resolves its anchors.
+        if not tokenY or not barY or not barEdge or not tokenEdge
+            or not barScale or barScale<=0 or not edgeScale or edgeScale<=0 then return 0 end
         local leftUV,rightUV=B.ContactAtHeight(token.spec,n,tokenY*edgeScale,edge:GetHeight()*edgeScale,
             barY*barScale,barFrame:GetHeight()*barScale)
-        local tokenEdge=edge:GetLeft()
-        if tokenEdge then tokenEdge=tokenEdge+(n.reverse and leftUV or rightUV)*edge:GetWidth() end
-        if not barEdge or not tokenEdge or not barScale or barScale<=0 then return 0 end
+        tokenEdge=tokenEdge+(n.reverse and leftUV or rightUV)*edge:GetWidth()
         local covered=(barEdge*barScale-tokenEdge*edgeScale)/barScale
         if not n.reverse then covered=-covered end
         return M.Clamp(covered-(n.fillInset or 0),0,(n.width or 1)*(n.fillExtent or 1))

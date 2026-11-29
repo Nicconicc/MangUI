@@ -161,9 +161,16 @@ function M:RefreshSelectedModuleArea()
         stage.area.label:SetPoint("BOTTOMLEFT",stage.area,"TOPLEFT",0,4)
         stage.area.label:SetJustifyH("LEFT")
         M:SetLocaleLineHeight(stage.area.label,24)
-        stage:SetScript("OnUpdate",function(self)R.Animate(self.view)end)
+        stage:SetScript("OnUpdate",function(self)
+            if self.layoutPending then
+                self.layoutPending=nil
+                M:RefreshSelectedModuleArea()
+            end
+            R.Animate(self.view)
+        end)
         stage:SetScript("OnSizeChanged",function(self)
-            if self:IsVisible() then M:RefreshSelectedModuleArea()end
+            -- Show can deliver this event before child anchors are resolved.
+            self.layoutPending=true
         end)
         stage:SetScript("OnHide",function(self)
             if not self.liveView then return end
