@@ -1617,7 +1617,7 @@ Shortcut=function(slot,group)
         if cache then binding=cache[slot.spellID] or cache[slot.effectSpell] or cache[slot.spellName] end
     end
     slot.shortcut:SetFont(M:EffectiveFontPath(M.MYRIAD),countdownFontSize,"OUTLINE")
-    slot.shortcut:SetTextColor(1,1,1,1)
+    slot.shortcut:SetTextColor(1,1,1,.7)
     slot.shortcut:SetText(binding and binding.key:gsub("|","||") or "")
     slot.shortcut:SetShown(binding~=nil)
 end
