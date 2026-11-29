@@ -3405,14 +3405,16 @@ function S.BuildControls(e,parent,Row)
         triggerColor:SetColor(entry.triggerGlowColor or whiteGlow)
         stackColor:SetColor(entry.maxStackGlowColor or whiteGlow)
         reverse:SetChecked(entry.reverseDisplay==true)
-        onlyMine:SetShown(aura~=nil or combined~=nil or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff"))
+        local showSource=not fixedAura and (aura~=nil or combined~=nil
+            or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff"))
+        onlyMine:SetShown(showSource)
         onlyMine:SetChecked(entry.onlyMine~=false)
         local soundEnabled=entry.soundEnabled==true
         local selectedSound=entry.sound or "kit:8960"
         local extended=soundEnabled and (selectedSound=="id" or selectedSound=="custom")
         playSound:SetChecked(soundEnabled)
         -- Pull the sound row up for entries without the aura-source checkbox.
-        local offset=((aura or combined or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff")) and 0 or 33)-auraRow
+        local offset=(showSource and 0 or 33)-auraRow
         combatVisibility:SetPoint("TOPLEFT",-4,-295+offset)
         bossVisibility:SetPoint("TOPLEFT",-4,-328+offset)
         playSound:SetPoint("TOPLEFT",-4,-361+offset)

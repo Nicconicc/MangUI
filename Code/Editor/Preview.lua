@@ -17,9 +17,9 @@ local UpdatePreviewGrid=private.UpdatePreviewGrid
 local monitorPreview={
     playerSkillMonitor={list="monitors",slots="skillIcons"},
     playerSkillMonitor2={list="monitors",slots="skillIcons"},
-    receivedBuffs={list="monitors",slots="skillIcons",canvasInput=true},
-    raidVulnerability={list="raidVulnerability",slots="buffIcons",canvasInput=true},
-    raidBuffs={list="raidBuffs",slots="buffIcons",canvasInput=true},
+    receivedBuffs={list="monitors",slots="skillIcons"},
+    raidVulnerability={list="raidVulnerability",slots="buffIcons"},
+    raidBuffs={list="raidBuffs",slots="buffIcons"},
     commonItems={list="commonItems",slots="itemIcons"},
 }
 local function HasIconEditor(group)
@@ -244,8 +244,7 @@ local function ChatDragMouseEvent(e,event,button)
 end
 
 local function UsesMonitorCanvasInput()
-    local config=monitorPreview[M.selection]
-    return config and config.canvasInput
+    return monitorPreview[M.selection]~=nil
 end
 
 local function MonitorCanvasMouseEvent(e,event,button)
@@ -375,7 +374,6 @@ local function RefreshSkillButtons(e,group)
     if not group then
         if e.skillAdd then e.skillAdd:Hide()end
         for _,button in ipairs(e.skillDeletes or {})do button:Hide()end
-        for _,button in ipairs(e.skillHits or {})do button:Hide()end
         return
     end
     local object=e.view.nodes[group.id.."Icons"]
@@ -407,7 +405,7 @@ local function RefreshSkillButtons(e,group)
             e.skillEntry=entry;e.propScroll:SetVerticalScroll(0);M:Commit()
         end)
         W.SetControlTooltip(e.skillAdd,"添加监控")
-        e.skillDeletes={};e.skillHits={}
+        e.skillDeletes={}
     end
     local add=e.skillAdd
     add:SetFrameLevel(e.input:GetFrameLevel()+5)
@@ -437,46 +435,8 @@ local function RefreshSkillButtons(e,group)
         local slot=slots and slots[i]
         local entry=entries[i]
         local button=e.skillDeletes[i]
-        local hit=e.skillHits[i]
         local index=entry and (indices[entry] or indices[entry.source])
         if index and slot then
-            if config.canvasInput then
-                if hit then hit:Hide();hit.target=nil end
-                hit=nil
-            elseif not hit then
-                hit=CreateFrame("Button",nil,e.input);e.skillHits[i]=hit
-            end
-            if hit and not hit.monitorInput then
-                hit.monitorInput=true
-                hit:SetFrameStrata(e.input:GetFrameStrata())
-                hit:EnableMouse(true)
-                if hit.SetMouseClickEnabled then hit:SetMouseClickEnabled(true)end
-                hit:RegisterForClicks("LeftButtonUp")
-                hit:RegisterForDrag("LeftButton")
-                W.SetControlTooltip(hit,"点击预览视窗中的元素可调节")
-                hit:SetScript("OnMouseDown",function(self)self.dragged=nil end)
-                hit:SetScript("OnClick",function(self)
-                    if not self.dragged then OpenMonitorEntry(e,self.target)end
-                end)
-                hit:SetScript("OnDragStart",function(self)
-                    local target=self.target
-                    if target and Selected()==target.group
-                        and target.list[target.index]==target.entry and M:CanEdit()then
-                        self.dragged=true
-                        BeginMonitorDrag(e,target)
-                        target.moved=true
-                    end
-                end)
-                hit:SetScript("OnDragStop",function()EndMonitorDrag(e)end)
-            end
-            if hit then
-                hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
-                hit:SetFrameLevel(e.input:GetFrameLevel()+4)
-                local scale=slot:GetEffectiveScale()/hit:GetEffectiveScale()
-                hit:ClearAllPoints();hit:SetPoint("CENTER",slot,"CENTER")
-                hit:SetSize(slot:GetWidth()*scale,slot:GetHeight()*scale)
-                hit:Show()
-            end
             if not button then
                 button=CreateFrame("Button",nil,e.input);button:SetSize(18,16)
                 button:RegisterForClicks("LeftButtonUp")
@@ -503,7 +463,6 @@ local function RefreshSkillButtons(e,group)
             button:ClearAllPoints();button:SetPoint("TOP",slot,"BOTTOM",0,-4);button:Show()
         else
             if button then button:Hide()end
-            if hit then hit:Hide();hit.target=nil end
         end
     end
 end

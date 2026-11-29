@@ -33,7 +33,7 @@ end
 local function NormalizeEntries(entries)
     for _,entry in ipairs(entries)do
         entry.type="buff"
-        entry.onlyMine=entry.onlyMine==true
+        entry.onlyMine=false
         entry.value=S.Input(entry.value)
         entry.soundEnabled=entry.soundEnabled==true
         entry.sound=entry.sound or "kit:8960"
