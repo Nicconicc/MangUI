@@ -285,7 +285,7 @@ local function UpdateDropTargets(view,o,reposition)
         add:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
         local backdrop=add:CreateTexture(nil,"BACKGROUND");backdrop:SetAllPoints();backdrop:SetColorTexture(.08,.06,.03,.85)
         local label=add:CreateFontString(nil,"OVERLAY");label:SetPoint("CENTER")
-        label:SetFont(M:EffectiveFontPath(M.MYRIAD),26,"OUTLINE");label:SetTextColor(1,.82,.25,1);label:SetText("+")
+        label:SetFont(STANDARD_TEXT_FONT,26,"OUTLINE");label:SetTextColor(1,.82,.25,1);label:SetText("+")
     end
     local rowCount=o.rowCount
     local visibleCount=o.clickRoot and o.clickRoot:IsVisible() and rowCount or 0
