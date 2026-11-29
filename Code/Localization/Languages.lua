@@ -10472,3 +10472,38 @@ M.localeTables.ptBR["安装并启用 MangUI Voice Pack 后即可播放人声。"
 M.localeTables.ruRU["安装并启用 MangUI Voice Pack 后即可播放人声。"]="Установите и включите MangUI Voice Pack для воспроизведения голосов."
 M.localeTables.koKR["安装并启用 MangUI Voice Pack 后即可播放人声。"]="음성을 재생하려면 MangUI Voice Pack을 설치하고 활성화하세요."
 M.localeTables.esMX["安装并启用 MangUI Voice Pack 后即可播放人声。"]=M.localeTables.esES["安装并启用 MangUI Voice Pack 后即可播放人声。"]
+
+-- Class skill tracking. Spanish terminology is shared by esES and esMX.
+local skillLocales={"enUS","zhTW","deDE","frFR","esES","itIT","ptBR","ruRU","koKR"}
+local skillStrings={
+    {"仅触发时显示","Show only when triggered","僅觸發時顯示","Nur bei Auslösung anzeigen","Afficher uniquement au déclenchement","Mostrar solo al activarse","Mostra solo all'attivazione","Mostrar só ao ativar","Показывать только при срабатывании","발동 시에만 표시"},
+    {"先显示Buff/Debuff计时，结束后显示冷却计时","Show Buff/Debuff duration before cooldown","先顯示增益／減益時間，結束後顯示冷卻","Effektdauer vor Abklingzeit anzeigen","Afficher la durée de l’aura avant la recharge","Mostrar la duración del aura antes de la reutilización","Mostra la durata dell'aura prima del recupero","Mostrar a duração da aura antes da recarga","Сначала длительность ауры, затем перезарядку","오라 지속시간을 먼저 표시"},
+    {"单位","Unit","單位","Einheit","Unité","Unidad","Unità","Unidade","Юнит","유닛"},
+    {"反转褪色效果","Reverse fading","反轉淡化效果","Verblassen umkehren","Inverser l’estompage","Invertir el desvanecimiento","Inverti la dissolvenza","Inverter o esmaecimento","Инвертировать затухание","흐림 효과 반전"},
+    {"只来源于自己","Only cast by me","僅限自己施放","Nur selbst gewirkte Effekte","Uniquement mes effets","Solo mis efectos","Solo i miei effetti","Somente meus efeitos","Только мои эффекты","내가 건 효과만"},
+    {"图标缩放","Icon scale","圖示縮放","Symbolskalierung","Échelle des icônes","Escala de iconos","Scala delle icone","Escala dos ícones","Масштаб значков","아이콘 크기"},
+    {"外观与显示","Appearance and display","外觀與顯示","Aussehen und Anzeige","Apparence et affichage","Apariencia y visualización","Aspetto e visualizzazione","Aparência e exibição","Внешний вид и отображение","모양 및 표시"},
+    {"姿态/形态/光环","Stance / form / aura","姿態／形態／光環","Haltung / Gestalt / Aura","Posture / forme / aura","Actitud / forma / aura","Posizione / forma / aura","Postura / forma / aura","Стойка / облик / аура","태세 / 변신 / 오라"},
+    {"打开冷却管理器","Open Cooldown Manager","開啟冷卻管理員","Abklingzeitmanager öffnen","Ouvrir le gestionnaire de recharge","Abrir el gestor de reutilización","Apri il gestore dei recuperi","Abrir gerenciador de recargas","Открыть менеджер перезарядки","재사용 대기시간 관리자 열기"},
+    {"播放时机","Play timing","播放時機","Wiedergabezeitpunkt","Moment de lecture","Momento de reproducción","Momento di riproduzione","Momento da reprodução","Когда воспроизводить","재생 시점"},
+    {"效能技能冷却","Utility cooldowns","功能技能冷卻","Unterstützende Abklingzeiten","Recharges utilitaires","Reutilizaciones de utilidad","Recuperi di utilità","Recargas utilitárias","Вспомогательные способности","보조 기술 재사용 대기시간"},
+    {"显示GCD","Show global cooldown","顯示共用冷卻","Globale Abklingzeit anzeigen","Afficher la recharge globale","Mostrar la reutilización global","Mostra il recupero globale","Mostrar recarga global","Показывать глобальную перезарядку","전역 재사용 대기시간 표시"},
+    {"显示冷却刷","Show cooldown swipe","顯示冷卻遮罩","Abklingzeitmaske anzeigen","Afficher le balayage de recharge","Mostrar el barrido de reutilización","Mostra la maschera di recupero","Mostrar máscara de recarga","Показывать сектор перезарядки","재사용 대기시간 효과 표시"},
+    {"最大层数发光","Glow at maximum stacks","最大層數時發光","Bei maximalen Stapeln leuchten","Briller au maximum de charges","Brillar con el máximo de acumulaciones","Illumina al massimo degli accumuli","Brilhar no máximo de acúmulos","Подсветка при максимуме стаков","최대 중첩 시 강조"},
+    {"法术冷却","Spell cooldown","法術冷卻","Zauberabklingzeit","Recharge du sort","Reutilización del hechizo","Recupero della magia","Recarga do feitiço","Перезарядка заклинания","주문 재사용 대기시간"},
+    {"法术冷却导入","Import from Cooldown Manager","匯入法術冷卻","Zauberabklingzeiten importieren","Importer les recharges de sorts","Importar reutilizaciones de hechizos","Importa i recuperi delle magie","Importar recargas de feitiços","Импорт перезарядок заклинаний","주문 재사용 대기시간 가져오기"},
+    {"类型","Type","類型","Typ","Type","Tipo","Tipo","Tipo","Тип","유형"},
+    {"触发发光","Glow on activation","觸發時發光","Bei Auslösung leuchten","Briller au déclenchement","Brillar al activarse","Illumina all'attivazione","Brilhar ao ativar","Подсветка при срабатывании","발동 시 강조"},
+    {"触发开始时播放","Play on activation","觸發開始時播放","Bei Auslösung abspielen","Jouer au déclenchement","Reproducir al activarse","Riproduci all'attivazione","Reproduzir ao ativar","Звук при срабатывании","발동 시작 시 재생"},
+    {"触发法术","Proc spell","觸發法術","Auslösbarer Zauber","Sort à déclenchement","Hechizo activable","Magia a innesco","Feitiço de ativação","Срабатывание заклинания","발동 주문"},
+    {"触发结束时播放","Play when the effect ends","觸發結束時播放","Bei Ablauf abspielen","Jouer à la fin de l’effet","Reproducir al terminar el efecto","Riproduci al termine dell'effetto","Reproduzir ao fim do efeito","Звук по завершении эффекта","효과 종료 시 재생"},
+    {"超出法术距离变红","Tint red when out of range","超出法術距離時變紅","Außer Reichweite rot färben","Afficher en rouge hors de portée","Mostrar en rojo fuera de alcance","Mostra in rosso fuori portata","Mostrar em vermelho fora de alcance","Красный цвет вне радиуса действия","사거리 밖이면 빨간색 표시"},
+    {"跟随暴雪CDM","Follow Blizzard CDM","跟隨暴雪冷卻管理員","Blizzard-Abklingzeitmanager folgen","Suivre le gestionnaire de Blizzard","Seguir el gestor de Blizzard","Segui il gestore Blizzard","Seguir o gerenciador da Blizzard","Следовать менеджеру Blizzard","블리자드 재사용 대기시간 관리자 따르기"},
+    {"返回","Back","返回","Zurück","Retour","Volver","Indietro","Voltar","Назад","뒤로"},
+    {"追踪的增益效果","Tracked buffs","追蹤的增益效果","Verfolgte Stärkungseffekte","Améliorations suivies","Beneficios rastreados","Benefici monitorati","Bônus monitorados","Отслеживаемые усиления","추적 중인 강화 효과"},
+    {"重要技能冷却","Essential cooldowns","重要技能冷卻","Wichtige Abklingzeiten","Recharges essentielles","Reutilizaciones esenciales","Recuperi essenziali","Recargas essenciais","Основные способности","주요 기술 재사용 대기시간"},
+}
+for _,row in ipairs(skillStrings)do
+    for i,locale in ipairs(skillLocales)do M.localeTables[locale][row[1]]=row[i+1]end
+    M.localeTables.esMX[row[1]]=M.localeTables.esES[row[1]]
+end

@@ -3203,7 +3203,7 @@ function S.BuildControls(e,parent,Row)
         panel:SetHeight(panelRow.height)
         if soundEnabled then when:SetValue(entry.soundWhen or "start");sound:SetValue(selectedSound)end
         if extended then
-            soundLabel:SetText(selectedSound=="id" and "音效ID" or "声音文件路径")
+            soundLabel:SetText(M:T(selectedSound=="id" and "音效ID" or "声音文件路径"))
             if not soundInput:HasFocus()then
                 soundInput:SetText(entry[selectedSound=="id" and "soundID" or "soundPath"] or "")
             end
