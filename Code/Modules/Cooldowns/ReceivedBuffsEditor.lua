@@ -40,13 +40,16 @@ function O.BuildControls(e,parent)
 
     local function Drop(owner,label,width,choices,apply)
         local drop
+        local function Choices()
+            return type(choices)=="function" and choices() or choices
+        end
         drop=W.MediaSelect(owner,label,width,"choice",function()
             if drop.menu then drop.menu:Hide();return end
-            W.MediaMenu(drop,choices,"choice",drop.value,function(choice)apply(choice.path)end)
+            W.MediaMenu(drop,Choices(),"choice",drop.value,function(choice)apply(choice.path)end)
         end)
         function drop:SetValue(value)
             self.value=value
-            for _,choice in ipairs(choices)do
+            for _,choice in ipairs(Choices())do
                 if choice.path==value then self:SetMedia(choice.name,value);return end
             end
         end

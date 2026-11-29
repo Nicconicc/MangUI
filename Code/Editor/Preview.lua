@@ -160,6 +160,21 @@ local function CancelMonitorDrag(e)
     if e.monitorInsert then e.monitorInsert:Hide()end
 end
 
+local function OpenMonitorEntry(e,target)
+    local group=Selected()
+    if not target or not group or group~=target.group or not M:CanEdit()then return end
+    local list=group[monitorPreview[group.id].list]
+    if list~=target.list or list[target.index]~=target.entry then return end
+    local api=MonitorAPI(group)
+    if api.FlushEditor then api.FlushEditor()end
+    if Selected()~=group or group[monitorPreview[group.id].list]~=list or list[target.index]~=target.entry then return end
+    e.skillEntry=target.entry
+    e.propertyLayoutSignature=nil
+    e.propScroll:SetVerticalScroll(0)
+    M:RefreshProperties()
+    M:RefreshEditor(true)
+end
+
 local function EndMonitorDrag(e)
     local drag=e.monitorDrag
     if not drag then return end
@@ -170,10 +185,7 @@ local function EndMonitorDrag(e)
     if Selected()~=drag.group or drag.list[drag.index]~=drag.entry or not M:CanEdit()then return end
     if skill and not moving then
         if drag.slot:IsVisible() then
-            local api=MonitorAPI(drag.group)
-            if api.FlushEditor then api.FlushEditor()end
-            e.skillEntry=drag.entry;e.propScroll:SetVerticalScroll(0)
-            M:RefreshEditor(true)
+            OpenMonitorEntry(e,drag)
         end
         return
     end
@@ -349,17 +361,25 @@ local function RefreshSkillButtons(e,group)
         if index and slot then
             if not hit then
                 hit=CreateFrame("Button",nil,e.input);e.skillHits[i]=hit
+                hit:EnableMouse(true)
+                if hit.SetMouseClickEnabled then hit:SetMouseClickEnabled(true)end
+                hit:RegisterForClicks("LeftButtonUp")
+                hit:RegisterForDrag("LeftButton")
                 W.SetControlTooltip(hit,"点击预览视窗中的元素可调节")
-                hit:SetScript("OnMouseDown",function(self,mouseButton)
+                hit:SetScript("OnMouseDown",function(self)self.dragged=nil end)
+                hit:SetScript("OnClick",function(self)
+                    if not self.dragged then OpenMonitorEntry(e,self.target)end
+                end)
+                hit:SetScript("OnDragStart",function(self)
                     local target=self.target
-                    if mouseButton=="LeftButton" and target and Selected()==target.group
+                    if target and Selected()==target.group
                         and target.list[target.index]==target.entry and M:CanEdit()then
+                        self.dragged=true
                         BeginMonitorDrag(e,target)
+                        target.moved=true
                     end
                 end)
-                hit:SetScript("OnMouseUp",function(_,mouseButton)
-                    if mouseButton=="LeftButton"then EndMonitorDrag(e)end
-                end)
+                hit:SetScript("OnDragStop",function()EndMonitorDrag(e)end)
             end
             hit.target={group=group,list=list,entry=list[index],index=index,slot=slot,texture=slot.texture}
             hit:SetFrameLevel(e.input:GetFrameLevel()+4)
