@@ -430,6 +430,8 @@ local function RefreshProperties(self)
         e.raidBuffsGuidePanel:Refresh(n)
     end
     if n.compound=="receivedBuffs"then
+        e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
+        e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
         e.receivedBuffPanel:Refresh(n)
     end
     if n.compound=="raidVulnerability"then
@@ -485,7 +487,8 @@ local function RefreshProperties(self)
                 else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"end
             elseif n.compound=="receivedBuffs"then
                 if e.skillEntry then visible=row.key=="receivedBuffEntry"
-                else visible=row.key=="receivedBuffAppearance" or row.key=="receivedBuffSharing"end
+                else visible=row.key=="skillMonitorHideWithoutTarget" or row.key=="skillMonitorDirection"
+                    or row.key=="receivedBuffSwipe" or row.key=="receivedBuffSharing"end
             elseif n.compound=="raidVulnerability"then
                 if e.skillEntry then visible=row.key=="raidVulnerabilitySharedRows"
                 else visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"end
@@ -527,7 +530,7 @@ local function RefreshProperties(self)
                 if (n.compound=="focusHP" or n.compound=="focusMP") and row.key=="hpMaterial" then visible=true end
             end
         end
-        local iconMonitor=n.compound=="raidBuffs" or n.compound=="raidVulnerability" or n.compound=="commonItems"
+        local iconMonitor=n.compound=="receivedBuffs" or n.compound=="raidBuffs" or n.compound=="raidVulnerability" or n.compound=="commonItems"
         if row.key=="monitorAppearance" then
             visible=(iconMonitor and not e.skillEntry) or n.compound=="cooldownMonitor" or n.compound=="targetDistance"
                 or n.compound=="targetThreat" or n.compound=="mouseCircle"
@@ -614,7 +617,7 @@ local function RefreshProperties(self)
     end
     local offsetPairs={}
     if n.compound~="partyFrames"then
-        for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
+        for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"skillMonitorHideWithoutTarget","receivedBuffSwipe"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
             {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"}})do
             local left,right=byKey[keys[1]],byKey[keys[2]]
             if left and right and left.visible and right.visible then

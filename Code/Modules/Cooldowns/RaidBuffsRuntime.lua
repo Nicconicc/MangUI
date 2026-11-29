@@ -285,9 +285,11 @@ function I.Configure(view,o)
     o.buffIcons=o.buffIcons or {};o.entries=editing and S.PreviewEntries(group.raidBuffs,M.editor and M.editor.skillEntry,
         function(entry)return I.Kind(entry)~="buff" or entry.value~="" or (entry.alternative or "")~="" end) or I.Entries(group)
     o.native=not view.preview and NativeAvailable()
-    local decoration=Decoration(o)
-    decoration.title:SetFont(M:EffectiveFontPath(M:DefaultFontPath()),12,"");decoration.layoutFontSize=nil
-    decoration.layoutWidth=nil
+    if not view.preview then
+        local decoration=Decoration(o)
+        decoration.title:SetFont(M:EffectiveFontPath(M:DefaultFontPath()),12,"");decoration.layoutFontSize=nil
+        decoration.layoutWidth=nil
+    elseif o.decoration then o.decoration:Hide()end
     for index,entry in ipairs(o.entries)do
         local slot=Icon(view,o,index);slot.entry=entry;ResolveSlot(slot,entry)
         slot:SetScale(S.IconSize(group)/40);slot.rowX=nil
@@ -371,12 +373,14 @@ function I.Paint(view,o,animateOnly)
     if not o.entries or #o.entries==0 then
         o.rowCount=0
         if o.rowWidth~=1 then o.rowWidth=1;o.frame:SetSize(1,66)end
-        LayoutDecoration(o,group,0)
-        UpdateConnector(view,o)
+        if not view.preview then LayoutDecoration(o,group,0);UpdateConnector(view,o)end
         return
     end
     local now=GetTime()
-    if animateOnly and now<(o.nextScan or 0)then UpdateConnector(view,o);return end
+    if animateOnly and now<(o.nextScan or 0)then
+        if not view.preview then UpdateConnector(view,o)end
+        return
+    end
     o.nextScan=now+.1
     local byID,byName,complete;if not view.preview then byID,byName,complete=Auras(view,animateOnly)end
     local displayed=o.displayedIcons or {};o.displayedIcons=displayed
@@ -435,8 +439,7 @@ function I.Paint(view,o,animateOnly)
             slot.rowX=x;slot:ClearAllPoints();slot:SetPoint("CENTER",o.frame,"CENTER",x/scale,-7/scale)
         end
     end
-    LayoutDecoration(o,group,#displayed)
-    UpdateConnector(view,o)
+    if not view.preview then LayoutDecoration(o,group,#displayed);UpdateConnector(view,o)end
 end
 function I.Event(view,event,unit,deferAura)
     if (event=="UNIT_AURA"or event=="UNIT_INVENTORY_CHANGED")and unit~="player"then return end

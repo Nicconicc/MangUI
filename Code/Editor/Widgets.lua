@@ -694,6 +694,26 @@ local function WatchMonitorHover()
         if monitorHover then monitorHover.monitorTooltipHovered=nil;HideIconTooltip(monitorHover);monitorHover=nil end
     end)
 end
+function W.VisibilityCheck(parent,label,current,change)
+    local check
+    check=W.Check(parent,label,function()
+        local state=current()
+        local nextState
+        if state==nil then nextState="only"
+        elseif state=="only" then nextState="hide"end
+        change(nextState)
+        check:SetVisibilityState(current())
+    end)
+    local reverseMark=check:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    reverseMark:SetPoint("CENTER",0,0);reverseMark:SetText("X")
+    reverseMark:SetTextColor(1,.15,.15)
+    function check:SetVisibilityState(state)
+        self:SetChecked(state=="only")
+        reverseMark:SetShown(state=="hide")
+    end
+    check:SetVisibilityState(nil)
+    return check
+end
 function W.CheckMonitorTooltip()
     M:Print("Icon check v"..M.version..": move to an input icon within 3 seconds.")
     monitorCheckDriver=monitorCheckDriver or CreateFrame("Frame",nil,UIParent)

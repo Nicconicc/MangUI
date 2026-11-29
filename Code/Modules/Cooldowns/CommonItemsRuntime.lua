@@ -61,7 +61,10 @@ local function ReceiveItem(view,o,button)
         or source and source.item and source.item.id==tonumber(value)) then ClearCursor();return end
     local entry=I.NewEntry()
     entry.value=value
-    if previous then entry.classes=previous.classes end
+    if previous then
+        entry.classes=previous.classes
+        entry.combatVisibility,entry.bossVisibility=previous.combatVisibility,previous.bossVisibility
+    end
     entries[index]=entry
     ClearCursor()
     M:Commit()
@@ -87,7 +90,11 @@ local function DropTarget(o,x,y)
     end
 end
 local function OutsideRow(o,x,y)
-    local first,last=o.itemIcons[1],o.itemIcons[o.rowCount]
+    local first,last
+    for index=1,o.rowCount do
+        local button=o.itemIcons[index]
+        if button and button:IsVisible()then first=first or button;last=button end
+    end
     if not first or not last then return false end
     local firstX,centerY=first:GetCenter()
     local lastX=last:GetCenter()
@@ -170,6 +177,34 @@ local function BindItem(button,item,entry)
     local spell=not weapon and entry and I.Kind(entry)=="item" and S.Input(entry.createSpell) or ""
     button:SetAttribute("type2",weapon and "item" or (spell~="" and "spell" or nil))
     button:SetAttribute("spell2",spell~="" and (tonumber(spell) or spell) or nil)
+end
+local bossConditions={}
+for index=1,(MAX_BOSS_FRAMES or 8)do
+    bossConditions[index]="[combat,@boss"..index..",exists,nodead]"
+end
+local bossInCombat=table.concat(bossConditions)
+
+function I.VisibilityCondition(entry)
+    local combat,boss=entry.combatVisibility,entry.bossVisibility
+    if combat=="hide" then
+        return boss=="only" and "hide" or "[combat] hide; show"
+    elseif boss=="only" then
+        return bossInCombat.." show; hide"
+    elseif boss=="hide" then
+        return bossInCombat.." hide; "..(combat=="only" and "[combat] show; hide" or "show")
+    elseif combat=="only" then
+        return "[combat] show; hide"
+    end
+    return "show"
+end
+
+local function ItemVisibility(button,entry)
+    local condition=entry and I.VisibilityCondition(entry) or "hide"
+    if condition==button.visibilityCondition then return end
+    -- The same protected button controls artwork and mouse input. A secure
+    -- driver can hide it during combat without leaving an invisible click area.
+    RegisterStateDriver(button,"visibility",condition)
+    button.visibilityCondition=condition
 end
 local function Icon(parent,secure)
     local button=CreateFrame("Button",nil,parent,secure and "SecureActionButtonTemplate"or nil)
@@ -270,7 +305,10 @@ local function UpdateDropTargets(view,o,reposition)
         button:SetSize(S.IconSize(group),S.IconSize(group))
         button:SetPoint("CENTER",root,"CENTER",S.IconOffset(group,index,rowCount),-7)
     end
-    for index,button in ipairs(root.slots) do button:SetShown(index<=visibleCount) end
+    for index,button in ipairs(root.slots) do
+        local source=o.itemIcons[index]
+        button:SetShown(index<=visibleCount and source and source:IsVisible() or false)
+    end
     root.add:SetShown(#group.commonItems<4096 or (rowCount==0 and AppendIndex(group,0)~=nil))
     root:Show()
 end
@@ -318,13 +356,16 @@ function I.Configure(view,o)
         button:SetScale(scale);button:ClearAllPoints();button:SetPoint("CENTER",parent,"CENTER",S.IconOffset(group,index,#entries)/scale,-7/scale)
         if not view.preview then
             BindItem(button,button.item,entry)
+            ItemVisibility(button,entry)
+        else
+            button:Show()
         end
-        button:Show()
     end
     for index=#entries+1,#o.itemIcons do
         local button=o.itemIcons[index]
-        if not view.preview then BindItem(button)end
-        button:Hide();button.entry=nil
+        if not view.preview then BindItem(button);ItemVisibility(button)
+        else button:Hide()end
+        button.entry=nil
     end
     Visibility(view,o);UpdateDropTargets(view,o,true);o.nextScan=0
 end
@@ -379,8 +420,10 @@ function I.Paint(view,o,animateOnly)
     if not InCombatLockdown()then Visibility(view,o)end
     local now=GetTime();if animateOnly and now<(o.nextScan or 0)then return end;o.nextScan=now+.1
     UpdateDropTargets(view,o)
+    local visibleCount=0
     for _,button in ipairs(o.itemIcons or {})do
-        if button.entry then
+        if button.entry and button:IsVisible()then
+            visibleCount=visibleCount+1
             local missing=MissingItem(button)
             local finish,start,duration=ItemCooldown(button.item,now)
             if type(start)~="nil"and type(duration)~="nil"and (not Readable(start)or not Readable(duration))then
@@ -405,6 +448,7 @@ function I.Paint(view,o,animateOnly)
             end
         end
     end
+    o.visibleRowCount=visibleCount
 end
 local events={PLAYER_ENTERING_WORLD=true,PLAYER_EQUIPMENT_CHANGED=true,UNIT_INVENTORY_CHANGED=true,
     BAG_UPDATE_DELAYED=true,GET_ITEM_INFO_RECEIVED=true,SPELLS_CHANGED=true,PLAYER_REGEN_ENABLED=true,

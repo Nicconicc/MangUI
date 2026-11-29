@@ -16,7 +16,13 @@ function I.ValidEntries(entries)
             if type(entry.classes)~="table"then return false end
             for class,enabled in pairs(entry.classes)do if not S.ValidClass(class)or type(enabled)~="boolean"then return false end end
         end
-        for field in pairs(entry)do if field~="value"and field~="createSpell"and field~="type"and field~="slot"and field~="classes"then return false end end
+        for _,field in ipairs({"combatVisibility","bossVisibility"})do
+            if entry[field]~=nil and entry[field]~="only" and entry[field]~="hide" then return false end
+        end
+        for field in pairs(entry)do
+            if field~="value"and field~="createSpell"and field~="type"and field~="slot"and field~="classes"
+                and field~="combatVisibility"and field~="bossVisibility" then return false end
+        end
     end
     for index=1,#entries do if type(entries[index])~="table"then return false end end
     return true

@@ -603,6 +603,7 @@ function R.Apply(view,design,unchanged)
         or view.renderScope~=view.previewScope
     local skillDraft=view.preview and M.editor and M.editor.skillEntry
     local skillPreviewChanged=view.preview and (view.skillDraft~=skillDraft or view.renderScope~=view.previewScope)
+    local previousScope=view.renderScope
     view.skillDraft=skillDraft
     view.renderSelection=view.selected;view.renderScene=view.scene;view.renderScope=view.previewScope
     local settings=table.concat({tostring(M.DisplayModes.Minimal()),tostring(M.db and M.db.portrait3D),tostring(M.db and M.db.healthClassColor),
@@ -629,7 +630,10 @@ function R.Apply(view,design,unchanged)
     local changed,anyChanged={},false
     for _,n in ipairs(design.nodes) do
         local o=view.nodes[n.id]
-        if settingsChanged or o.removed or o.spec~=n or o.specRevision~=prepared.versions[n.id] then
+        local iconEditor=n.kind=="skillmonitor" or n.kind=="receivedbuffs" or n.kind=="raidvulnerability"
+            or n.kind=="raidbuffs" or n.kind=="commonitems"
+        local refreshIcons=skillPreviewChanged and iconEditor and (n.parent==view.previewScope or n.parent==previousScope)
+        if refreshIcons or settingsChanged or o.removed or o.spec~=n or o.specRevision~=prepared.versions[n.id] then
             changed[n.id]=true;anyChanged=true
             if not o.module then reindex=true end
         end
@@ -695,7 +699,7 @@ function R.Apply(view,design,unchanged)
         else moduleID=o.module and o.module.id end
         -- Logical module roots can own visuals through treeParent rather than
         -- the physical frame parent (notably the central player/target module).
-        configure=configure or (moduleID and changed[moduleID]) or (n.kind=="skillmonitor" and skillPreviewChanged)
+        configure=configure or (moduleID and changed[moduleID])
         if n.id=="playerThirdResource" then
             configure=configure or changed.wa70b7aa5607 or changed.wa4f9903a71c
         end

@@ -17,11 +17,14 @@ function O.BuildControls(e,parent)
         e.propRows[#e.propRows+1]=frame.propertyRow
         return frame
     end
-    local appearance=Panel("receivedBuffAppearance",216)
     local sharing=Panel("receivedBuffSharing",56)
     local panel=Panel("receivedBuffEntry",104)
     e.receivedBuffPanel=panel
-    W.SettingsSectionTitle(appearance,"外观与显示",-8)
+    local swipe=W.Check(parent,"显示冷却刷",function(value)
+        local owner=Current()
+        if owner and M:CanEdit()then owner.skillCooldownSwipe=value==true;M:Commit()end
+    end)
+    e.propRows[#e.propRows+1]={height=32,controls={{swipe,235,0}},kinds={},key="receivedBuffSwipe"}
     W.SettingsSectionTitle(sharing,"配置分享",10)
     function O.FlushEditor()
         for _,edit in ipairs(panel.inputs or {})do edit:ClearFocus()end
@@ -35,20 +38,6 @@ function O.BuildControls(e,parent)
     export:SetPoint("TOPLEFT",0,-24)
     import:SetPoint("LEFT",export,"RIGHT",8,0)
 
-    local sliders={}
-    for _,option in ipairs({{"图标缩放","skillIconScale",.05},{"图标间距","skillIconSpacing",1}})do
-        local label,key,step=option[1],option[2],option[3]
-        local limits=S.IconLimits[key]
-        local caption=W.Label(appearance,label)
-        local slider=W.SpinBox(appearance,205,limits[1],limits[2],step)
-        slider:SetHoverTooltip(label)
-        slider:SetPoint("TOPLEFT",caption,"BOTTOMLEFT",12,-4)
-        slider:SetScript("OnValueChanged",function(self,value)
-            local owner=Current()
-            if not self.updating and owner and M:CanEdit()then owner[key]=value;M:Commit()end
-        end)
-        sliders[#sliders+1]={label=caption,control=slider,key=key}
-    end
     local function Drop(owner,label,width,choices,apply)
         local drop
         drop=W.MediaSelect(owner,label,width,"choice",function()
@@ -63,20 +52,6 @@ function O.BuildControls(e,parent)
         end
         return drop
     end
-    local direction=Drop(appearance,"排列方向",235,S.directionChoices,function(value)
-        local owner=Current();if owner and M:CanEdit()then owner.growthDirection=value;M:Commit()end
-    end)
-    direction:SetPoint("TOPLEFT",0,-106)
-    local function Check(owner,label,key)
-        return W.Check(owner,label,function(value)
-            local group=Current()
-            if group and M:CanEdit()then group[key]=value==true;M:Commit()end
-        end)
-    end
-    local hidden=Check(appearance,"无目标时隐藏","hideWithoutTarget")
-    hidden:SetPoint("TOPLEFT",-4,-165)
-    local swipe=Check(appearance,"显示冷却刷","skillCooldownSwipe")
-
     local back=W.Button(panel,"返回",96,function()
         O.FlushEditor();e.skillEntry=nil;e.propScroll:SetVerticalScroll(0);M:RefreshEditor(true)
     end)
@@ -144,17 +119,8 @@ function O.BuildControls(e,parent)
 
     function panel:Refresh(group)
         local width=e.props:GetWidth()
-        appearance:SetWidth(width);sharing:SetWidth(width);self:SetWidth(width)
-        for index,option in ipairs(sliders)do
-            option.label:SetPoint("TOPLEFT",(index-1)*width*.53,-40)
-            option.control:SetWidth(math.min(205,width*.42))
-            option.control.updating=true
-            option.control:SetValue(group[option.key])
-            option.control.updating=nil
-        end
-        direction:SetWidth(width*.5);direction:SetValue(S.Direction(group))
-        hidden:SetChecked(group.hideWithoutTarget==true)
-        swipe:SetPoint("TOPLEFT",width*.5-4,-165);swipe:SetChecked(group.skillCooldownSwipe~=false)
+        sharing:SetWidth(width);self:SetWidth(width)
+        swipe:SetChecked(group.skillCooldownSwipe~=false)
         export:SetWidth((width-8)/2);import:SetWidth((width-8)/2)
         if e.skillEntry and not S.EntryIndex(group,e.skillEntry)then e.skillEntry=nil end
         local entry=e.skillEntry

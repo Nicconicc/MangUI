@@ -3228,26 +3228,11 @@ function S.BuildControls(e,parent,Row)
     local stackColor=GlowColor(maxGlow,"maxStackGlowColor")
     local playSound=EntryCheck("播放声音","soundEnabled",-261)
     local function VisibilityCheck(label,key)
-        local check
-        check=W.Check(panel,label,function()
-            local state
-            Update(function(entry)
-                local current=entry[key]
-                if current==nil then state="only"
-                elseif current=="only" then state="hide" end
-                entry[key]=state
-            end)
-            check:SetVisibilityState(panel.entry and panel.entry[key])
+        return W.VisibilityCheck(panel,label,function()
+            return panel.entry and panel.entry[key]
+        end,function(state)
+            Update(function(entry)entry[key]=state end)
         end)
-        local reverseMark=check:CreateFontString(nil,"OVERLAY","GameFontNormal")
-        reverseMark:SetPoint("CENTER",0,0);reverseMark:SetText("X")
-        reverseMark:SetTextColor(1,.15,.15)
-        function check:SetVisibilityState(state)
-            self:SetChecked(state=="only")
-            reverseMark:SetShown(state=="hide")
-        end
-        check:SetVisibilityState(nil)
-        return check
     end
     local combatVisibility=VisibilityCheck("仅战斗时显示","combatVisibility")
     local bossVisibility=VisibilityCheck("仅首领战时显示","bossVisibility")

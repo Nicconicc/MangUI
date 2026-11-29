@@ -87,6 +87,12 @@ local function VisibleBounds(view,id,frame)
     if left then return {x=(left+right)/2,y=(bottom+top)/2,width=math.max(1,right-left),height=math.max(1,top-bottom)}end
 end
 function G.Refresh(view,force)
+    if view.preview then
+        for _,state in pairs(view.moduleGuides or {})do
+            if state.o.decoration then state.o.decoration:Hide()end
+        end
+        return
+    end
     BodyLists(view);view.moduleGuides=view.moduleGuides or {}
     local now=GetTime()
     for id,definition in pairs(G.definitions)do
@@ -104,10 +110,12 @@ function G.Refresh(view,force)
                     or (view.hidden and (view.hidden[id]or view.hidden[owner.spec.id]))or not owner.frame:IsVisible()then
                     if o.decoration then o.decoration:Hide()end
                 elseif definition.mode=="icons"then
-                    o.guideBounds=nil;I.LayoutGuideDecoration(o,group,owner.rowCount or 0);I.UpdateGuideConnector(view,o)
+                    local count=(definition.secureItems and owner.visibleRowCount) or owner.rowCount or 0
+                    o.guideBounds=nil;I.LayoutGuideDecoration(o,group,count);I.UpdateGuideConnector(view,o)
                 elseif definition.mode=="cooldowns"then
                     local count=#(owner.cooldownEntries or {})
-                    o.guideBounds={x=0,y=0,width=math.max(1,count*44-4),height=40}
+                    local S=M.PlayerSkillMonitor
+                    o.guideBounds={x=0,y=0,width=S.IconRowWidth(group,count),height=S.IconSize(group)}
                     I.LayoutGuideDecoration(o,group,count);I.UpdateGuideConnector(view,o)
                 else
                     if definition.mode=="mouse"or force or state.generation~=view.applyGeneration or now>=(state.nextBounds or 0)then
