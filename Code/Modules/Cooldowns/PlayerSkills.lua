@@ -14,7 +14,7 @@ local function SkillChecked(group,key)
     if key=="skillRangeRed" then return group[key]==true end
     return group[key]~=false
 end
-local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true}
+local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true}
 local soundFields={soundEnabled=true,soundWhen=true,sound=true,soundPath=true,soundID=true}
 local whiteGlow={1,1,1,1}
 local validBlizzardCategories={Essential=true,Utility=true,TrackedBuff=true}
@@ -139,7 +139,7 @@ function S.ValidEntries(entries)
             end
             for k in pairs(entry.shortcutColor)do if type(k)~="number" or k%1~=0 or k<1 or k>4 then return false end end
         end
-        for _,key in ipairs({"triggerGlow","maxStackGlow","onlyWhenTriggered"})do
+        for _,key in ipairs({"triggerGlow","maxStackGlow","onlyWhenTriggered","auraBeforeCooldown"})do
             if entry[key]~=nil and type(entry[key])~="boolean" then return false end
         end
         if entry.maxStacks~=nil and (type(entry.maxStacks)~="number" or entry.maxStacks%1~=0 or entry.maxStacks<0 or entry.maxStacks>999)then return false end
@@ -355,7 +355,8 @@ local function IsStarterList(entries)
     if not entries or #entries==0 then return true end
     local entry=entries and #entries==1 and entries[1]
     if not entry or entry.type~="cooldown" or entry.value~="" or (entry.shortcut or "")~=""
-        or entry.reverseDisplay or entry.showShortcut==false or entry.effect or entry.blizzardCooldownID then return false end
+        or entry.reverseDisplay or entry.showShortcut==false or entry.effect or entry.blizzardCooldownID
+        or entry.auraBeforeCooldown==false then return false end
     local color=entry.shortcutColor
     return not color or (color[1]==1 and color[2]==1 and color[3]==1 and color[4]==1)
 end
@@ -1239,6 +1240,7 @@ local function ResolveEffect(slot,preview)
     end
     slot.resolvedBlizzardEntry,slot.resolvedBlizzardSpell=nil,nil
     slot.effect,slot.effectAura,slot.effectSpell,slot.effectGlow,slot.effectRevenge=nil,nil,nil,nil,nil
+    slot.auraBeforeCooldownID,slot.effectAuraUnit=nil,nil
     slot.blizzardID,slot.blizzardTimer,slot.blizzardDesaturated,slot.blizzardAuraActive=nil,nil,nil,nil
     slot.blizzardEnd=nil
     slot.effectKnown=true
@@ -1307,7 +1309,9 @@ local function ResolveEffect(slot,preview)
             end
         end
     end
-    if not preview and id and (entry.type=="cooldown" or entry.type=="usable") then
+    if not preview and id and entry.type=="cooldown" and entry.auraBeforeCooldown~=false then
+        slot.auraBeforeCooldownID=tonumber(entry.value) or id
+    elseif not preview and id and entry.type=="usable" then
         local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,id))
         local lookup=C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID
         local mapped=Number(Safe(lookup,override and override>0 and override or id))
@@ -1501,72 +1505,122 @@ local function SpellActionSlots(id)
     end
     return legacyActionSlots[id]
 end
-local bindingsBySlot,bindingRevision
-local actionBars={
-    {"ActionButton","ACTIONBUTTON",12},
-    {"MultiBarBottomLeftButton","MULTIACTIONBAR1BUTTON",12},
-    {"MultiBarBottomRightButton","MULTIACTIONBAR2BUTTON",12},
-    {"MultiBarRightButton","MULTIACTIONBAR3BUTTON",12},
-    {"MultiBarLeftButton","MULTIACTIONBAR4BUTTON",12},
-    {"MultiBar5Button","MULTIACTIONBAR5BUTTON",12},
-    {"MultiBar6Button","MULTIACTIONBAR6BUTTON",12},
-    {"MultiBar7Button","MULTIACTIONBAR7BUTTON",12},
-    {"BT4Button","CLICK BT4Button",180},
-}
-local function ActionBindings()
-    if bindingsBySlot and bindingRevision==S.bindingRevision then return bindingsBySlot end
-    bindingsBySlot={};bindingRevision=S.bindingRevision
-    for _,bar in ipairs(actionBars)do
-        for i=1,bar[3]do
-            local button=_G[bar[1]..i]
-            if button then
-                local slot=Number(button.action)
-                    or Number(Safe(button.GetAttribute,button,"action"))
-                    or Number(Safe(ActionButton_GetPagedID,button))
-                local command=bar[2]..i
-                if bar[1]=="BT4Button" then command=command..":LeftButton" end
-                local key=Safe(GetBindingKey,command)
-                if Readable(key) and type(key)=="string" and slot then
-                    local visible=M.Compat.Bool(Safe(button.IsVisible,button))
-                    local existing=bindingsBySlot[slot]
-                    if not existing or (visible and not existing.visible) then
-                        local label=Safe(GetBindingText,key,"KEY_",true)
-                        bindingsBySlot[slot]={key=Readable(label) and type(label)=="string" and label~="" and label or key,visible=visible}
+do
+local bindings,bindingRevision
+local multiBarSlots={61,49,25,37,145,157,169}
+local macroCommands={cast=true,castsequence=true,castrandom=true,use=true,userandom=true}
+local function Text(value)
+    return Readable(value) and type(value)=="string" and value~="" and value or nil
+end
+local function BindingKey(command)
+    local key=Text(Safe(GetBindingKey,command))
+    if key then return Text(Safe(GetBindingText,key,"KEY_",true)) or key end
+end
+local function RegisterBinding(cache,id,key,rank)
+    if id and (not cache[id] or rank<cache[id].rank) then cache[id]={key=key,rank=rank} end
+end
+local function RegisterSpell(cache,id,key,rank)
+    if not id or id<=0 then return end
+    RegisterBinding(cache,id,key,rank)
+    RegisterBinding(cache,Text(Safe(M.PetBuffs.SpellInfo,id)),key,rank)
+    local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,id))
+    local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,id))
+    if override and override>0 then RegisterBinding(cache,override,key,rank) end
+    if base and base>0 then RegisterBinding(cache,base,key,rank) end
+end
+local function ScanAction(cache,action,key,rank)
+    local kind,id,subtype=Safe(GetActionInfo,action)
+    kind=Text(kind)
+    if kind=="spell" then
+        RegisterSpell(cache,Number(id),key,rank)
+    elseif kind=="macro" then
+        rank=rank+100
+        if Text(subtype)=="spell" then RegisterSpell(cache,Number(id),key,rank) end
+        local name=Text(Safe(GetActionText,action))
+        local index=name and Number(Safe(GetMacroIndexByName,name))
+        if not index or index<=0 then return end
+        local spell,_,spellID=Safe(GetMacroSpell,index)
+        RegisterSpell(cache,Number(spell) or Number(spellID),key,rank)
+        RegisterBinding(cache,Text(spell),key,rank)
+        local body=Text(Safe(GetMacroBody,index))
+        if not body then return end
+        for line in body:gmatch("[^\r\n]+")do
+            local command,targets=line:match("^%s*/(%a+)%s+(.+)$")
+            if command and macroCommands[command:lower()] then
+                for part in targets:gsub("%b[]",""):gmatch("[^;,]+")do
+                    local target=part:match("^%s*(.-)%s*$"):gsub("^reset=%S+%s*",""):gsub("^!","")
+                    if target~="" and not tonumber(target) and not target:find("[%[%]]") then
+                        local id=tonumber(target:match("^spell:(%d+)$"))
+                            or Number(Safe(C_Spell and C_Spell.GetSpellIDForSpellIdentifier,target))
+                        RegisterSpell(cache,id,key,rank)
+                        RegisterBinding(cache,target,key,rank)
                     end
                 end
             end
         end
     end
-    return bindingsBySlot
+end
+local function ActionBindings()
+    -- Build from binding commands and slot data, regardless of which action
+    -- bar frames are visible. Preserve this snapshot while combat restricts reads.
+    if InCombatLockdown() then return bindings end
+    if bindings and bindingRevision==S.bindingRevision then return bindings end
+    local cache={}
+    local page=Number(Safe(GetActionBarPage)) or 1
+    for i=1,12 do
+        local key=BindingKey("ACTIONBUTTON"..i)
+        if key then
+            ScanAction(cache,i,key,1)
+            for bonus=7,11 do ScanAction(cache,i+(bonus-1)*12,key,bonus+4) end
+            if page>=2 and page<=6 and not _G.EABBar_MainBar then ScanAction(cache,i+(page-1)*12,key,16) end
+        end
+        for bar,firstSlot in ipairs(multiBarSlots)do
+            local key=BindingKey("MULTIACTIONBAR"..bar.."BUTTON"..i)
+            if key then ScanAction(cache,firstSlot+i-1,key,bar+1) end
+        end
+        for bar=9,10 do
+            local key=BindingKey("EUI_BAR"..bar.."_BUTTON"..i)
+            if key then
+                local action=(bar==9 and 12 or 108)+i
+                local button=_G["EABButton"..action]
+                local current=button and Number(Safe(button.GetAttribute,button,"action"))
+                ScanAction(cache,current and current>0 and current or action,key,bar)
+            end
+        end
+    end
+    for i=1,180 do
+        local name="BT4Button"..i
+        local button=_G[name]
+        local key=button and (BindingKey("CLICK "..name..":Keybind")
+            or Text(Safe(button.GetHotkey,button)) or BindingKey("CLICK "..name..":LeftButton"))
+        if key then
+            local rank=M.Compat.Bool(Safe(button.IsVisible,button)) and 0 or 20
+            local homeType,home=Safe(button.GetAction,button,0)
+            home=Text(homeType)=="action" and Number(home) or nil
+            local currentType,current=Safe(button.GetAction,button)
+            local action=(Text(currentType)=="action" and Number(current))
+                or Number(button.action) or Number(Safe(button.GetAttribute,button,"action"))
+                or Number(Safe(ActionButton_GetPagedID,button))
+            if home then ScanAction(cache,home,key,rank) end
+            if action and action~=home then ScanAction(cache,action,key,rank) end
+        end
+    end
+    bindings,bindingRevision=cache,S.bindingRevision
+    return bindings
 end
 Shortcut=function(slot,group)
     slot.bindingRevision=S.bindingRevision
     slot.shortcutEffectSpell=slot.effectSpell
-    local spell=slot.spellID or slot.effectSpell
     local binding
-    if group.skillShowShortcut~=false and spell then
-        local keys=ActionBindings()
-        local function Find(id)
-            for _,index in ipairs(SpellActionSlots(id) or {})do
-                local candidate=Number(index) and keys[index]
-                if candidate and (not binding or (candidate.visible and not binding.visible)) then binding=candidate end
-            end
-        end
-        Find(spell)
-        local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,spell))
-        if override and override>0 and override~=spell then Find(override)end
-        if slot.effectSpell and slot.effectSpell~=spell and slot.effectSpell~=override then Find(slot.effectSpell)end
-        local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,spell))
-        if base and base>0 and base~=spell and base~=override and base~=slot.effectSpell then Find(base)end
-        -- A combat refresh can temporarily lose access to action slots. Keep
-        -- the last key for this spell until the out-of-combat refresh.
-        if not binding and slot.shortcutSpell==spell and InCombatLockdown() then binding=slot.shortcutBinding end
+    if group.skillShowShortcut~=false then
+        local cache=ActionBindings()
+        if cache then binding=cache[slot.spellID] or cache[slot.effectSpell] or cache[slot.spellName] end
     end
-    slot.shortcutSpell,slot.shortcutBinding=spell,binding
-    slot.shortcut:SetFont(M:EffectiveFontPath(M.MYRIAD),20,"OUTLINE")
+    slot.shortcut:SetFont(M:EffectiveFontPath(M.MYRIAD),countdownFontSize,"OUTLINE")
     slot.shortcut:SetTextColor(1,1,1,1)
     slot.shortcut:SetText(binding and binding.key:gsub("|","||") or "")
     slot.shortcut:SetShown(binding~=nil)
+end
 end
 
 local function IsSpellActionUsable(id)
@@ -1719,6 +1773,29 @@ local function FindEffectAura(effect,now)
     return best
 end
 
+local function FindCooldownAura(id,now,snapshots)
+    -- Keep the match independent of spell names, rank aliases and CDM mappings.
+    -- Prefer the current target when the same spell is active on both units.
+    for _,kind in ipairs({"debuff","targetBuff","buff","playerDebuff"})do
+        local category=auraTypes[kind]
+        local auras=snapshots[kind]
+        if not auras then
+            auras=M.Compat.AuraSnapshot(category.unit,AuraFilter(category,true))
+            snapshots[kind]=auras
+        end
+        local best,latest
+        for _,aura in ipairs(auras)do
+            local spell=Number(aura.spellId) or Number(aura.spellID)
+            local expires=Number(aura.expirationTime)
+            if spell==id and expires and expires>now and AuraSourceIsPlayer(aura)
+                and (not latest or expires>latest)then
+                best,latest=aura,expires
+            end
+        end
+        if best then return best,category.unit end
+    end
+end
+
 local function BlizzardHUDIcons()
     local byID,bySpell={},{}
     for _,name in ipairs({"EssentialCooldownViewer","UtilityCooldownViewer","BuffIconCooldownViewer"})do
@@ -1848,7 +1925,10 @@ local function PaintEffect(slot,now,reversed)
     local display=amount and amount>1 and amount or nil
     if active and not Readable(stacks) then
         local id=Number(aura.auraInstanceID)
-        if id then display=Safe(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount,effect.unit,id,2) end
+        if id then
+            local unit=slot.effectAuraUnit or effect.unit
+            display=Safe(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount,unit,id,2)
+        end
     end
     if Readable(display) and (display==nil or display=="") then display=slot.spellCount end
     SetCount(slot,display)
@@ -2240,7 +2320,7 @@ function S.Paint(view,o,animateOnly)
         local info=S.MonitorRefreshDue(o,"info",now,1)
         local gcd=group.skillShowGCD~=false and S.MonitorRefreshDue(o,"gcd",now,.15)
         if cooldown or info or gcd then
-            local cooldowns={}
+            local cooldowns,auraSnapshots={},{}
             local blizzardByID,blizzardBySpell
             if cooldown and kinds.blizzard and M.Compat.interface==16001 then
                 blizzardByID,blizzardBySpell=Safe(BlizzardHUDIcons)
@@ -2257,7 +2337,9 @@ function S.Paint(view,o,animateOnly)
                     if slot.effectNeedsBind and not InCombatLockdown()then
                         BindEffect(slot);slot.effectNeedsBind=false
                     end
-                    if cooldown and slot.effect then
+                    if cooldown and slot.auraBeforeCooldownID then
+                        slot.effectAura,slot.effectAuraUnit=FindCooldownAura(slot.auraBeforeCooldownID,now,auraSnapshots)
+                    elseif cooldown and slot.effect then
                         local effect=slot.effect
                         -- Blizzard prefers active player auras before checking the current target.
                         local first,second=effect,effect.alternate
@@ -2550,7 +2632,7 @@ function S.Paint(view,o,animateOnly)
 end
 local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
     SPELL_UPDATE_USABLE=true,ACTIONBAR_UPDATE_USABLE=true,ACTIONBAR_SLOT_CHANGED=true,
-    UPDATE_BINDINGS=true,ACTIONBAR_PAGE_CHANGED=true,UPDATE_BONUS_ACTIONBAR=true,
+    UPDATE_BINDINGS=true,UPDATE_MACROS=true,ACTIONBAR_PAGE_CHANGED=true,UPDATE_BONUS_ACTIONBAR=true,
     PLAYER_EQUIPMENT_CHANGED=true,UPDATE_SHAPESHIFT_FORM=true,UPDATE_SHAPESHIFT_FORMS=true,
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW=true,SPELL_ACTIVATION_OVERLAY_GLOW_HIDE=true,
     SPELLS_CHANGED=true,LEARNED_SPELL_IN_TAB=true,PLAYER_ENTERING_WORLD=true,PLAYER_REGEN_ENABLED=true,UNIT_SPELLCAST_SUCCEEDED=true,
@@ -2565,9 +2647,11 @@ function S.Event(view,event,unit,castGUID,spellID)
         activationEvents[unit]=event=="SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" or nil
     elseif event=="PLAYER_ENTERING_WORLD" then activationEvents={} end
     if event=="ACTIONBAR_SLOT_CHANGED" or event=="PLAYER_ENTERING_WORLD" then legacyActionSlots=nil end
-    if event=="UPDATE_BINDINGS" or event=="ACTIONBAR_SLOT_CHANGED" or event=="ACTIONBAR_PAGE_CHANGED"
+    if event=="UPDATE_BINDINGS" or event=="UPDATE_MACROS" or event=="ACTIONBAR_SLOT_CHANGED" or event=="ACTIONBAR_PAGE_CHANGED"
         or event=="UPDATE_BONUS_ACTIONBAR" or event=="UPDATE_SHAPESHIFT_FORM" or event=="PLAYER_ENTERING_WORLD"
-        or event=="PLAYER_REGEN_ENABLED" or event=="COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED" then
+        or event=="PLAYER_REGEN_ENABLED" or event=="COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED"
+        or event=="SPELLS_CHANGED" or event=="ACTIVE_TALENT_GROUP_CHANGED" or event=="PLAYER_SPECIALIZATION_CHANGED"
+        or event=="TRAIT_CONFIG_UPDATED" or event=="ACTIVE_COMBAT_CONFIG_CHANGED" then
         S.bindingRevision=(S.bindingRevision or 0)+1
     end
     if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_TAB" or event=="PLAYER_ENTERING_WORLD" then learnedSpells=nil end
@@ -2615,7 +2699,7 @@ function S.Event(view,event,unit,castGUID,spellID)
             end
         end
     end
-    if event=="ACTIONBAR_PAGE_CHANGED" or event=="UPDATE_BONUS_ACTIONBAR" or event=="UPDATE_BINDINGS" then
+    if event=="ACTIONBAR_PAGE_CHANGED" or event=="UPDATE_BONUS_ACTIONBAR" or event=="UPDATE_BINDINGS" or event=="UPDATE_MACROS" then
         -- Shortcut labels update via bindingRevision. Paging may change
         -- action usability, but it must not tear down a live aura timer.
         S.InvalidateMonitor(o,"cooldown",true)
@@ -2634,7 +2718,9 @@ function S.Event(view,event,unit,castGUID,spellID)
         o.nativeTargetGeneration=nil;o.targetDebuffRestricted=nil
         S.InvalidateMonitor(o,"debuff",true);S.InvalidateMonitor(o,"targetBuff",true)
         for _,slot in ipairs(o.skillIcons)do
-            if slot.effect and (slot.effect.unit=="target" or slot.effect.alternate)then slot.effectAura=nil end
+            if slot.effectAuraUnit=="target" or (slot.effect and (slot.effect.unit=="target" or slot.effect.alternate))then
+                slot.effectAura,slot.effectAuraUnit=nil,nil
+            end
             local aura=slot.entry and auraTypes[slot.entry.type]
             if (aura and aura.unit=="target") or (slot.effect and slot.effect.unit=="target")then
                 slot.skillSound,slot.soundAura,slot.debuffCast,slot.lastDebuffStart=nil,nil,nil,nil
@@ -2830,6 +2916,7 @@ function S.BuildControls(e,parent,Row)
         return check
     end
     local onlyWhenTriggered=EntryCheck("仅触发时显示","onlyWhenTriggered",-96)
+    local auraFirst=EntryCheck("先显示Buff/Debuff计时，结束后显示冷却计时","auraBeforeCooldown",-129)
     local glow=EntryCheck("触发发光","triggerGlow",-129)
     local maxGlow=EntryCheck("最大层数发光","maxStackGlow",-162)
     local reverse=EntryCheck("反转褪色效果","reverseDisplay",-195)
@@ -2925,6 +3012,12 @@ function S.BuildControls(e,parent,Row)
         end
         RefreshIcon()
         onlyWhenTriggered:SetChecked(entry.onlyWhenTriggered==true)
+        local showAuraFirst=entry.type=="cooldown"
+        auraFirst:SetShown(showAuraFirst);auraFirst:SetChecked(entry.auraBeforeCooldown~=false)
+        local auraRow=showAuraFirst and 33 or 0
+        glow:SetPoint("TOPLEFT",-4,-163-auraRow)
+        maxGlow:SetPoint("TOPLEFT",-4,-196-auraRow)
+        reverse:SetPoint("TOPLEFT",-4,-229-auraRow)
         glow:SetChecked(TriggerGlowEnabled(entry))
         maxGlow:SetChecked(entry.maxStackGlow==true)
         triggerColor:SetColor(entry.triggerGlowColor or whiteGlow)
@@ -2937,7 +3030,7 @@ function S.BuildControls(e,parent,Row)
         local extended=soundEnabled and (selectedSound=="id" or selectedSound=="custom")
         playSound:SetChecked(soundEnabled)
         -- Pull the sound row up for entries without the aura-source checkbox.
-        local offset=(aura or combined or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff")) and 0 or 33
+        local offset=((aura or combined or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff")) and 0 or 33)-auraRow
         playSound:SetPoint("TOPLEFT",-4,-295+offset)
         when:SetPoint("TOPLEFT",0,-325+offset);sound:SetPoint("TOPLEFT",0,-379+offset)
         soundLabel:SetPoint("TOPLEFT",0,-430+offset);soundInput:SetPoint("TOPLEFT",0,-447+offset)
