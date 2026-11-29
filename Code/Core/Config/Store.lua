@@ -172,7 +172,6 @@ function M:InitStore()
     if self.EnsurePetBuffs then self:EnsurePetBuffs(db.design) end
     if self.EnsureCooldownModule then self:EnsureCooldownModule(db.design) end
     if self.EnsurePlayerSkillMonitor then self:EnsurePlayerSkillMonitor(db.design) end
-    if self.EnsurePlayerOtherMonitor then self:EnsurePlayerOtherMonitor(db.design) end
     if self.EnsureCommonItems then self:EnsureCommonItems(db.design)end
     if self.EnsureRaidVulnerability then self:EnsureRaidVulnerability(db.design)end
     if self.EnsureReceivedBuffs then self:EnsureReceivedBuffs(db.design)end
@@ -242,7 +241,6 @@ function M:InitStore()
     if self.EnsurePetBuffs then self:EnsurePetBuffs(db.moduleDefaults) end
     if self.EnsureCooldownModule then self:EnsureCooldownModule(db.moduleDefaults) end
     if self.EnsurePlayerSkillMonitor then self:EnsurePlayerSkillMonitor(db.moduleDefaults) end
-    if self.EnsurePlayerOtherMonitor then self:EnsurePlayerOtherMonitor(db.moduleDefaults) end
     if self.EnsureCommonItems then self:EnsureCommonItems(db.moduleDefaults)end
     if self.EnsureRaidVulnerability then self:EnsureRaidVulnerability(db.moduleDefaults)end
     if self.EnsureReceivedBuffs then self:EnsureReceivedBuffs(db.moduleDefaults)end
@@ -294,7 +292,6 @@ function M:InitStore()
     self:ApplyClientFontScale()
     self.PlayerSkillMonitor.InitCharacterStore()
     self:BindDesignMonitors()
-    if self.UpgradePlayerOtherMonitorDefaults then self:UpgradePlayerOtherMonitorDefaults(db)end
     self:Index()
     self.DisplayModes.InitProfiles(db)
     if firstLogin then
@@ -305,7 +302,6 @@ function M:InitStore()
 end
 function M:BindDesignMonitors()
     if self.BindPlayerSkillMonitorClass then self:BindPlayerSkillMonitorClass()end
-    if self.BindPlayerOtherMonitorClass then self:BindPlayerOtherMonitorClass()end
     if self.BindCommonItemsClass then self:BindCommonItemsClass()end
     if self.BindRaidVulnerabilityClass then self:BindRaidVulnerabilityClass()end
     if self.BindReceivedBuffs then self:BindReceivedBuffs()end
@@ -462,7 +458,6 @@ function M:FlushCommit()
 end
 function M:SaveDesignMonitors()
     if self.SavePlayerSkillMonitorClass then self:SavePlayerSkillMonitorClass()end
-    if self.SavePlayerOtherMonitorClass then self:SavePlayerOtherMonitorClass()end
     if self.SaveCommonItemsClass then self:SaveCommonItemsClass()end
     if self.SaveRaidVulnerabilityClass then self:SaveRaidVulnerabilityClass()end
     if self.SaveReceivedBuffs then self:SaveReceivedBuffs()end
@@ -501,7 +496,7 @@ function M:ResetDesign()
     self.selection="mainComposite"; self:Commit()
 end
 local monitorPosition = {
-    playerSkillMonitor="PlayerSkillMonitor", playerOtherMonitor="PlayerOtherMonitor",
+    playerSkillMonitor="PlayerSkillMonitor", playerSkillMonitor2="PlayerSkillMonitor",
     receivedBuffs="ReceivedBuffs", raidBuffs="RaidBuffMonitor",
     raidVulnerability="RaidVulnerability", commonItems="CommonItems",
 }

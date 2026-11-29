@@ -3,7 +3,7 @@ local G={};M.ModuleGuides=G
 local I=M.RaidBuffMonitor
 G.definitions={
     playerSkillMonitor={label="职业技能监控",anchor="playerSkillMonitorIcons",mode="icons"},
-    playerOtherMonitor={label="装备触发与其他监控",anchor="playerOtherMonitorIcons",mode="icons"},
+    playerSkillMonitor2={label="职业技能监控2",anchor="playerSkillMonitor2Icons",mode="icons"},
     cooldownMonitor={label="冷却监控",anchor="cooldownMonitorIcons",mode="cooldowns"},
     commonItems={label="常用物品监控",anchor="commonItemsIcons",mode="icons",secureItems=true},
     petComposite={label="宠物框体",mode="unit"},

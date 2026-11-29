@@ -350,7 +350,7 @@ function M:ShowConfigStringDialog(mode,scope)
             if monitor then ok,errorText=M:ApplyMonitorString(edit:GetText(),monitor)
             elseif dialog.scope and dialog.scope:sub(1,8)=="received"then ok,errorText=M:ApplyReceivedBuffsString(edit:GetText())
             elseif dialog.scope and dialog.scope:sub(1,5)=="other"then ok,errorText=M:ApplyPlayerOtherMonitorString(edit:GetText())
-            elseif dialog.scope then ok,errorText=M:ApplyPlayerSkillMonitorString(edit:GetText())
+            elseif dialog.scope then ok,errorText=M:ApplyPlayerSkillMonitorString(edit:GetText(),dialog.scope=="playerSkillMonitor2" and dialog.scope or "playerSkillMonitor")
             else ok,errorText=M:ApplyConfigString(edit:GetText())end
             if not ok then dialog.status:SetText(errorText);return end
             dialog:Hide();M:Print("配置导入成功。")
@@ -371,7 +371,7 @@ function M:ShowConfigStringDialog(mode,scope)
         if monitor then value=self:ExportMonitorString(monitor,all)
         elseif scope and scope:sub(1,8)=="received"then value=self:ExportReceivedBuffsString()
         elseif scope and scope:sub(1,5)=="other"then value=self:ExportPlayerOtherMonitorString(scope=="otherAll")
-        elseif scope then value=self:ExportPlayerSkillMonitorString(scope=="skillsAll")else value=self:ExportConfigString()end
+        elseif scope then value=self:ExportPlayerSkillMonitorString(scope=="skillsAll",scope=="playerSkillMonitor2" and scope or nil)else value=self:ExportConfigString()end
         dialog.edit:SetText(value and WrapString(value,dialog.edit,dialog.measure) or "")
         if not value then dialog.status:SetText("当前配置无法导出，请检查配置数据。") end
     else

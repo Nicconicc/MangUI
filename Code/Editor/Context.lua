@@ -1,7 +1,7 @@
 local _,M=...
 local W,R=M.Widgets,M.Renderer
 local unpack=unpack or table.unpack
-local topLevelFrames={"mainComposite","wa8d650f8d3a","petComposite","totComposite","focusComposite","partyFrames","bossFrames","playerSkillMonitor","playerOtherMonitor","cooldownMonitor","receivedBuffs","raidVulnerability","raidBuffs","commonItems","targetDistance","targetThreat","chatButtons","systemMenu","experienceBar","mouseCircle","combatNotices","attackVoice"}
+local topLevelFrames={"mainComposite","wa8d650f8d3a","petComposite","totComposite","focusComposite","partyFrames","bossFrames","playerSkillMonitor","playerSkillMonitor2","cooldownMonitor","receivedBuffs","raidVulnerability","raidBuffs","commonItems","targetDistance","targetThreat","chatButtons","systemMenu","experienceBar","mouseCircle","combatNotices","attackVoice"}
 local unlockExcluded={mouseCircle=true,systemMenu=true,attackVoice=true}
 local function ModuleAvailable(id)
     local interface=M.Compat.interface or 0

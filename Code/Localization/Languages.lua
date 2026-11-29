@@ -10579,3 +10579,9 @@ M.localeTables.ruRU["仅首领战时显示"]="Показывать только 
 M.localeTables.koKR["仅战斗时显示"]="전투 중에만 표시"
 M.localeTables.koKR["仅首领战时显示"]="우두머리 전투 중에만 표시"
 M:RebuildLocaleKeys()
+
+for _,catalog in pairs(M.localeTables) do
+    local label=catalog["职业技能监控1"]
+    if label then catalog["职业技能监控2"]=label:gsub("1$","2") end
+end
+M:RebuildLocaleKeys()

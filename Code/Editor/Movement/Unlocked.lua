@@ -19,7 +19,7 @@ local UpdatePreviewGrid=private.UpdatePreviewGrid
 local FrameMoveBounds=private.FrameMoveBounds
 local MainCompositeMoveBounds=private.MainCompositeMoveBounds
 local centralModules={mainComposite=true,wa8d650f8d3a=true,petComposite=true,totComposite=true,
-    focusComposite=true,playerSkillMonitor=true,playerOtherMonitor=true,cooldownMonitor=true,
+    focusComposite=true,playerSkillMonitor=true,playerSkillMonitor2=true,cooldownMonitor=true,
     receivedBuffs=true,raidVulnerability=true,raidBuffs=true,commonItems=true,targetThreat=true,targetDistance=true}
 local centralColor={1,.35,.68}
 
@@ -94,8 +94,8 @@ function M:ResetUnlockedModulePositions()
             local node=mover.node;local ref=defaults[node.id]
             if ref then
                 node.x=ref.x or 0;node.y=ref.y or 0
-                if node.id=="playerSkillMonitor"then M.PlayerSkillMonitor.RestorePosition(node,ref)
-                elseif node.id=="playerOtherMonitor"then M.PlayerOtherMonitor.RestorePosition(node,ref)
+                if node.compound=="playerSkillMonitor"then M.PlayerSkillMonitor.RestorePosition(node,ref)
+
                 elseif node.id=="raidBuffs"then M.RaidBuffMonitor.RestorePosition(node,ref)
                 elseif node.id=="receivedBuffs"then M.ReceivedBuffs.RestorePosition(node,ref)
                 elseif node.id=="raidVulnerability"then M.RaidVulnerability.RestorePosition(node,ref)

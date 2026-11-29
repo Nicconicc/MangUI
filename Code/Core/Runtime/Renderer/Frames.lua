@@ -601,7 +601,7 @@ function R.Apply(view,design,unchanged)
     local prepared=R.PrepareDesign(design,unchanged)
     local selectionChanged=view.renderSelection~=view.selected or view.renderScene~=view.scene
         or view.renderScope~=view.previewScope
-    local skillDraft=view.preview and view.previewScope=="playerSkillMonitor" and M.editor and M.editor.skillEntry
+    local skillDraft=view.preview and M.editor and M.editor.skillEntry
     local skillPreviewChanged=view.preview and (view.skillDraft~=skillDraft or view.renderScope~=view.previewScope)
     view.skillDraft=skillDraft
     view.renderSelection=view.selected;view.renderScene=view.scene;view.renderScope=view.previewScope

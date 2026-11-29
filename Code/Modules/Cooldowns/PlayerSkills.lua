@@ -86,10 +86,10 @@ function S.Direction(group)
     return (direction=="LEFT"or direction=="RIGHT")and direction or "CENTER"
 end
 function S.IconSize(group)
-    return group and group.id=="playerSkillMonitor" and 40*(group.skillIconScale or 1) or 40
+    return group and group.compound=="playerSkillMonitor" and 40*(group.skillIconScale or 1) or 40
 end
 function S.IconPitch(group)
-    return S.IconSize(group)+(group and group.id=="playerSkillMonitor" and (group.skillIconSpacing or 4) or 4)
+    return S.IconSize(group)+(group and group.compound=="playerSkillMonitor" and (group.skillIconSpacing or 4) or 4)
 end
 function S.RowOffset(group,count)
     local extent=math.max(0,count-1)*S.IconPitch(group)/2;local direction=S.Direction(group)
@@ -220,6 +220,8 @@ end
 local function CharacterDefinition(id)
     if id=="playerSkillMonitor"then
         return {api=S,list="monitors",profiles="playerSkillMonitorsByCharacter",owner="playerSkillMonitorCharacter",legacy="playerSkillMonitorsByClass",class="playerSkillMonitorClass",revision="playerSkillMonitorCharacterRevision",ensure="EnsurePlayerSkillMonitor"}
+    elseif id=="playerSkillMonitor2"then
+        return {api=S,list="monitors",profiles="playerSkillMonitor2ByCharacter",owner="playerSkillMonitor2Character",legacy="playerSkillMonitor2ByClass",class="playerSkillMonitor2Class",revision="playerSkillMonitor2CharacterRevision",ensure="EnsurePlayerSkillMonitor"}
     elseif id=="playerOtherMonitor"then
         return {api=M.PlayerOtherMonitor,list="otherMonitors",profiles="playerOtherMonitorsByCharacter",owner="playerOtherMonitorCharacter",legacy="playerOtherMonitorsByClass",class="playerOtherMonitorClass",revision="playerOtherMonitorCharacterRevision",ensure="EnsurePlayerOtherMonitor"}
     end
@@ -235,7 +237,7 @@ function S.ValidCharacterProfiles(profiles,valid)
     end
     return true
 end
-local characterModules={"playerSkillMonitor","playerOtherMonitor"}
+local characterModules={"playerSkillMonitor","playerSkillMonitor2"}
 function S.ValidTalentKey(key)
     if type(key)~="string"or #key>48 then return false end
     local spec,loadout=key:match("^spec:(%d+):loadout:(%d+)$")
@@ -264,7 +266,7 @@ local function GuardCharacterStore(root)
         root.quarantinedMonitors[#root.quarantinedMonitors+1]={owner=M.Copy(owner),monitors=M.Copy(root.monitors),
             designModes=M.Copy(root.designModes),sharedDesign=M.Copy(root.sharedDesign)}
         root.monitors={}
-        root.attackVoiceID=nil;root.designModes=nil;root.designModesSeeded=nil;root.sharedDesign=nil
+        root.attackVoiceID=nil;root.designModes=nil;root.designModesSeeded=nil;root.sharedDesign=nil;root.skillMonitorModes=nil
         for _,id in ipairs(characterModules)do
             root.monitors[id]={migrated=true,profiles={},template={}}
         end
@@ -292,16 +294,28 @@ function S.InitCharacterStore()
         local frame=CreateFrame("Frame");M.characterSaveEvents=frame;frame:RegisterEvent("PLAYER_LOGOUT")
         frame:SetScript("OnEvent",function()
             if not M.db then return end
-            M:SavePlayerSkillMonitorClass();M:SavePlayerOtherMonitorClass()
+            M:SavePlayerSkillMonitorClass()
             MangUIUFDB=S.AccountSnapshot(M.db)
         end)
     end
     return root
 end
+local function SkillMonitorStores(root,mode)
+    mode=mode or (M.DisplayModes.Minimal() and "minimal" or "standard")
+    root.skillMonitorModes=root.skillMonitorModes or {}
+    local stores=root.skillMonitorModes[mode]
+    if not stores then
+        local shared=M.DisplayModes.CharacterProfile(root).monitors
+        stores={playerSkillMonitor=M.Copy(shared.playerSkillMonitor),playerSkillMonitor2=M.Copy(shared.playerSkillMonitor2)}
+        root.skillMonitorModes[mode]=stores
+    end
+    return stores
+end
 local function CharacterStore(id,mode)
-    local root=M.DisplayModes.CharacterProfile(S.InitCharacterStore(),mode)
-    local d=CharacterDefinition(id);local store=root.monitors[id]
-    if type(store)~="table"then store={};root.monitors[id]=store end
+    local root=S.InitCharacterStore()
+    local stores=id=="playerOtherMonitor" and M.DisplayModes.CharacterProfile(root).monitors or SkillMonitorStores(root,mode)
+    local d=CharacterDefinition(id);local store=stores[id]
+    if type(store)~="table"then store={};stores[id]=store end
     if type(store.profiles)~="table"then store.profiles={}end
     for key,entries in pairs(store.profiles)do if not S.ValidTalentKey(key)or not d.api.ValidEntries(entries)then store.profiles[key]=nil end end
     if store.template~=nil and not d.api.ValidEntries(store.template)then store.template=nil end
@@ -373,6 +387,11 @@ function S.BindCharacter(id)
     end
     if not store.migrated then
         LegacyCharacterProfiles(id,db,store,false)
+        if id=="playerSkillMonitor2" and not next(store.profiles) then
+            local source=CharacterStore("playerSkillMonitor")
+            store.template=M.Copy(source.template or {S.NewEntry()})
+            store.profiles=M.Copy(source.profiles)
+        end
         store.migrated=true
     end
     if S.characterStorageLoaded then
@@ -385,30 +404,36 @@ function S.BindCharacter(id)
     M[d.ensure](M,db.design);store.profiles[profile]=M.Copy(group[d.list])
     S.profileBindings[id]={root=MangUICharacterDB,character=character,profile=profile}
 end
-function S.BlizzardSyncEnabled(key)
-    local store=M.characterDB and M.DisplayModes.CharacterProfile(M.characterDB).monitors.playerSkillMonitor
+function S.BlizzardSyncEnabled(key,id)
+    if not id and not key then
+        for _,module in ipairs(characterModules)do if S.BlizzardSyncEnabled(nil,module) then return true end end
+        return false
+    end
+    id=id or "playerSkillMonitor"
+    local store=M.characterDB and SkillMonitorStores(M.characterDB)[id]
     if not key then
         for _,category in ipairs(S.BlizzardCategories or {})do
-            if S.BlizzardSyncEnabled(category.key)then return true end
+            if S.BlizzardSyncEnabled(category.key,id)then return true end
         end
         return false
     end
     local value=store and type(store.blizzardSyncCategories)=="table" and store.blizzardSyncCategories[key]
     if type(value)=="boolean" then return value end
-    return key=="Essential" and (not store or store.useBlizzardCooldownManager~=false)
+    return id=="playerSkillMonitor" and key=="Essential" and (not store or store.useBlizzardCooldownManager~=false)
 end
 local observed,requestedSync={},{}
-function S.SetBlizzardSyncEnabled(enabled,key)
-    if M.Compat.interface~=16001 or not S.IsProfileBound("playerSkillMonitor") or not M:CanEdit() then return end
+function S.SetBlizzardSyncEnabled(enabled,key,id)
+    id=id or "playerSkillMonitor"
+    if M.Compat.interface~=16001 or not S.IsProfileBound(id) or not M:CanEdit() then return end
     key=key or "Essential"
     if not validBlizzardCategories[key]then return end
-    local store=CharacterStore("playerSkillMonitor")
+    local store=CharacterStore(id)
     if type(store.blizzardSyncCategories)~="table"then store.blizzardSyncCategories={} end
     store.blizzardSyncCategories[key]=enabled==true
-    observed[key]=nil
+    observed[id..key]=nil
     local mode=M.DisplayModes.Minimal() and "minimal:" or "standard:"
     local profile=S.CurrentProfile()
-    requestedSync[key]=enabled and profile and mode..profile or nil
+    requestedSync[id..key]=enabled and profile and mode..profile or nil
     if enabled then S.QueueBlizzardSync()end
 end
 
@@ -424,18 +449,18 @@ end
 local observingBlizzard,blizzardSyncTimer,blizzardSyncAfterCombat
 local BLIZZARD_SYNC_FAST_RETRIES=4
 local BLIZZARD_STARTER_RETRIES=12
-local function ObserveBlizzardCooldowns()
-    if not M.db or not S.IsProfileBound("playerSkillMonitor")then return false,false end
+local function ObserveBlizzardModule(id)
+    if not M.db or not S.IsProfileBound(id)then return false,false end
     local profile=S.CurrentProfile()
     if profile then profile=(M.DisplayModes.Minimal() and "minimal:" or "standard:")..profile end
-    local group=CharacterGroup("playerSkillMonitor",M.db.design)
+    local group=CharacterGroup(id,M.db.design)
     if not group or not profile then return false,false end
-    local store=CharacterStore("playerSkillMonitor")
+    local store=CharacterStore(id)
     local ready,waitingForStarter=true,false
     for _,category in ipairs(S.BlizzardCategories or {})do
         local key=category.key
-        if S.BlizzardSyncEnabled(key)then
-            local starter=key=="Essential" and NeedsBlizzardStarter(store,group)
+        if S.BlizzardSyncEnabled(key,id)then
+            local starter=id=="playerSkillMonitor" and key=="Essential" and NeedsBlizzardStarter(store,group)
             local desired=Safe(S.ReadBlizzardCooldowns,key)
             if not desired or (starter and #desired==0)then
                 ready=false;waitingForStarter=waitingForStarter or starter
@@ -443,9 +468,9 @@ local function ObserveBlizzardCooldowns()
                 local signature={}
                 for i,entry in ipairs(desired)do signature[i]=entry.blizzardCooldownID..":"..entry.value end
                 signature=table.concat(signature,",")
-                local last=observed[key]
+                local last=observed[id..key]
                 local changed=last and (profile~=last.profile or signature~=last.signature)
-                if changed or starter or requestedSync[key]==profile or (not last and key~="Essential") then
+                if changed or starter or requestedSync[id..key]==profile or (not last and (id=="playerSkillMonitor2" or key~="Essential")) then
                     local synced,imported=Safe(S.SyncBlizzardCooldowns,group,desired,key)
                     if not synced or (starter and not imported)then return false,starter end
                     if starter then
@@ -453,13 +478,25 @@ local function ObserveBlizzardCooldowns()
                         store.blizzardStarterPending=nil
                     end
                 end
-                requestedSync[key]=nil
-                observed[key]={profile=profile,signature=signature}
+                requestedSync[id..key]=nil
+                observed[id..key]={profile=profile,signature=signature}
             end
         end
     end
     return ready,waitingForStarter
 end
+local function ObserveBlizzardCooldowns()
+    local ready,waitingForStarter=true,false
+    for _,id in ipairs(characterModules)do
+        if S.BlizzardSyncEnabled(nil,id)then
+            local synced,waiting=ObserveBlizzardModule(id)
+            ready=ready and synced
+            waitingForStarter=waitingForStarter or waiting
+        end
+    end
+    return ready,waitingForStarter
+end
+
 
 function S.QueueBlizzardSync(attempt)
     if not observingBlizzard or not S.BlizzardSyncEnabled() or blizzardSyncTimer then return end
@@ -521,11 +558,11 @@ function S.CleanCharacterSettings(settings)
         end
         if raw.template~=nil then if not d.api.ValidEntries(raw.template)then return end;store.template=M.Copy(raw.template)end
         if raw.useBlizzardCooldownManager~=nil then
-            if id~="playerSkillMonitor" or type(raw.useBlizzardCooldownManager)~="boolean" then return end
+            if id=="playerOtherMonitor" or type(raw.useBlizzardCooldownManager)~="boolean" then return end
             store.useBlizzardCooldownManager=raw.useBlizzardCooldownManager
         end
         if raw.blizzardSyncCategories~=nil then
-            if id~="playerSkillMonitor" or type(raw.blizzardSyncCategories)~="table"then return end
+            if id=="playerOtherMonitor" or type(raw.blizzardSyncCategories)~="table"then return end
             for key,enabled in pairs(raw.blizzardSyncCategories)do
                 if not validBlizzardCategories[key] or type(enabled)~="boolean" then return end
             end
@@ -534,7 +571,7 @@ function S.CleanCharacterSettings(settings)
         for key in pairs(raw)do
             if key~="profiles" and key~="template" and key~="useBlizzardCooldownManager" and key~="blizzardSyncCategories" then return end
         end
-        result[id]=store
+        if id~="playerOtherMonitor" then result[id]=store end
     end
     return result
 end
@@ -560,7 +597,8 @@ function S.FillInactiveCharacterLists(design,mode)
     end
 end
 function S.ImportCharacter(id,config,mode)
-    local root=M.DisplayModes.CharacterProfile(S.InitCharacterStore(),mode)
+    local root=S.InitCharacterStore()
+    local stores=id=="playerOtherMonitor" and M.DisplayModes.CharacterProfile(root).monitors or SkillMonitorStores(root,mode)
     local d=CharacterDefinition(id);local group=CharacterGroup(id,mode and config.design or M.db.design);if not group then return end
     local store
     if config.characterMonitors and config.characterMonitors[id]then
@@ -577,7 +615,7 @@ function S.ImportCharacter(id,config,mode)
         -- Old exports carry one visible list; bind that list to the receiving talent.
         store.profiles[S.TalentContext()]=M.Copy(group[d.list])
     end
-    store.migrated=true;root.monitors[id]=store
+    store.migrated=true;stores[id]=store
     if not mode then S.profileBindings[id]=nil;S.BindCharacter(id) end
 end
 function S.AccountSnapshot(db)
@@ -625,46 +663,71 @@ function S.ApplyCharacterSharing(id,config)
 end
 function S.RefreshProfileBindings()
     local key=S.CurrentProfile();local db=M.db
-    if not key or not db or (S.IsProfileBound("playerSkillMonitor")and S.IsProfileBound("playerOtherMonitor"))then return false end
+    if not key or not db or (S.IsProfileBound("playerSkillMonitor")and S.IsProfileBound("playerSkillMonitor2"))then return false end
     local panel=M.editor and M.editor.skillMonitorPanel
     if panel and panel.edit then panel.edit:ClearFocus() end
     if M.editor then M.editor.skillEntry=nil end
-    if M.PlayerOtherMonitor.FlushEditor then M.PlayerOtherMonitor.FlushEditor()end
-    M:BindPlayerSkillMonitorClass();M:BindPlayerOtherMonitorClass();M:Commit();return true
+    M:BindPlayerSkillMonitorClass();M:Commit();return true
 end
-function M:SavePlayerSkillMonitorClass()S.SaveCharacter("playerSkillMonitor")end
-function M:BindPlayerSkillMonitorClass()S.BindCharacter("playerSkillMonitor")end
-function M:ImportPlayerSkillMonitorClasses(config)S.ImportCharacter("playerSkillMonitor",config)end
+function M:SavePlayerSkillMonitorClass()
+    for _,id in ipairs(characterModules)do S.SaveCharacter(id) end
+end
+function M:BindPlayerSkillMonitorClass()
+    for _,id in ipairs(characterModules)do S.BindCharacter(id) end
+end
+function M:ImportPlayerSkillMonitorClasses(config)
+    for _,id in ipairs(characterModules)do S.ImportCharacter(id,config) end
+end
 function M:EnsurePlayerSkillMonitor(design)
     if not design or not design.nodes then return end
+    local legacy
+    for index=#design.nodes,1,-1 do
+        local node=design.nodes[index]
+        if node.id=="playerOtherMonitor" then legacy=node;table.remove(design.nodes,index)
+        elseif node.id=="playerOtherMonitorIcons" or node.parent=="playerOtherMonitor" then table.remove(design.nodes,index) end
+    end
     local seen={};for _,n in ipairs(design.nodes)do seen[n.id]=n end
-    local group=seen.playerSkillMonitor
-    local created=not group
-    if not group then
-        local cd=seen.cooldownMonitor
-        group={id="playerSkillMonitor",label="玩家技能监控",kind="group",compound="playerSkillMonitor",scope="player",unit="player",
-            x=0,y=-120,width=2,height=2,scale=cd and cd.scale or 1,scaleReference=cd and (cd.scaleReference or cd.scale) or 1,
-            point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=340,monitors={S.NewEntry()},rules={},conditions={}}
-        design.nodes[#design.nodes+1]=group
+    for _,id in ipairs(characterModules)do
+        local group=seen[id]
+        local created=not group
+        if not group and id=="playerSkillMonitor2" then
+            group=M.Copy(seen.playerSkillMonitor)
+            group.id=id;group.label="职业技能监控2";group.layer=345
+            group.monitors={S.NewEntry()}
+            if legacy then
+                group.x,group.y=legacy.x,legacy.y
+            else
+                local first=seen.playerSkillMonitor
+                group.y=(first.y or -120)-64
+            end
+            design.nodes[#design.nodes+1]=group
+        elseif not group then
+            local cd=seen.cooldownMonitor
+            group={id="playerSkillMonitor",label="玩家技能监控",kind="group",compound="playerSkillMonitor",scope="player",unit="player",
+                x=0,y=-120,width=2,height=2,scale=cd and cd.scale or 1,scaleReference=cd and (cd.scaleReference or cd.scale) or 1,
+                point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=340,monitors={S.NewEntry()},rules={},conditions={}}
+            design.nodes[#design.nodes+1]=group
+        end
+        seen[id]=group
+        if not S.ValidEntries(group.monitors) then group.monitors={S.NewEntry()} end
+        if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
+        group.growthDirection=S.Direction(group)
+        for key,v in pairs(skillNumeric)do group[key]=M.Clamp(tonumber(group[key]) or v[3],v[1],v[2])end
+        for _,key in ipairs(skillChecks)do group[key]=group[key]~=false end
+        group.skillRangeRed=group.skillRangeRed==true
+        for _,entry in ipairs(group.monitors)do
+            entry.value=S.Input(entry.value);entry.shortcut=S.Input(entry.shortcut)
+            if entry.type=="custom"then M.CustomMonitor.Defaults(entry)end
+            if entry.showShortcut==nil then entry.showShortcut=true end
+            if entry.shortcutColor==nil then entry.shortcutColor={1,1,1,1} end
+        end
+        if not seen[id.."Icons"] then
+            design.nodes[#design.nodes+1]={id=id.."Icons",label=group.label,kind="skillmonitor",parent=id,
+                internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=216,height=66,autoWidth=true,
+                scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=group.layer+1}
+        end
+        if created and id=="playerSkillMonitor" then S.RestorePosition(group)end
     end
-    if not S.ValidEntries(group.monitors) then group.monitors={S.NewEntry()} end
-    if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
-    group.growthDirection=S.Direction(group)
-    for key,v in pairs(skillNumeric)do group[key]=M.Clamp(tonumber(group[key]) or v[3],v[1],v[2])end
-    for _,key in ipairs(skillChecks)do group[key]=group[key]~=false end
-    group.skillRangeRed=group.skillRangeRed==true
-    for _,entry in ipairs(group.monitors)do
-        entry.value=S.Input(entry.value);entry.shortcut=S.Input(entry.shortcut)
-        if entry.type=="custom"then M.CustomMonitor.Defaults(entry)end
-        if entry.showShortcut==nil then entry.showShortcut=true end
-        if entry.shortcutColor==nil then entry.shortcutColor={1,1,1,1} end
-    end
-    if not seen.playerSkillMonitorIcons then
-        design.nodes[#design.nodes+1]={id="playerSkillMonitorIcons",label="玩家技能监控",kind="skillmonitor",parent=group.id,
-            internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=216,height=66,autoWidth=true,
-            scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=341}
-    end
-    if created then S.RestorePosition(group)end
 end
 function M:UpgradePlayerSkillMonitorDefaults(db)
     if db.playerSkillMonitorDefaultsRevision==2 then return end
@@ -680,6 +743,7 @@ function M:UpgradePlayerSkillMonitorDefaults(db)
     end
 end
 M.moduleIDs.playerSkillMonitor=true
+M.moduleIDs.playerSkillMonitor2=true
 function S.Entries(group,draft)
     local result={}
     for _,entry in ipairs(group.monitors or {})do
@@ -1432,7 +1496,7 @@ function S.Configure(view,o)
     S.ResetMonitorRefresh(o)
     o.skillKinds={}
     local group=view.byID[o.spec.parent]
-    o.skillEditorPreview=view.preview and view.previewScope=="playerSkillMonitor"
+    o.skillEditorPreview=view.preview and view.previewScope==o.spec.parent
     local draft=o.skillEditorPreview and M.editor and M.editor.skillEntry
     o.entries=S.Entries(group,draft);o.usesNativeAuras=not view.preview and NativeAurasAvailable()
     for i,entry in ipairs(o.entries)do
@@ -2817,8 +2881,14 @@ function S.Event(view,event,unit,castGUID,spellID)
         S.bindingRevision=(S.bindingRevision or 0)+1
     end
     if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_TAB" or event=="PLAYER_ENTERING_WORLD" then learnedSpells=nil end
-    local o=view.nodes.playerSkillMonitorIcons
-    if not o or not o.monitorDirty then return end
+    for _,id in ipairs(characterModules)do
+        local o=view.nodes[id.."Icons"]
+        if o and o.monitorDirty then
+            S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
+        end
+    end
+end
+function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
     if event=="UNIT_SPELLCAST_SUCCEEDED" and Number(spellID) and o.frame:IsShown() then
         local now=GetTime()
         local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,spellID))
@@ -2913,7 +2983,8 @@ function S.BuildControls(e,parent,Row)
         {name="自定义代码",path="custom"},
     }
     local function Current()
-        return M.selection=="playerSkillMonitor" and M.byID.playerSkillMonitor
+        local owner=M.byID[M.selection]
+        return owner and owner.compound=="playerSkillMonitor" and owner
     end
     local function Editable(owner,entry)
         return owner and owner==Current() and S.EntryIndex(owner,entry) and M:CanEdit()
@@ -2944,8 +3015,8 @@ function S.BuildControls(e,parent,Row)
     imports.available=S.AddBlizzardCooldownButton and S.AddBlizzardCooldownButton(imports,Current,Flush)
     e.skillMonitorImport=imports
     W.SettingsSectionTitle(share,"配置分享",10)
-    local export=W.Button(share,"导出配置",150,function()Flush();M:ShowConfigStringDialog("export","skillsAll")end)
-    local import=W.Button(share,"导入配置",150,function()Flush();M:ShowConfigStringDialog("import","skills")end)
+    local export=W.Button(share,"导出配置",150,function()Flush();M:ShowConfigStringDialog("export",Current().id)end)
+    local import=W.Button(share,"导入配置",150,function()Flush();M:ShowConfigStringDialog("import",Current().id)end)
     export:SetPoint("TOPLEFT",0,-24);import:SetPoint("LEFT",export,"RIGHT",8,0)
     local globals={}
     local iconSizeControls={}
@@ -3181,7 +3252,7 @@ function S.BuildControls(e,parent,Row)
         local width=e.props:GetWidth()
         share:SetWidth(width);export:SetWidth((width-8)/2);import:SetWidth((width-8)/2)
         imports:SetWidth(width);appearance:SetWidth(width)
-        for key,check in pairs(imports.blizzardSyncChecks or {})do check:SetChecked(S.BlizzardSyncEnabled(key))end
+        for key,check in pairs(imports.blizzardSyncChecks or {})do check:SetChecked(S.BlizzardSyncEnabled(key,owner.id))end
         for key,control in pairs(globals)do
             control.updating=true
             if skillNumeric[key]then control:SetValue(owner[key] or skillNumeric[key][3])

@@ -372,7 +372,7 @@ function M:StartLive()
             or event=="SELECTED_LOADOUT_CHANGED"or event=="ACTIVE_COMBAT_CONFIG_CHANGED"or event=="ACTIVE_PLAYER_SPECIALIZATION_CHANGED")and not InCombatLockdown()
             and (event~="PLAYER_SPECIALIZATION_CHANGED"or not unit or unit=="player")then
             local changed=M.PlayerSkillMonitor.RefreshProfileBindings()
-            if not changed and M.editor and M.editor.window:IsShown()and (M.selection=="playerSkillMonitor"or M.selection=="playerOtherMonitor")then
+            if not changed and M.editor and M.editor.window:IsShown()and (M.selection=="playerSkillMonitor"or M.selection=="playerSkillMonitor2")then
                 M:RefreshProperties()
             end
             local preview=M.editor and M.editor.view
@@ -409,7 +409,6 @@ function M:StartLive()
         end
         if M.CooldownMonitor and cooldownEvents[event] and (event~="UNIT_SPELLCAST_SUCCEEDED" or unit=="player") then Dispatch("cooldownMonitor",M.CooldownMonitor.Event,M.CooldownMonitor,event,unit,...) end
         if M.PlayerSkillMonitor then Dispatch("playerSkillMonitor",M.PlayerSkillMonitor.Event,M.live,event,unit,...) end
-        if M.PlayerOtherMonitor then Dispatch("playerOtherMonitor",M.PlayerOtherMonitor.Event,M.live,event,unit) end
         if M.CommonItems then
             if event=="SPELL_UPDATE_COOLDOWN" or event=="BAG_UPDATE_COOLDOWN" then
                 local items=view.byID.commonItems

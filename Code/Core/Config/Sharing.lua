@@ -54,7 +54,6 @@ local function CleanNodes(nodes)
     if M.EnsurePetBuffs then M:EnsurePetBuffs({nodes=nodes}) end
     if M.EnsureCooldownModule then M:EnsureCooldownModule({nodes=nodes}) end
     if M.EnsurePlayerSkillMonitor then M:EnsurePlayerSkillMonitor({nodes=nodes}) end
-    if M.EnsurePlayerOtherMonitor then M:EnsurePlayerOtherMonitor({nodes=nodes})end
     if M.EnsureCommonItems then M:EnsureCommonItems({nodes=nodes})end
     if M.EnsureReceivedBuffs then M:EnsureReceivedBuffs({nodes=nodes})end
     if M.EnsureRaidBuffMonitor then M:EnsureRaidBuffMonitor({nodes=nodes})end
@@ -283,12 +282,14 @@ local function CleanConfig(config,nested)
 end
 local function CleanSkillConfig(config)
     if type(config)~="table"or not ValidTree(config,{},0,{count=0})then return end
-    return M.PlayerSkillMonitor.CleanCharacterSharing(config,"playerSkillMonitor")
+    local id=config.module
+    if id~="playerSkillMonitor" and id~="playerSkillMonitor2" then return end
+    return M.PlayerSkillMonitor.CleanCharacterSharing(config,id)
 end
-function M:ExportPlayerSkillMonitorString(allClasses)
+function M:ExportPlayerSkillMonitorString(allClasses,id)
     self:SavePlayerSkillMonitorClass()
     local ok,result=pcall(function()
-        local config=CleanSkillConfig(M.PlayerSkillMonitor.ExportCharacterSharing("playerSkillMonitor"))
+        local config=CleanSkillConfig(M.PlayerSkillMonitor.ExportCharacterSharing(id or "playerSkillMonitor"))
         if not config then return end
         local serializer,deflate=Libraries();local payload=serializer:Serialize(config)
         if #payload>MAX_PAYLOAD then return end
@@ -314,20 +315,19 @@ function M:ImportPlayerSkillMonitorString(input)
     end)
     return ok and result or nil
 end
-function M:ApplyPlayerSkillMonitorString(input)
+function M:ApplyPlayerSkillMonitorString(input,id)
     if not self:CanEdit()then return false,"战斗中暂不能修改布局，脱战后即可编辑。"end
     local config=self:ImportPlayerSkillMonitorString(input)
     if not config then return false,INVALID end
     local panel=self.editor and self.editor.skillMonitorPanel
     if panel and panel.edit then panel.edit:ClearFocus() end
     if M.editor then M.editor.skillEntry=nil end
-    local ok,errorText=self.PlayerSkillMonitor.ApplyCharacterSharing("playerSkillMonitor",config)
+    local ok,errorText=self.PlayerSkillMonitor.ApplyCharacterSharing(id or config.module,config)
     if not ok then return false,errorText or INVALID end
     self:Commit();return true
 end
 function M:ExportConfigString()
     self:SavePlayerSkillMonitorClass()
-    self:SavePlayerOtherMonitorClass()
     self:SaveCommonItemsClass()
     self:SaveReceivedBuffs()
     self:SaveRaidBuffMonitorClass()
@@ -420,7 +420,12 @@ function M:ApplyConfigString(input)
     if self.EditorUndo then self.EditorUndo.Clear() end
     if config.attackVoiceID then self.AttackVoice.StoreVoice(config.attackVoiceID) end
     self:ImportPlayerSkillMonitorClasses(config)
-    self:ImportPlayerOtherMonitorClasses(config)
+    if config.inactiveDesign then
+        local mode=self.DisplayModes.Other(config.displayMode)
+        for _,id in ipairs({"playerSkillMonitor","playerSkillMonitor2"})do
+            self.PlayerSkillMonitor.ImportCharacter(id,config.inactiveDesign,mode)
+        end
+    end
     self:ImportCommonItems(config)
     self:ImportReceivedBuffs(config)
     self:ImportRaidBuffMonitor(config)

@@ -16,7 +16,7 @@ local fixedPortraitLevels={centerLevel=true,wa0b35e5bbc2=true,wa38ad2639d2=true}
 local UpdatePreviewGrid=private.UpdatePreviewGrid
 local monitorPreview={
     playerSkillMonitor={list="monitors",slots="skillIcons"},
-    playerOtherMonitor={list="otherMonitors",slots="otherIcons"},
+    playerSkillMonitor2={list="monitors",slots="skillIcons"},
     receivedBuffs={list="monitors",slots="buffIcons"},
     raidVulnerability={list="raidVulnerability",slots="buffIcons"},
     raidBuffs={list="raidBuffs",slots="buffIcons"},
@@ -67,10 +67,10 @@ local function MonitorTarget(e,drag)
                 left,right,top,bottom=left*ratio,right*ratio,top*ratio,bottom*ratio
                 local center=(left+right)/2
                 local gap=math.abs(x-center)
-                local inBand=group.id~="playerSkillMonitor" or (y>=bottom-12 and y<=top+12)
+                local inBand=group.compound~="playerSkillMonitor" or (y>=bottom-12 and y<=top+12)
                 if ((drag and inBand) or (x>=left and x<=right and y>=bottom and y<=top)) and (not distance or gap<distance)then
                     best,distance={group=group,list=list,entry=list[index],slot=slot,index=index,texture=item.texture},gap
-                    if drag and group.id=="playerSkillMonitor" then
+                    if drag and group.compound=="playerSkillMonitor" then
                         best.insertIndex,best.insertSide=SkillInsertion(group,index,x,center)
                     end
                 end
@@ -87,7 +87,7 @@ end
 
 local function UpdateMonitorHighlight(e)
     local drag=e.monitorDrag
-    local isSkillDrag=drag and drag.group.id=="playerSkillMonitor"
+    local isSkillDrag=drag and drag.group.compound=="playerSkillMonitor"
     if isSkillDrag then drag.moved=SkillDragHasMoved(drag)end
     local moving=drag and (not isSkillDrag or drag.moved)
     local target=MonitorTarget(e,moving and drag or nil)
@@ -126,7 +126,7 @@ end
 
 local function BeginMonitorDrag(e,target)
     local slot,ghost=target.slot,e.monitorGhost
-    ghost:SetAlpha(target.group.id=="playerSkillMonitor" and .5 or 1)
+    ghost:SetAlpha(target.group.compound=="playerSkillMonitor" and .5 or 1)
     local icon=target.texture
     local scale=slot:GetEffectiveScale()
     local x,y=GetCursorPosition();local cx,cy=slot:GetCenter()
@@ -152,7 +152,7 @@ end
 local function EndMonitorDrag(e)
     local drag=e.monitorDrag
     if not drag then return end
-    local skill=drag.group.id=="playerSkillMonitor"
+    local skill=drag.group.compound=="playerSkillMonitor"
     local moving=not skill or SkillDragHasMoved(drag)
     local target=MonitorTarget(e,moving and drag or nil)
     CancelMonitorDrag(e)
@@ -273,7 +273,7 @@ local function RefreshSkillButtons(e,group)
         for _,button in ipairs(e.skillDeletes or {})do button:Hide()end
         return
     end
-    local object=e.view.nodes.playerSkillMonitorIcons
+    local object=e.view.nodes[group.id.."Icons"]
     if not object then return end
     local S=M.PlayerSkillMonitor
     local function Flush()
@@ -284,7 +284,7 @@ local function RefreshSkillButtons(e,group)
     if not e.skillAdd then
         e.skillAdd=W.Button(e.input,"+",32,function()
             local owner=Selected()
-            if not owner or owner.id~="playerSkillMonitor" or not M:CanEdit()then return end
+            if not owner or owner.compound~="playerSkillMonitor" or not M:CanEdit()then return end
             Flush()
             local entry
             for _,candidate in ipairs(owner.monitors)do
@@ -374,9 +374,9 @@ function M:FitPreview()
         if left then minx,miny,maxx,maxy=left,bottom,right,top end
     end
     local moduleID=PreviewModuleID(selected)
-    if moduleID=="playerSkillMonitor" then
-        local object=e.view.nodes.playerSkillMonitorIcons
-        local geometry=geo.playerSkillMonitorIcons
+    if selected and selected.compound=="playerSkillMonitor" then
+        local object=e.view.nodes[moduleID.."Icons"]
+        local geometry=geo[moduleID.."Icons"]
         if object and geometry and #(object.entries or {})>0 then
             maxx=maxx+M.PlayerSkillMonitor.IconSize(selected)*geometry.s+6
         end
@@ -390,7 +390,7 @@ function M:FitPreview()
     end
     local portrait=e.mainPreview and geo[M.DisplayModes.Minimal() and "minimalHealth" or "wabc757f81ee"]
     local cast=HasDedicatedPreview(selected) and geo[e.previewFocusID or selected.id]
-    if PreviewModuleID(selected)=="partyFrames" or PreviewModuleID(selected)=="bossFrames"or PreviewModuleID(selected)=="playerSkillMonitor" or PreviewModuleID(selected)=="playerOtherMonitor"or PreviewModuleID(selected)=="raidBuffs"or PreviewModuleID(selected)=="receivedBuffs"or PreviewModuleID(selected)=="raidVulnerability"or PreviewModuleID(selected)=="commonItems" or PreviewModuleID(selected)=="targetDistance" then cast=nil end
+    if PreviewModuleID(selected)=="partyFrames" or PreviewModuleID(selected)=="bossFrames"or PreviewModuleID(selected)=="playerSkillMonitor" or PreviewModuleID(selected)=="playerSkillMonitor2"or PreviewModuleID(selected)=="raidBuffs"or PreviewModuleID(selected)=="receivedBuffs"or PreviewModuleID(selected)=="raidVulnerability"or PreviewModuleID(selected)=="commonItems" or PreviewModuleID(selected)=="targetDistance" then cast=nil end
     e.centerX,e.centerY=portrait and portrait.x or (cast and cast.x or (minx+maxx)/2),
         portrait and portrait.y or (cast and cast.y or (miny+maxy)/2)
     e.view.root:SetScale(e.fit);e.view.root:ClearAllPoints()
@@ -527,7 +527,7 @@ function M:RefreshEditor(unchanged)
     R.Apply(e.view,self.db.design,unchanged==true)
     if e.mainPreview or HasDedicatedPreview(selected) or not e.fit or e.refit then self:FitPreview();e.refit=false end
     RefreshChatToggles(e,chatPreview and selected)
-    RefreshSkillButtons(e,selected and selected.id=="playerSkillMonitor" and selected)
+    RefreshSkillButtons(e,selected and selected.compound=="playerSkillMonitor" and selected)
     if e.previewXYIcon then
         local occupied=false
         for _,hint in ipairs({e.previewDragHint,e.previewDistanceHint,e.previewThreatHint,e.previewChatHint,e.previewSystemHint})do

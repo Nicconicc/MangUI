@@ -91,34 +91,6 @@ end
 function O.Group(design)
     for _,n in ipairs(design and design.nodes or {})do if n.id=="playerOtherMonitor"then return n end end
 end
-function M:EnsurePlayerOtherMonitor(design)
-    if not design or not design.nodes then return end
-    local group=O.Group(design)
-    if not group then
-        local source
-        for _,n in ipairs(M.defaults.nodes)do if n.id=="playerSkillMonitor"then source=n end end
-        group=M.Copy(source);group.id="playerOtherMonitor";group.label="玩家其他监控";group.compound="playerOtherMonitor"
-        group.monitors=nil;group.otherMonitors={O.NewEntry()};group.layer=345
-        for _,n in ipairs(design.nodes)do
-            if n.id=="playerSkillMonitor"then group.scale=n.scale;group.scaleReference=n.scale;break end
-        end
-        O.RestorePosition(group)
-        design.nodes[#design.nodes+1]=group
-    end
-    if not O.ValidEntries(group.otherMonitors)then group.otherMonitors={O.NewEntry()}end
-    if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
-    group.growthDirection=S.Direction(group)
-    for _,e in ipairs(group.otherMonitors)do
-        if e.type=="custom"then M.CustomMonitor.Defaults(e)end
-        e.value=S.Input(e.value);e.slot=e.slot or 13;e.glow=e.glow==true;e.glowColor=e.glowColor or {1,.82,0,1}
-        e.soundEnabled=e.soundEnabled==true;e.sound=e.sound or "kit:8960";e.soundPath=e.soundPath or "";e.soundID=e.soundID or ""
-    end
-    for _,n in ipairs(design.nodes)do if n.id=="playerOtherMonitorIcons"then return end end
-    design.nodes[#design.nodes+1]={id="playerOtherMonitorIcons",label="玩家其他监控",kind="othermonitor",parent=group.id,
-        internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=216,height=66,autoWidth=true,
-        scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=346}
-end
-M.moduleIDs.playerOtherMonitor=true
 function M:SavePlayerOtherMonitorClass()S.SaveCharacter("playerOtherMonitor")end
 function M:BindPlayerOtherMonitorClass()
     local db=self.db
@@ -248,4 +220,4 @@ function O.Play(entry)
         if path then O.Safe(PlaySoundFile,path,"Master")end
     end
 end
-M:EnsurePlayerOtherMonitor(M.defaults);M:EnsurePlayerOtherMonitor(M.recordedDefaults)
+

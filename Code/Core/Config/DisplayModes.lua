@@ -143,6 +143,7 @@ end
 local profileFields={
     "design","moduleDefaults","otherMonitorEquipmentOverrides","otherMonitorEquipmentEntries","otherMonitorEquipmentTimers",
     "playerSkillMonitorsByCharacter","playerSkillMonitorCharacter","playerSkillMonitorsByClass","playerSkillMonitorClass",
+    "playerSkillMonitor2ByCharacter","playerSkillMonitor2Character","playerSkillMonitor2ByClass","playerSkillMonitor2Class",
     "playerOtherMonitorsByCharacter","playerOtherMonitorCharacter","playerOtherMonitorsByClass","playerOtherMonitorClass",
     "commonItemsShared","commonItemsByClass","commonItemsClass","commonItemsUnified",
     "receivedBuffsShared","receivedBuffsByClass","receivedBuffsClass",
@@ -168,8 +169,9 @@ local function SharedDesign(active,inactive)
     for _,node in ipairs(active.nodes)do
         local saved=inactiveByID[node.id]
         local module=M:ModuleID(node,activeByID)
-        local copy=M.Copy(module=="mainComposite" and saved or node)
-        if saved and module~="mainComposite" and M.moduleIDs[node.id] then
+        local separate=module=="mainComposite" or module=="playerSkillMonitor" or module=="playerSkillMonitor2"
+        local copy=M.Copy(separate and saved or node)
+        if saved and not separate and M.moduleIDs[node.id] then
             -- Unlock movement changes the module root offsets. Child offsets
             -- are part of the shared design, including guide and text offsets.
             copy.x,copy.y=saved.x,saved.y
@@ -189,6 +191,8 @@ function D.InactiveProfile(db)
     D.InitProfiles(db)
     local incoming=D.Profile(db)
     local saved=db.inactiveDesign
+    M:EnsurePlayerSkillMonitor(saved.design)
+    if saved.moduleDefaults then M:EnsurePlayerSkillMonitor(saved.moduleDefaults) end
     incoming.design=SharedDesign(db.design,saved.design)
     incoming.moduleDefaults=SharedDesign(db.moduleDefaults,saved.moduleDefaults or db.moduleDefaults)
     return incoming
@@ -218,7 +222,7 @@ local minimalDefaults={
     focusComposite={x=-1717.3904761905,y=-1540.8571428571},
     partyFrames={x=359.99999441206,y=-382.4999916181},
     playerSkillMonitor={x=-34.242428894761,y=-671.51511150506,scale=monitorScale},
-    playerOtherMonitor={x=-114.36362798943,y=-671.51511150506,scale=monitorScale},
+    playerSkillMonitor2={x=-114.36362798943,y=-671.51511150506,scale=monitorScale},
     cooldownMonitor={x=0,y=-833.33328215763,scale=monitorScale},
     receivedBuffs={x=134.30299773667,y=-504.84845507353,scale=monitorScale},
     raidVulnerability={x=-271.69694085248,y=-504.84845507353,scale=monitorScale},

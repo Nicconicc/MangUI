@@ -3,7 +3,7 @@ local C=M.CustomMonitor
 local function Current(dialog)
     local owner,entry=dialog.owner,dialog.entry
     if not owner or not entry or entry.type~="custom"or not M.byID or M.byID[owner.id]~=owner then return false end
-    local entries=owner.id=="playerSkillMonitor"and owner.monitors or owner.otherMonitors
+    local entries=owner.compound=="playerSkillMonitor"and owner.monitors or owner.otherMonitors
     for _,value in ipairs(entries or {})do if value==entry then return true end end
     return false
 end
@@ -16,7 +16,7 @@ local function Draft(dialog)
 end
 local function RuntimeStatus(owner,entry)
     if owner.enabled==false then return "已保存，模块未启用。"end
-    local id=owner.id=="playerSkillMonitor"and "playerSkillMonitorIcons"or "playerOtherMonitorIcons"
+    local id=owner.compound=="playerSkillMonitor"and owner.id.."Icons"or "playerOtherMonitorIcons"
     local node=M.live and M.live.nodes[id]
     for slot,record in pairs(node and node.customOwner and node.customOwner.records or {})do
         if record.entry==entry and record.source==entry.customCode and record.eventText==entry.customEvents and record.interval==entry.customInterval then
@@ -103,7 +103,7 @@ function C.OpenEditor(owner,entry)
             end
             code:ClearFocus();d.events:ClearFocus();d.interval:ClearFocus()
             local ok,candidate=Check(false);if not ok then return end
-            local list=d.owner.id=="playerSkillMonitor"and d.owner.monitors or d.owner.otherMonitors
+            local list=d.owner.compound=="playerSkillMonitor"and d.owner.monitors or d.owner.otherMonitors
             local index
             for i,item in ipairs(list)do if item==d.entry then index=i;break end end
             -- Replace only after validation; a new identity restarts paused code.
