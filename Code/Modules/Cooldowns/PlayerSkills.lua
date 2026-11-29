@@ -1242,7 +1242,7 @@ local function ResolveEffect(slot,preview)
     end
     slot.resolvedBlizzardEntry,slot.resolvedBlizzardSpell=nil,nil
     slot.effect,slot.effectAura,slot.effectSpell,slot.effectGlow,slot.effectRevenge=nil,nil,nil,nil,nil
-    slot.auraBeforeCooldownID,slot.effectAuraUnit=nil,nil
+    slot.auraBeforeCooldownName,slot.effectAuraUnit=nil,nil
     slot.blizzardID,slot.blizzardTimer,slot.blizzardDesaturated,slot.blizzardAuraActive=nil,nil,nil,nil
     slot.blizzardEnd=nil
     slot.effectKnown=true
@@ -1311,8 +1311,9 @@ local function ResolveEffect(slot,preview)
             end
         end
     end
-    if not preview and id and entry.type=="cooldown" and entry.auraBeforeCooldown~=false then
-        slot.auraBeforeCooldownID=tonumber(entry.value) or id
+    if not preview and entry.type=="cooldown" and entry.auraBeforeCooldown~=false then
+        local name=slot.auraMatchName
+        if name and name~="" then slot.auraBeforeCooldownName=name end
     elseif not preview and id and entry.type=="usable" then
         local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,id))
         local lookup=C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID
@@ -1775,8 +1776,7 @@ local function FindEffectAura(effect,now)
     return best
 end
 
-local function FindCooldownAura(id,now,snapshots)
-    -- Keep the match independent of spell names, rank aliases and CDM mappings.
+local function FindCooldownAura(name,now,snapshots)
     -- Prefer the current target when the same spell is active on both units.
     for _,kind in ipairs({"debuff","targetBuff","buff","playerDebuff"})do
         local category=auraTypes[kind]
@@ -1787,9 +1787,9 @@ local function FindCooldownAura(id,now,snapshots)
         end
         local best,latest
         for _,aura in ipairs(auras)do
-            local spell=Number(aura.spellId) or Number(aura.spellID)
+            local auraName=aura.name
             local expires=Number(aura.expirationTime)
-            if spell==id and expires and expires>now and AuraSourceIsPlayer(aura)
+            if Readable(auraName) and auraName==name and expires and expires>now and AuraSourceIsPlayer(aura)
                 and (not latest or expires>latest)then
                 best,latest=aura,expires
             end
@@ -2339,8 +2339,8 @@ function S.Paint(view,o,animateOnly)
                     if slot.effectNeedsBind and not InCombatLockdown()then
                         BindEffect(slot);slot.effectNeedsBind=false
                     end
-                    if cooldown and slot.auraBeforeCooldownID then
-                        slot.effectAura,slot.effectAuraUnit=FindCooldownAura(slot.auraBeforeCooldownID,now,auraSnapshots)
+                    if cooldown and slot.auraBeforeCooldownName then
+                        slot.effectAura,slot.effectAuraUnit=FindCooldownAura(slot.auraBeforeCooldownName,now,auraSnapshots)
                     elseif cooldown and slot.effect then
                         local effect=slot.effect
                         -- Blizzard prefers active player auras before checking the current target.
