@@ -30,7 +30,7 @@ B.definitions={
         color={1,.90588242,.34117648},hover=1.15,iconScale=bagIconScale},
     {key="addons",text="AddOns",tip="插件入口",texture="AddonWrench.tga",color={1,.83,.44},hover=1.15,iconScale=launcherIconScale},
     {key="community",text="",tip="加入社区与作者互动",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
-    {key="worldMarkers",text="WM",tip="地标",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
+    {key="worldMarkers",text="WM",tip="地标",texture="WorldMarker.blp",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
 }
 local textLabels={say="说",yell="大喊",guild="公会",party="队伍",raid="团队",battle="战场",
     instance="副本",lfg="世界",roll="骰子",duty="职责",ready="就位",pull="倒计时",addons="插件入口",worldMarkers="地标"}
@@ -186,6 +186,7 @@ function B.IsVisible(def,context)
     if def.key=="duty" or def.key=="ready" or def.key=="pull" then return context.officer end
     if def.key=="worldMarkers" then
         return type(PlaceRaidMarker)=="function" and type(ClearRaidMarker)=="function"
+            and (context.officer or (context.party and not context.raid))
     end
     local allowed=context[def.key]
     return allowed==nil or allowed==true
@@ -454,12 +455,6 @@ function B.Build(view,o)
         local communityHeart
         if community then
             communityHeart=M.FooterLinks.ChatCommunityArt(visual,texture,view.preview)
-        elseif markers then
-            texture:SetTexture(M:TextureFile(ART.."CommunityHeartRing.tga"))
-            local star=visual:CreateTexture(nil,"OVERLAY")
-            star:SetPoint("CENTER",texture,"CENTER")
-            MarkerIcon(star,1)
-            texture.markerStar=star
         elseif def.texture then
             texture:SetTexture(M:TextureFile(M:TexturePath(o.spec,ART..def.texture,"button_"..def.key)))
         elseif def.atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(def.atlas) then
@@ -603,7 +598,6 @@ function B.Configure(view,o)
         slot.visual:SetSize(size,size)
         local iconScale=slot.definition.iconScale
         if iconScale then slot.texture:SetSize(size*iconScale,size*iconScale) end
-        if slot.texture.markerStar then slot.texture.markerStar:SetSize(size*iconScale*.54,size*iconScale*.54)end
         if slot.communityHeart then slot.communityHeart:SetScale(size*iconScale/39) end
         for _,label in ipairs({slot.text,slot.shadow}) do
             label:ClearAllPoints()
