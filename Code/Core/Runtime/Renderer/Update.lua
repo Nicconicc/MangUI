@@ -250,6 +250,16 @@ local function AnimateObject(view,o)
     elseif o.frame:IsVisible()then paint(view,o,true,true)
     elseif n.particleFlow then ResetParticle(o)end
 end
+local function AnimationCategory(n,group)
+    if n.kind=="skillmonitor" then
+        if group.id=="receivedBuffs" then return "团队光环" end
+        return group.id=="playerSkillMonitor2" and "技能监控 2" or "技能监控 1"
+    end
+    if n.kind=="raidbuffs" or n.kind=="receivedbuffs" or n.kind=="raidvulnerability" then return "团队光环" end
+    if n.binding=="cast" or n.binding=="castTime" then return "施法条" end
+    if group.id=="mainComposite" and n.kind=="bar" and n.binding=="health" then return "主血条" end
+    return group.label or group.id or n.kind
+end
 function R.Animate(view)
     if view.applying or not view.root:IsVisible() then return end
     local animated = view.raidEncounter and view.raidAnimated or view.animated
@@ -257,6 +267,7 @@ function R.Animate(view)
     M:RuntimeCall(view,"decorationRange","装饰范围刷新",R.UpdateDecorationRange,view)
     if not view.preview then view.animationNow=GetTime();view.animationCasting=nil end
     local sample=M.ModuleProfiler and M.ModuleProfiler.targetSampling
+    local details=not view.preview and sample and sample.animationDetails
     local count=0
     for _,o in ipairs(animated) do
         local n=o.spec
@@ -269,7 +280,15 @@ function R.Animate(view)
                 count=count+1
                 o.animateRuntimeKey=o.animateRuntimeKey or "animate:"..o.spec.id
                 local group=o.module or o.spec
+                local started=details and debugprofilestop()
                 M:RuntimeCall(view,o.animateRuntimeKey,group.label or group.id,AnimateObject,view,o)
+                if started then
+                    local elapsed=math.max(0,debugprofilestop()-started)
+                    local label=AnimationCategory(n,group)
+                    local row=details[label]
+                    if not row then row={calls=0,ms=0,peak=0};details[label]=row end
+                    row.calls=row.calls+1;row.ms=row.ms+elapsed;row.peak=math.max(row.peak,elapsed)
+                end
             end
         elseif not active and n.particleFlow and o.started then ResetParticle(o) end
     end

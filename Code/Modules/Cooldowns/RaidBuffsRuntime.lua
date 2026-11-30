@@ -2,8 +2,10 @@ local _,M=...
 local I,S,W=M.RaidBuffMonitor,M.PlayerSkillMonitor,M.WeaponEnhancements
 local Safe,Number,Readable=I.Safe,I.Number,I.Readable
 local function HideConnector(connector)
+    if connector.hidden then return end
     connector.row:Hide();connector.link:Hide()
     if connector.joint then connector.joint:Hide()end
+    connector.hidden=true
 end
 local function ExpiryCurve(slot,threshold)
     if threshold<=0 then return end
@@ -185,6 +187,9 @@ end
 local function UpdateConnector(view,o)
     local frame=o.decoration;local connector=frame and frame.connector
     if not connector then return end
+    if view.raidEncounter and not view.preview then
+        HideConnector(connector);return
+    end
     local group=o.guideGroup or view.byID[o.spec.parent]
     local mouse=group and group.id=="mouseCircle"
     if mouse and IsMouseButtonDown and (IsMouseButtonDown("LeftButton")or IsMouseButtonDown("RightButton"))then
@@ -192,7 +197,7 @@ local function UpdateConnector(view,o)
     end
     local target,rect=M.ModuleGuides.MainAnchor(view)
     local anchorVisible=target and (target.frame:IsVisible() or (rect and view.preview))
-    if (view.raidEncounter and not view.preview)or not I.GuideLinesShown(group)or not frame:IsVisible()
+    if not I.GuideLinesShown(group)or not frame:IsVisible()
         or not target or target.removed or target.spec.enabled==false or not anchorVisible
         or (rect and not view.preview and view.minimalRevealValue==0) then
         HideConnector(connector);return
@@ -275,6 +280,7 @@ local function UpdateConnector(view,o)
     end
     connector.row:SetShown(connector.outside and horizontalLength>0);connector.link:SetShown(connector.outside and length>0)
     if connector.joint then connector.joint:SetShown(connector.outside)end
+    connector.hidden=not connector.outside
 end
 I.CreateGuideDecoration=Decoration
 I.LayoutGuideDecoration=LayoutDecoration
@@ -364,11 +370,11 @@ local function PaintNative(slot,threshold)
 end
 function I.Paint(view,o,animateOnly)
     local group=view.byID[o.spec.parent]
-    local raid=M.Compat.Bool(Safe(IsInRaid))or (Number(Safe(GetNumRaidMembers))or 0)>0
     local shown=not(view.hidden and view.hidden[o.spec.id])and (view.preview or
-        (group.enabled~=false and o.spec.enabled~=false and (not group.raidOnly or raid)
+        (group.enabled~=false and o.spec.enabled~=false
+        and (not group.raidOnly or M.Compat.Bool(Safe(IsInRaid))or (Number(Safe(GetNumRaidMembers))or 0)>0)
         and (not group.hideWithoutTarget or M.Compat.Bool(Safe(UnitExists,"target")))))
-    o.frame:SetShown(shown)
+    if o.frame:IsShown()~=shown then o.frame:SetShown(shown)end
     if not shown then return end
     if not o.entries or #o.entries==0 then
         o.rowCount=0

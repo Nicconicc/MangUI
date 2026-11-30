@@ -1,7 +1,7 @@
 ﻿local name, M = ...
 _G.MangUIUF = M
-M.name, M.version = name, "1120"
-M.optionsTitle = "MangUI - V1120 2026/11/30 2018"
+M.name, M.version = name, "1121"
+M.optionsTitle = "MangUI - V1121 2026/11/30 2223"
 M.errors, M.status = {}, "等待初始化"
 M.ART = "Interface\\AddOns\\MangUI\\Assets\\"
 M.MYRIAD = "Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"
@@ -70,7 +70,11 @@ SlashCmdList.MANGUIUF = function(text)
     elseif text=="bosstest" or text:match("^bosstest%s") then
         if M.BossFrames then M.BossFrames.Test(text:match("^bosstest%s+(%S+)") or "") end
     elseif text=="profile" or text:match("^profile%s") then
-        if M.ModuleProfiler then M.ModuleProfiler.Command(text:match("^profile%s+(%S+)") or "") end
+        if M.ModuleProfiler then
+            local command=text:match("^profile%s+macro%s+detail%s*$") and "macro detail"
+                or text:match("^profile%s+(%S+)") or ""
+            M.ModuleProfiler.Command(command)
+        end
     elseif text == "menucheck" then
         if M.ReportGameMenuEntry then M:ReportGameMenuEntry()end
     elseif text == "tipcheck" then

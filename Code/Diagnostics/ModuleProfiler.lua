@@ -254,6 +254,16 @@ function P.ReportTarget()
         if (sample.animationFrames or 0)>0 then
             M:Print(string.format("每帧平均调度 %.2f 个动画对象",sample.animationObjects/sample.animationFrames))
         end
+        if sample.animationDetails then
+            local rows={}
+            for label,row in pairs(sample.animationDetails) do rows[#rows+1]={label=label,row=row} end
+            table.sort(rows,function(a,b)return a.row.ms>b.row.ms end)
+            for _,entry in ipairs(rows) do
+                local row=entry.row
+                M:Print(string.format("动画明细 %s：%d 次，合计 %.2f ms，单次最高 %.2f ms",
+                    entry.label,row.calls,row.ms,row.peak))
+            end
+        end
         if sample.eventDispatches then
             M:Print(string.format("实时事件的模块回调共 %d 次",sample.eventDispatches))
         end
@@ -282,7 +292,7 @@ function P.StopTarget()
     P.lastTarget=sample
     P.ReportTarget()
 end
-function P.StartTarget(macro)
+function P.StartTarget(macro,detail)
     if P.targetSampling then
         M:Print("采样正在进行，/muf profile stop 可提前结束。")
         return
@@ -298,6 +308,7 @@ function P.StartTarget(macro)
     local sample={started=GetTime(),rows={},hooks={},events=0,errors=0,macro=macro,
         labels=macro and macroLabels or targetLabels,slow33=0,slow67=0,slow100=0,
         frames=0,frameMs=0,framePeak=0,peaks={}}
+    if detail then sample.animationDetails={} end
     sample.frame=TargetFrameSample(sample)
     for index in ipairs(sample.labels) do sample.rows[index]=TargetRow() end
     P.targetSampling=sample
@@ -379,6 +390,7 @@ end
 function P.Command(text)
     if text=="target" then P.StartTarget();return end
     if text=="macro" then P.StartTarget(true);return end
+    if text=="macro detail" then P.StartTarget(true,true);return end
     if text=="stop" and P.targetSampling then P.StopTarget();return end
     if text=="report" and P.lastTarget then P.ReportTarget();return end
     if text=="settings" then P.StartSettings()

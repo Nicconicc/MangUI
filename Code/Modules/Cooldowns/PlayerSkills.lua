@@ -1977,6 +1977,29 @@ local function FindEffectAura(effect,now)
     return best
 end
 
+local cooldownAuraOrder={"debuff","targetBuff","buff","playerDebuff"}
+local function CooldownAuraCandidates(snapshots,kind,name)
+    local snapshot=snapshots[kind]
+    if not snapshot then
+        local category=auraTypes[kind]
+        local list=M.Compat.AuraSnapshot(category.unit,AuraFilter(category,true))
+        snapshots[kind]={list=list}
+        return list
+    end
+    if not snapshot.byName then
+        local byName={}
+        for _,aura in ipairs(snapshot.list)do
+            local auraName=aura.name
+            if Readable(auraName) and type(auraName)=="string" then
+                local matches=byName[auraName]
+                if not matches then matches={};byName[auraName]=matches end
+                matches[#matches+1]=aura
+            end
+        end
+        snapshot.byName=byName
+    end
+    return snapshot.byName[name]
+end
 local function FindCooldownAura(slot,now,snapshots)
     local name=slot.auraBeforeCooldownName
     local api=C_UnitAuras
@@ -2004,13 +2027,9 @@ local function FindCooldownAura(slot,now,snapshots)
     if not Readable(direct) or type(direct)~="table"
         or (canaccesstable and not canaccesstable(direct))then direct=nil end
     -- Prefer the current target when the same spell is active on both units.
-    for _,kind in ipairs({"debuff","targetBuff","buff","playerDebuff"})do
+    for _,kind in ipairs(cooldownAuraOrder)do
         local category=auraTypes[kind]
-        local auras=snapshots[kind]
-        if not auras then
-            auras=M.Compat.AuraSnapshot(category.unit,AuraFilter(category,true))
-            snapshots[kind]=auras
-        end
+        local auras=CooldownAuraCandidates(snapshots,kind,name)
         local best,latest,total
         local function Consider(aura)
             local auraName=aura.name
@@ -2026,7 +2045,9 @@ local function FindCooldownAura(slot,now,snapshots)
             end
         end
         if kind=="debuff" and direct then Consider(direct)end
-        for _,aura in ipairs(auras)do Consider(aura)end
+        if auras then
+            for _,aura in ipairs(auras)do Consider(aura)end
+        end
         if best and Number(best.expirationTime)==nil then
             best={expirationTime=latest,duration=total or best.duration,icon=best.icon,
                 applications=best.applications,auraInstanceID=best.auraInstanceID}
@@ -2524,31 +2545,7 @@ local function MatchesVisibility(rule,active)
     return rule==nil or (rule=="only" and active) or (rule=="hide" and not active)
 end
 
-local function LayoutSkillRow(view,o,entries,group)
-    local combat=not view.preview and M.Compat.Bool(Safe(InCombatLockdown))
-    local boss=view.skillBossEncounter
-    if not view.preview and boss==nil then boss=M.Compat.Bool(Safe(IsEncounterInProgress))end
-    local direction=S.Direction(group)
-    local changed=o.rowDirection~=direction
-    local count=0
-    for i=1,#entries do
-        local slot=o.skillIcons[i]
-        local entry=slot.entry
-        local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
-            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true)
-            and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
-        if visible then count=count+1 end
-        if slot.rowVisible~=visible then
-            changed=true
-            slot.rowVisible=visible
-            -- Keep the slot itself shown so native aura children can still
-            -- report activation while the icon is excluded from the row.
-            if not slot:IsShown() then slot:Show()end
-            M.CustomMonitor.SetVisual(slot,"SetAlpha",visible and 1 or 0)
-            M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and visible)
-        end
-    end
-    if not changed and o.rowCount==count then return end
+local function LayoutSkillRow(o,entries,group,direction,count)
     o.rowDirection=direction
     o.rowCount=count
     local width=count>0 and S.IconSize(group)+(count-1)*S.IconPitch(group) or 1
@@ -2565,6 +2562,26 @@ local function LayoutSkillRow(view,o,entries,group)
                 slot.rowX=x
             end
         end
+    end
+end
+
+-- These two gates are owned by MangUI. Opaque booleans still go straight
+-- to the client, and invalidate the last plain alpha written by this path.
+local function SetGateAlpha(gate,alpha,present)
+    if type(present)=="boolean" then
+        if Readable(present) then
+            alpha=present and 0 or 1
+        elseif gate.SetAlphaFromBoolean then
+            gate.skillGateAlpha=nil
+            gate:SetAlphaFromBoolean(present,0,1)
+            return
+        else
+            return
+        end
+    end
+    if gate.skillGateAlpha~=alpha then
+        gate:SetAlpha(alpha)
+        gate.skillGateAlpha=alpha
     end
 end
 
@@ -2669,6 +2686,12 @@ function S.Paint(view,o,animateOnly)
             slot:SetScale(S.IconSize(group)/40)
         end
     end
+    local combat=not view.preview and M.Compat.Bool(Safe(InCombatLockdown))
+    local boss=view.skillBossEncounter
+    if not view.preview and boss==nil then boss=M.Compat.Bool(Safe(IsEncounterInProgress))end
+    local direction=S.Direction(group)
+    local layoutChanged=o.rowDirection~=direction
+    local visibleCount=0
     for i=1,#entries do
         local slot=o.skillIcons[i]
         local textureAlpha=1
@@ -2690,14 +2713,8 @@ function S.Paint(view,o,animateOnly)
         for _,frame in ipairs(slot.nativeFrames or {})do
             if useNative then
                 local present=Safe(frame.monitorPresence.IsVisible,frame.monitorPresence)
-                if type(present)=="nil"then
-                    frame.baseIconGate:SetAlpha(1)
-                elseif frame.baseIconGate.SetAlphaFromBoolean then
-                    frame.baseIconGate:SetAlphaFromBoolean(present,0,1)
-                elseif Readable(present)then
-                    frame.baseIconGate:SetAlpha(present and 0 or 1)
-                end
-            else frame.baseIconGate:SetAlpha(1)end
+                SetGateAlpha(frame.baseIconGate,1,present)
+            else SetGateAlpha(frame.baseIconGate,1)end
         end
         if slot.entry.type=="custom"then
             if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
@@ -2897,15 +2914,28 @@ function S.Paint(view,o,animateOnly)
         end
         M.CustomMonitor.SetVisual(slot.cooldown,"SetHideCountdownNumbers",not useCooldownNumbers)
         if slot.nativeTime then
-            if useCooldownNumbers and type(protectedAuraPresence)=="boolean" and slot.nativeTime.SetAlphaFromBoolean then
-                slot.nativeTime:SetAlphaFromBoolean(protectedAuraPresence,0,1)
-            else
-                slot.nativeTime:SetAlpha(useCooldownNumbers and 1 or 0)
-            end
+            local presence
+            if useCooldownNumbers and slot.nativeTime.SetAlphaFromBoolean then presence=protectedAuraPresence end
+            SetGateAlpha(slot.nativeTime,useCooldownNumbers and 1 or 0,presence)
         end
         M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
+        local entry=slot.entry
+        local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
+            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true)
+            and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
+        if visible then visibleCount=visibleCount+1 end
+        if slot.rowVisible~=visible then
+            layoutChanged=true
+            slot.rowVisible=visible
+            -- Native aura children must keep receiving activation on hidden slots.
+            if not slot:IsShown() then slot:Show()end
+            M.CustomMonitor.SetVisual(slot,"SetAlpha",visible and 1 or 0)
+            M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and visible)
+        end
     end
-    LayoutSkillRow(view,o,entries,group)
+    if layoutChanged or o.rowCount~=visibleCount then
+        LayoutSkillRow(o,entries,group,direction,visibleCount)
+    end
 end
 local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
     SPELL_UPDATE_USABLE=true,ACTIONBAR_UPDATE_USABLE=true,ACTIONBAR_SLOT_CHANGED=true,
