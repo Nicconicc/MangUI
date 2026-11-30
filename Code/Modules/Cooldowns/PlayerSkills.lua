@@ -1548,6 +1548,7 @@ function S.Configure(view,o)
         if slot.nativeAuras then slot.nativeAuras:SetEnabled(false)end
         if slot.effectNative and not InCombatLockdown()then slot.effectNative:SetEnabled(false)end
     end
+    if not view.preview then S.PressFeedback.Reindex(o)end
     M.CustomMonitor.Sync(view,o,o.skillIcons,S.Paint)
 end
 local function Remaining(slot,seconds)
@@ -2549,7 +2550,10 @@ function S.Paint(view,o,animateOnly)
                     if o.usesNativeAuras and not InCombatLockdown() then BindAura(slot,group.enabled~=false)end
                 end
                 if IsSpellIcon(entry) then
-                    if slot.effectDirty then ResolveEffect(slot,false)end
+                    if slot.effectDirty then
+                        ResolveEffect(slot,false)
+                        S.PressFeedback.UpdateSlot(o,slot)
+                    end
                     if slot.effectNeedsBind and not InCombatLockdown()then
                         BindEffect(slot);slot.effectNeedsBind=false
                     end
@@ -2579,6 +2583,7 @@ function S.Paint(view,o,animateOnly)
                         M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon))
                     end
                 end
+                if not IsSpellIcon(entry) and info then S.PressFeedback.UpdateSlot(o,slot)end
                 if gcd then ReadGCD(slot,cooldowns)end
             end
         end
