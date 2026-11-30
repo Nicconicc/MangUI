@@ -79,43 +79,39 @@ local function ClassColorForFile(class)
     end
 end
 
-local function ClassColorForToken(unit)
-    if not RAID_CLASS_COLORS then return end
-    local classID,restrictedClassID
-    if UnitClass then
-        local _,class,id=UnitClass(unit)
-        local color=ClassColorForFile(class)
-        if color then return color end
-        classID=C.Number(id)
-        if not C.Readable(id) then restrictedClassID=id end
-    end
-    if UnitClassBase then
-        local class,id=UnitClassBase(unit)
-        local color=ClassColorForFile(class)
-        if color then return color end
-        classID=classID or C.Number(id)
-        if not C.Readable(id) then restrictedClassID=id end
-    end
+local function ClassColorForID(id)
+    local classID=C.Number(id)
     if classID and C_CreatureInfo and C_CreatureInfo.GetClassInfo then
         local info=C_CreatureInfo.GetClassInfo(classID)
-        local color=info and ClassColorForFile(info.classFile)
-        if color then return color end
+        return info and ClassColorForFile(info.classFile)
     end
-    return nil,restrictedClassID
 end
 
-local targetTargetClassCurve,targetTargetFallbackColor
-local function TargetTargetNativeColor(classID,playerResult)
+local function ClassColorForToken(unit)
+    local classID,classToken
+    if UnitClass then
+        local _,token,id=UnitClass(unit)
+        local color=ClassColorForFile(token) or ClassColorForID(id)
+        if color then return color end
+        classID,classToken=id,token
+    end
+    if UnitClassBase then
+        local token,id=UnitClassBase(unit)
+        local color=ClassColorForFile(token) or ClassColorForID(id)
+        if color then return color end
+        if not C.Readable(id) then classID=id end
+        if not C.Readable(token) then classToken=token end
+    end
+    return nil,classID,classToken
+end
+
+local targetTargetClassCurve
+local function TargetTargetColorFromID(classID)
     if C.Readable(classID) or not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor
         and C_CreatureInfo and C_CreatureInfo.GetClassInfo and Enum and Enum.LuaCurveType
         and Enum.LuaCurveType.Step) then return end
-    local playerReadable=C.Readable(playerResult)
-    if playerReadable and not playerResult then return end
-    local selectColor=C_CurveUtil.EvaluateColorFromBoolean
-    if not playerReadable and not selectColor then return end
 
-    -- Let the client translate a restricted class ID to display channels.
-    -- The class ID and colors never need to be compared or indexed in Lua.
+    -- Let the client translate the restricted class ID to a display color.
     if not targetTargetClassCurve then
         local green=CreateColor(0,1,.42745101451874,1)
         local curve=C_CurveUtil.CreateColorCurve()
@@ -123,22 +119,25 @@ local function TargetTargetNativeColor(classID,playerResult)
         curve:AddPoint(0,green)
         local classes=GetNumClasses and GetNumClasses() or 13
         for id=1,classes do
-            local info=C_CreatureInfo.GetClassInfo(id)
-            local color=info and ClassColorForFile(info.classFile)
+            local color=ClassColorForID(id)
             curve:AddPoint(id,color and CreateColor(color.r,color.g,color.b,1) or green)
         end
         curve:AddPoint(classes+1,green)
-        targetTargetClassCurve,targetTargetFallbackColor=curve,green
+        targetTargetClassCurve=curve
     end
     local ok,color=pcall(targetTargetClassCurve.Evaluate,targetTargetClassCurve,classID)
-    if not ok or not color then return end
-    if not playerReadable then color=selectColor(playerResult,color,targetTargetFallbackColor) end
-    return true,color:GetRGBA()
+    if ok then return color end
+end
+
+local function TargetTargetColorFromToken(token)
+    if C.Readable(token) or not (C_ClassColor and C_ClassColor.GetClassColor) then return end
+    local ok,color=pcall(C_ClassColor.GetClassColor,token)
+    if ok then return color end
 end
 
 local function TargetTargetClass(playerResult, useHealthColor)
     local player = C.Bool(playerResult)
-    local color,classID = ClassColorForToken("targettarget")
+    local color,classID,classToken = ClassColorForToken("targettarget")
     if player and color then return true,color end
 
     local guid = UnitGUID and UnitGUID("targettarget")
@@ -149,52 +148,70 @@ local function TargetTargetClass(playerResult, useHealthColor)
             if color then return true,color end
         elseif not player then return false end
     end
-    -- Pass opaque GUIDs only to the client APIs that accept them.
-    if GetPlayerInfoByGUID and (not readableGUID or type(guid)=="string") then
-        local ok,_,class=pcall(GetPlayerInfoByGUID,guid)
-        local fromGUID=ok and ClassColorForFile(class)
-        if fromGUID then return true,fromGUID end
-    end
-    if player and UnitClassFromGUID and (not readableGUID or type(guid)=="string") then
-        local ok,_,class=pcall(UnitClassFromGUID,guid)
-        local fromGUID=ok and ClassColorForFile(class)
-        if fromGUID then return true,fromGUID end
+    if not readableGUID or type(guid)=="string" then
+        -- Only pass restricted GUIDs through to APIs that handle them.
+        if GetPlayerInfoByGUID then
+            local ok,_,class=pcall(GetPlayerInfoByGUID,guid)
+            local fromGUID=ok and ClassColorForFile(class)
+            if fromGUID then return true,fromGUID end
+        end
+        if UnitClassFromGUID then
+            local ok,_,token,id=pcall(UnitClassFromGUID,guid)
+            if ok then
+                color=color or ClassColorForFile(token) or ClassColorForID(id)
+                if player and color then return true,color end
+                if not C.Readable(token) then classToken=token end
+                if not C.Readable(id) then classID=id end
+            end
+        end
     end
 
     local selectColor=useHealthColor and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean
-    local hasNativeColor,r,g,b
-    if useHealthColor then hasNativeColor,r,g,b=TargetTargetNativeColor(classID,playerResult) end
-    if not hasNativeColor then r,g,b=0,1,.42745101451874 end
-    local function SelectRGB(match, classColor)
-        -- UnitIsUnit can return an opaque boolean in instances. The color
-        -- selector can combine it with the previous RGB without exposing it to Lua.
-        r=selectColor(match,classColor.r,r)
-        g=selectColor(match,classColor.g,g)
-        b=selectColor(match,classColor.b,b)
+    local hasNativeColor,r,g,b=false,0,1,.42745101451874
+    local function SelectRGB(match,red,green,blue)
+        -- Keep restricted unit comparisons and color components in the client.
+        r=selectColor(match,red,r)
+        g=selectColor(match,green,g)
+        b=selectColor(match,blue,b)
         hasNativeColor=true
     end
-    if selectColor and color and not C.Readable(playerResult) then
-        SelectRGB(playerResult,color)
+    if useHealthColor and (player or not C.Readable(playerResult)) then
+        local native=TargetTargetColorFromToken(classToken) or TargetTargetColorFromID(classID)
+        if not native and color and not selectColor and CreateColor then
+            native=CreateColor(color.r,color.g,color.b,1)
+        end
+        if native then
+            local red,green,blue=native:GetRGB()
+            if player then
+                r,g,b=red,green,blue;hasNativeColor=true
+            elseif selectColor then
+                SelectRGB(playerResult,red,green,blue)
+            elseif C_CurveUtil and C_CurveUtil.EvaluateColorFromBoolean and CreateColor then
+                local selected=C_CurveUtil.EvaluateColorFromBoolean(playerResult,native,CreateColor(r,g,b,1))
+                r,g,b=selected:GetRGB();hasNativeColor=true
+            end
+        elseif selectColor and color and not C.Readable(playerResult) then
+            SelectRGB(playerResult,color.r,color.g,color.b)
+        end
     end
     if UnitIsUnit then
         local raid=IsInRaid and IsInRaid()
         local prefix=raid and "raid" or "party"
-        local count=raid and GetNumGroupMembers and GetNumGroupMembers() or 4
+        local count=raid and GetNumGroupMembers and GetNumGroupMembers()
+            or (GetNumSubgroupMembers and GetNumSubgroupMembers() or 4)
         for i=0,count do
             local member=i==0 and "player" or prefix..i
-            if i==0 or C.Bool(UnitExists(member)) then
-                local ok,match=pcall(UnitIsUnit,"targettarget",member)
-                if ok then
-                    if C.Readable(match) then
-                        if match then
-                            local memberColor=ClassColorForToken(member) or color
-                            if memberColor then return true,memberColor end
-                            player=true
-                        end
-                    elseif selectColor then
-                        local memberColor=ClassColorForToken(member)
-                        if memberColor then SelectRGB(match,memberColor) end
+            local ok,match=pcall(UnitIsUnit,"targettarget",member)
+            if ok then
+                if C.Readable(match) then
+                    if match then
+                        local memberColor=ClassColorForToken(member) or color
+                        if memberColor then return true,memberColor end
+                        player=true
                     end
+                elseif selectColor then
+                    local memberColor=ClassColorForToken(member)
+                    if memberColor then SelectRGB(match,memberColor.r,memberColor.g,memberColor.b) end
                 end
             end
         end
