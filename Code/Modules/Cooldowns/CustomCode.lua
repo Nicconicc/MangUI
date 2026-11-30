@@ -243,28 +243,29 @@ function C.CreateGlow(parent,icon)
     frame:SetFrameLevel(parent:GetFrameLevel()+25)
     frame.glowIcon=icon
     local band=frame:CreateTexture(nil,"OVERLAY");frame.glowBand=band
-    band:SetTexture(M.ART.."UI\\MonitorInsetGlow.blp");band:SetBlendMode("ADD")
+    band:SetTexture(M.ART.."UI\\MonitorActivationGlow.blp");band:SetBlendMode("ADD")
     frame:Hide();return frame
+end
+local function SetGlowBounds(band,anchor)
+    local width,height=anchor:GetSize()
+    -- The silhouette occupies the central 80% of each atlas cell.
+    local x=Public(width) and width and width>0 and width/8 or 5
+    local y=Public(height) and height and height>0 and height/8 or 5
+    band:ClearAllPoints()
+    band:SetPoint("TOPLEFT",anchor,"TOPLEFT",-x,y)
+    band:SetPoint("BOTTOMRIGHT",anchor,"BOTTOMRIGHT",x,-y)
 end
 local function AnchorGlow(frame)
     local icon=frame.glowIcon
-    local cell,anchor,clip
-    if icon then cell,anchor,clip=M.MasqueIcons.GlowGeometry(icon)end
+    local cell,anchor
+    if icon then cell,anchor=M.MasqueIcons.GlowGeometry(icon)end
     cell,anchor=cell or 0,anchor or icon or frame
-    if frame.glowCell==cell and frame.glowAnchor==anchor and frame.glowClip==clip then return end
+    if frame.glowCell==cell and frame.glowAnchor==anchor then return end
     local band=frame.glowBand
     local x,y=(cell%4)*128,math.floor(cell/4)*128
     band:SetTexCoord((x+4)/512,(x+124)/512,(y+4)/512,(y+124)/512)
-    band:ClearAllPoints()
-    if not pcall(band.SetAllPoints,band,anchor)then band:SetAllPoints(frame)end
-    if frame.glowMask and frame.glowMask~=clip then
-        pcall(band.RemoveMaskTexture,band,frame.glowMask)
-        frame.glowMask=nil
-    end
-    if clip and not frame.glowMask and band.AddMaskTexture and pcall(band.AddMaskTexture,band,clip)then
-        frame.glowMask=clip
-    end
-    frame.glowCell,frame.glowAnchor,frame.glowClip=cell,anchor,clip
+    if not pcall(SetGlowBounds,band,anchor)then SetGlowBounds(band,frame)end
+    frame.glowCell,frame.glowAnchor=cell,anchor
 end
 function C.PaintGlow(frame,enabled,color,now)
     frame:SetShown(enabled==true)

@@ -141,7 +141,7 @@ function K.Reparent(icon, parent)
     if entry and entry.frame and entry.frame:GetParent() ~= parent then Queue(entry) end
 end
 
--- Cells in MangUI's inset glow atlas. Known masks use their own silhouette
+-- Cells in MangUI's glow atlas. Known masks use their own silhouette
 -- and anchors, including the offset mask variants of Floating Light.
 local glowShapes = {Square=1,Classic=1,Modern=2,["Modern-Lite"]=2,Circle=3,Hexagon=4,["Hexagon-Rotated"]=5}
 local glowMasks = {
@@ -156,9 +156,9 @@ function K.GlowGeometry(icon)
     local entry = entries[icon]
     if not entry or entry.failed or not entry.frame then return end
     local now = GetTime()
-    if now < (entry.glowRefresh or 0) then return entry.glowCell,entry.glowAnchor,entry.glowClip end
+    if now < (entry.glowRefresh or 0) then return entry.glowCell,entry.glowAnchor end
     entry.glowRefresh = now + .25
-    local ok, cell, anchor, clip = pcall(function()
+    local ok, cell, anchor = pcall(function()
         local config = entry.frame._MSQ_CFG
         local skin = config and config.Enabled and config.Skin
         if not skin then return end
@@ -178,11 +178,11 @@ function K.GlowGeometry(icon)
             local known=glowMasks[custom] or masqueMaskShapes[standard]
             if known then return known,mask end
         end
-        return glowShapes[skin.Shape],icon,mask
+        return glowShapes[skin.Shape],mask or icon
     end)
-    if not ok then cell,anchor,clip=nil,nil,nil end
-    entry.glowCell,entry.glowAnchor,entry.glowClip=cell,anchor,clip
-    return cell,anchor,clip
+    if not ok then cell,anchor=nil,nil end
+    entry.glowCell,entry.glowAnchor=cell,anchor
+    return cell,anchor
 end
 
 function K.AuraKey(spec)
