@@ -84,6 +84,7 @@ local function Apply(entry)
     end
     entry.appliedWidth, entry.appliedHeight = entry.width, entry.height
     entry.refresh = nil
+    entry.glowRefresh = nil
 end
 
 local function TryApply(entry)
@@ -140,47 +141,48 @@ function K.Reparent(icon, parent)
     if entry and entry.frame and entry.frame:GetParent() ~= parent then Queue(entry) end
 end
 
-local glowShapes = {
-    Circle="Circle", Hexagon="Hexagon", ["Hexagon-Rotated"]="Hexagon-Rotated",
-    Modern="Modern", ["Modern-Lite"]="Modern", Square="Square", Classic="Square",
+-- Cells in MangUI's inset glow atlas. Known masks use their own silhouette
+-- and anchors, including the offset mask variants of Floating Light.
+local glowShapes = {Square=1,Classic=1,Modern=2,["Modern-Lite"]=2,Circle=3,Hexagon=4,["Hexagon-Rotated"]=5}
+local glowMasks = {
+    ["glassroundedsquare\\iconmask"]=6, ["glasshexagon\\iconmask"]=7,
+    ["gildedshield\\iconmask"]=8, ["goldengale\\iconmask"]=9,
+    ["glassfloating\\iconmask"]=10, ["glassfloating\\iconmaskoval"]=11,
+    ["glassfloating\\iconmaskpetal"]=12, ["glassfloating\\iconmaskcloud"]=13,
+    ["metalhexagon\\base\\mask"]=14, ["circulararrow\\base\\mask"]=15,
 }
-function K.GlowBorder(icon)
+local masqueMaskShapes = {square=1,modern=2,circle=3,hexagon=4,["hexagon-rotated"]=5}
+function K.GlowGeometry(icon)
     local entry = entries[icon]
-    if not entry or entry.failed or not entry.normal then return end
+    if not entry or entry.failed or not entry.frame then return end
     local now = GetTime()
-    if now < (entry.borderRefresh or 0) then return entry.glowBorder end
-    entry.borderRefresh = now + .25
-    local ok, texture, width, height = pcall(function()
+    if now < (entry.glowRefresh or 0) then return entry.glowCell,entry.glowAnchor,entry.glowClip end
+    entry.glowRefresh = now + .25
+    local ok, cell, anchor, clip = pcall(function()
         local config = entry.frame._MSQ_CFG
-        local skin = config and config.Skin
+        local skin = config and config.Enabled and config.Skin
         if not skin then return end
-        local highlight = skin.Highlight
-        if type(highlight)=="table" and config.GetTypeSkin then highlight=config:GetTypeSkin(highlight)end
-        local path = type(highlight)=="table" and highlight.Texture
-        local w,h
-        -- The MangUITools glass Hover assets have a clear center and follow
-        -- the exact outlines, including rounded corners and shield points.
-        if type(path)=="string" and path:lower():find("manguitools\\media\\masque\\",1,true)
-            and path:lower():match("\\hover$") then
-            w,h=highlight.Width or 36,highlight.Height or 36
-        else
-            local shape=glowShapes[skin.Shape] or "Modern"
-            path="Interface\\AddOns\\Masque\\Textures\\"..shape.."\\SpellAlert-AltGlow"
-            local alert=type(skin.SpellAlert)=="table" and skin.SpellAlert
-            local alt=alert and type(alert.AltGlow)=="table" and alert.AltGlow
-            w,h=alt and alt.Width or 49,alt and alt.Height or 49
+        local mask
+        if icon.GetMaskTexture and (not icon.GetNumMaskTextures or icon:GetNumMaskTextures()>0) then
+            mask=icon:GetMaskTexture(1)
         end
-        if config.GetScaleSize then w,h=config:GetScaleSize(w,h)end
-        return M:TextureFile(path),w,h
+        local path = mask and mask.GetTexture and mask:GetTexture()
+        if mask and type(path)~="string" then
+            local definition=skin.Mask
+            path=type(definition)=="table" and definition.Texture or definition
+        end
+        if type(path)=="string" then
+            path=path:lower():gsub("/", "\\"):gsub("%.tga$", ""):gsub("%.blp$", "")
+            local custom=path:match("manguitools\\media\\masque\\(.+)$")
+            local standard=path:match("\\masque\\textures\\([^\\]+)\\mask$")
+            local known=glowMasks[custom] or masqueMaskShapes[standard]
+            if known then return known,mask end
+        end
+        return glowShapes[skin.Shape],icon,mask
     end)
-    if ok and texture then
-        local old = entry.glowBorder
-        if old and old.texture==texture and old.width==width and old.height==height then return old end
-        entry.glowBorder = {texture=texture,width=width,height=height}
-    else
-        entry.glowBorder = nil
-    end
-    return entry.glowBorder
+    if not ok then cell,anchor,clip=nil,nil,nil end
+    entry.glowCell,entry.glowAnchor,entry.glowClip=cell,anchor,clip
+    return cell,anchor,clip
 end
 
 function K.AuraKey(spec)

@@ -258,7 +258,7 @@ function O.PaintAuraOptions(view,slot,entry,triggered,count,now,play)
     local full=triggered and entry.maxStackGlow and count and count>=math.max(2,entry.maxStacks or 2)
     local glow=triggered and (full or entry.triggerGlow==true)
     local color=full and (entry.maxStackGlowColor or {1,1,1,1}) or entry.triggerGlowColor
-    if glow and not slot.optionGlow then slot.optionGlow=M.CustomMonitor.CreateGlow(slot.optionGlowParent or slot.base)end
+    if glow and not slot.optionGlow then slot.optionGlow=M.CustomMonitor.CreateGlow(slot.optionGlowParent or slot.base,slot.texture)end
     if slot.optionGlow then M.CustomMonitor.PaintGlow(slot.optionGlow,glow,color,now)end
     slot.texture:SetDesaturated(entry.reverseDisplay==true and triggered or not triggered and entry.reverseDisplay~=true)
     if slot.optionEntry~=entry then slot.optionEntry,slot.optionActive=entry,nil end

@@ -238,33 +238,50 @@ function C.Apply(o,slot,preview,loaded)
     end
     return result
 end
-function C.CreateGlow(parent)
+function C.CreateGlow(parent,icon)
     local frame=CreateFrame("Frame",nil,parent);frame:SetAllPoints();frame:EnableMouse(false)
     frame:SetFrameLevel(parent:GetFrameLevel()+25)
-    local edge=frame:CreateTexture(nil,"OVERLAY");frame.edge=edge
-    edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border");edge:SetBlendMode("ADD")
-    edge:SetSize(72,72);edge:SetPoint("CENTER")
-    -- A soft inward band adds readable weight without filling the icon center.
-    local inner=frame:CreateTexture(nil,"OVERLAY");frame.inner=inner
-    inner:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\MonitorInnerGlow.tga"));inner:SetBlendMode("ADD")
-    inner:SetAllPoints(frame)
+    frame.glowIcon=icon
+    local band=frame:CreateTexture(nil,"OVERLAY");frame.glowBand=band
+    band:SetTexture(M.ART.."UI\\MonitorInsetGlow.blp");band:SetBlendMode("ADD")
     frame:Hide();return frame
+end
+local function AnchorGlow(frame)
+    local icon=frame.glowIcon
+    local cell,anchor,clip
+    if icon then cell,anchor,clip=M.MasqueIcons.GlowGeometry(icon)end
+    cell,anchor=cell or 0,anchor or icon or frame
+    if frame.glowCell==cell and frame.glowAnchor==anchor and frame.glowClip==clip then return end
+    local band=frame.glowBand
+    local x,y=(cell%4)*128,math.floor(cell/4)*128
+    band:SetTexCoord((x+4)/512,(x+124)/512,(y+4)/512,(y+124)/512)
+    band:ClearAllPoints()
+    if not pcall(band.SetAllPoints,band,anchor)then band:SetAllPoints(frame)end
+    if frame.glowMask and frame.glowMask~=clip then
+        pcall(band.RemoveMaskTexture,band,frame.glowMask)
+        frame.glowMask=nil
+    end
+    if clip and not frame.glowMask and band.AddMaskTexture and pcall(band.AddMaskTexture,band,clip)then
+        frame.glowMask=clip
+    end
+    frame.glowCell,frame.glowAnchor,frame.glowClip=cell,anchor,clip
 end
 function C.PaintGlow(frame,enabled,color,now)
     frame:SetShown(enabled==true)
     if not enabled then return end
     local level=frame:GetParent():GetFrameLevel()+25
     if frame:GetFrameLevel()~=level then frame:SetFrameLevel(level)end
+    AnchorGlow(frame)
     local c=color or {1,.82,0,1};local pulse=math.sin((now or GetTime())*6)
     local prior=frame.monitorGlowColor
     if not prior or prior[1]~=c[1]or prior[2]~=c[2]or prior[3]~=c[3]or prior[4]~=c[4]then
-        frame.edge:SetVertexColor(c[1],c[2],c[3],c[4]);frame.inner:SetVertexColor(c[1],c[2],c[3],c[4])
+        frame.glowBand:SetVertexColor(c[1],c[2],c[3],c[4])
         prior=prior or {};frame.monitorGlowColor=prior
         prior[1],prior[2],prior[3],prior[4]=c[1],c[2],c[3],c[4]
     end
-    frame.edge:SetAlpha(.7+.25*pulse);frame.inner:SetAlpha(.85+.12*pulse)
+    frame.glowBand:SetAlpha(.85+.12*pulse)
 end
 function C.Glow(slot,enabled)
-    if not slot.customGlow then slot.customGlow=C.CreateGlow(slot)end
+    if not slot.customGlow then slot.customGlow=C.CreateGlow(slot,slot.texture)end
     C.PaintGlow(slot.customGlow,enabled)
 end

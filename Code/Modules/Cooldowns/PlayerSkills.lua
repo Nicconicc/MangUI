@@ -902,38 +902,16 @@ local function ListenForCountdownEnd(slot,timer,auraTracker)
         end
     end)
 end
-local function ApplySkillGlowBorder(glow,border)
-    if glow.skinBorder==border then return end
-    glow.skinBorder=border
-    if border then
-        glow.edge:SetTexture(border.texture)
-        glow.edge:SetTexCoord(0,1,0,1);glow.edge:SetSize(border.width+4,border.height+4)
-        glow.edge:SetDesaturated(true)
-        glow.inner:SetTexture(border.texture)
-        glow.inner:ClearAllPoints();glow.inner:SetPoint("CENTER")
-        glow.inner:SetSize(math.max(1,border.width-4),math.max(1,border.height-4))
-        glow.inner:SetDesaturated(true);glow.inner:Show()
-    else
-        glow.edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-        glow.edge:SetTexCoord(0,1,0,1);glow.edge:SetSize(72,72)
-        glow.edge:SetDesaturated(false)
-        glow.inner:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\MonitorInnerGlow.tga"))
-        glow.inner:ClearAllPoints()
-        glow.inner:SetAllPoints(glow)
-        glow.inner:SetDesaturated(false);glow.inner:Show()
-    end
-end
-local function PaintSkillGlow(slot,glow,enabled,color,now)
+local function PaintSkillGlow(glow,enabled,color,now)
     M.CustomMonitor.PaintGlow(glow,enabled,color or whiteGlow,now)
-    if enabled then ApplySkillGlowBorder(glow,M.MasqueIcons.GlowBorder(slot.texture))end
 end
 local function CreateNativeGlowDisplay(slot,marker)
     -- The marker observes the aura, but the glow belongs to MangUI's slot.
-    local glow=M.CustomMonitor.CreateGlow(slot)
+    local glow=M.CustomMonitor.CreateGlow(slot,slot.texture)
     glow:SetFrameLevel(slot:GetFrameLevel()+25)
     return {glow=glow,marker=marker}
 end
-local function PaintNativeGlow(slot,display,enabled,now,color)
+local function PaintNativeGlow(display,enabled,now,color)
     if not display or not display.glow then return end
     local glow,marker=display.glow,display.marker
     local visible=enabled and marker and Safe(marker.IsVisible,marker)
@@ -941,12 +919,12 @@ local function PaintNativeGlow(slot,display,enabled,now,color)
         if not Readable(visible) then
             if glow.SetAlphaFromBoolean then
                 glow:SetAlphaFromBoolean(visible,1,0)
-                PaintSkillGlow(slot,glow,true,color,now)
+                PaintSkillGlow(glow,true,color,now)
                 return
             end
         elseif visible then
             glow:SetAlpha(1)
-            PaintSkillGlow(slot,glow,true,color,now)
+            PaintSkillGlow(glow,true,color,now)
             return
         end
     end
@@ -2211,12 +2189,12 @@ local function PaintRestrictedStackGlow(slot,count,threshold,now)
     end
     local shown=type(alpha)=="number"
     if shown and not slot.restrictedStackGlow then
-        slot.restrictedStackGlow=M.CustomMonitor.CreateGlow(slot)
+        slot.restrictedStackGlow=M.CustomMonitor.CreateGlow(slot,slot.texture)
         slot.restrictedStackGlow:SetFrameLevel(slot:GetFrameLevel()+25)
     end
     if slot.restrictedStackGlow then
         if shown then M.CustomMonitor.SetVisual(slot.restrictedStackGlow,"SetAlpha",alpha)end
-        PaintSkillGlow(slot,slot.restrictedStackGlow,shown,slot.entry.maxStackGlowColor,now)
+        PaintSkillGlow(slot.restrictedStackGlow,shown,slot.entry.maxStackGlowColor,now)
     end
 end
 
@@ -2237,12 +2215,12 @@ local function PaintTriggerGlow(slot,shouldGlow,watchCooldown,now,color)
             shouldGlow=true;alpha=1
         end
     end
-    if shouldGlow and not slot.customGlow then slot.customGlow=M.CustomMonitor.CreateGlow(slot)end
+    if shouldGlow and not slot.customGlow then slot.customGlow=M.CustomMonitor.CreateGlow(slot,slot.texture)end
     if slot.customGlow then
         local level=slot:GetFrameLevel()+25
         if slot.customGlow:GetFrameLevel()~=level then slot.customGlow:SetFrameLevel(level)end
         M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",alpha)
-        PaintSkillGlow(slot,slot.customGlow,shouldGlow,color,now)
+        PaintSkillGlow(slot.customGlow,shouldGlow,color,now)
     end
 end
 
@@ -2676,11 +2654,10 @@ function S.Paint(view,o,animateOnly)
         end
         if slot.entry.type=="custom"then
             if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
-            for _,display in ipairs(slot.nativeGlows or {})do PaintNativeGlow(slot,display,false,now)end
-            for _,display in ipairs(slot.nativeStacks or {})do PaintNativeGlow(slot,display,false,now)end
-            PaintNativeGlow(slot,slot.effectNativeGlow,false,now)
-            PaintNativeGlow(slot,slot.effectNativeStack,false,now)
-            if slot.customGlow then ApplySkillGlowBorder(slot.customGlow,nil)end
+            for _,display in ipairs(slot.nativeGlows or {})do PaintNativeGlow(display,false,now)end
+            for _,display in ipairs(slot.nativeStacks or {})do PaintNativeGlow(display,false,now)end
+            PaintNativeGlow(slot.effectNativeGlow,false,now)
+            PaintNativeGlow(slot.effectNativeStack,false,now)
             ClearCooldown(slot.cooldown);slot.duration=nil
             local result=M.CustomMonitor.Apply(o,slot,view.preview)
             if not view.preview then
@@ -2791,16 +2768,16 @@ function S.Paint(view,o,animateOnly)
             PaintTriggerGlow(slot,proc or full or false,trigger and IsSpellIcon(entry),now,color)
             PaintRestrictedStackGlow(slot,count,threshold,now)
             for _,display in ipairs(slot.nativeGlows or {})do
-                PaintNativeGlow(slot,display,trigger and not full and useNative,now,entry.triggerGlowColor)
+                PaintNativeGlow(display,trigger and not full and useNative,now,entry.triggerGlowColor)
             end
             local useNativeEffect=IsSpellIcon(entry) and slot.effect and not slot.effectNeedsBind and not effectVisible
-            PaintNativeGlow(slot,slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
+            PaintNativeGlow(slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
             for _,display in ipairs(slot.nativeStacks or {})do
-                PaintNativeGlow(slot,display,threshold and useNative and display.threshold==threshold,now,entry.maxStackGlowColor)
+                PaintNativeGlow(display,threshold and useNative and display.threshold==threshold,now,entry.maxStackGlowColor)
             end
             local display=slot.effectNativeStack
             if display and display.glow then
-                PaintNativeGlow(slot,display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
+                PaintNativeGlow(display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
             end
             if not view.preview and (entry.soundEnabled or entry.onlyWhenTriggered) then
                 local soundActive,expires,nativeTimer=active,active and slot.expires or nil
