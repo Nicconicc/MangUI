@@ -230,7 +230,7 @@ function C.Apply(o,slot,preview,loaded)
     local result=preview and {show=true,glow=false,count=1}or (loaded~=false and record and record.result)or {show=false}
     slot.customResult=result;slot.show=result.show;slot.condition=result.show;slot.active=result.show
     slot:SetShown(result.show)
-    slot.expires=result.expirationTime;slot.stacks=result.count;slot.faded=false;slot.rawKnown=true
+    slot.expires=result.expirationTime;slot.faded=false;slot.rawKnown=true
     slot.texture:SetTexture(M:TextureFile(result.icon or slot.customFallbackIcon or 134400))
     if record and not preview then
         if o.spec.parent~="playerOtherMonitor" or M.PlayerOtherMonitor.SoundAllowed(o,record.entry)then Sound(slot,record,result)
@@ -240,18 +240,21 @@ function C.Apply(o,slot,preview,loaded)
 end
 function C.CreateGlow(parent)
     local frame=CreateFrame("Frame",nil,parent);frame:SetAllPoints();frame:EnableMouse(false)
+    frame:SetFrameLevel(parent:GetFrameLevel()+25)
     local edge=frame:CreateTexture(nil,"OVERLAY");frame.edge=edge
     edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border");edge:SetBlendMode("ADD")
     edge:SetSize(72,72);edge:SetPoint("CENTER")
     -- A soft inward band adds readable weight without filling the icon center.
     local inner=frame:CreateTexture(nil,"OVERLAY");frame.inner=inner
     inner:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\MonitorInnerGlow.tga"));inner:SetBlendMode("ADD")
-    inner:SetPoint("TOPLEFT",-2,2);inner:SetPoint("BOTTOMRIGHT",2,-2)
+    inner:SetAllPoints(frame)
     frame:Hide();return frame
 end
 function C.PaintGlow(frame,enabled,color,now)
     frame:SetShown(enabled==true)
     if not enabled then return end
+    local level=frame:GetParent():GetFrameLevel()+25
+    if frame:GetFrameLevel()~=level then frame:SetFrameLevel(level)end
     local c=color or {1,.82,0,1};local pulse=math.sin((now or GetTime())*6)
     local prior=frame.monitorGlowColor
     if not prior or prior[1]~=c[1]or prior[2]~=c[2]or prior[3]~=c[3]or prior[4]~=c[4]then

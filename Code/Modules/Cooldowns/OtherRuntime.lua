@@ -556,25 +556,35 @@ TrackEquipment=function(changed)
         EquipCooldown(item,now)
     end
 end
-local function Equipment(slot,auras,now,weaponAuras)
-    local active,expires,stacks,cdExpires,hasFixed=false,nil,nil,nil,false
+local function Equipment(slot,auras,now,weaponAuras,trackStacks)
+    local active,expires,hasFixed=false,nil,false
+    local duration,stacks
+    local cdExpires
     cdExpires=PublicCooldown(slot.item,now)
     local swap=TimerRecord(slot.item,"equip",604800,now)
     if swap and swap.expires>now then cdExpires=math.max(cdExpires or 0,swap.expires)end
     if cdExpires then hasFixed=true end
     for spell,effect in pairs(slot.item.effects)do
         local aura=auras and auras.byID[spell]
-        if (slot.entry.slot==16 or slot.entry.slot==17)and weaponAuras[spell]then aura=weaponAuras[spell][slot.entry.slot]end
+        if (slot.item.slot==16 or slot.item.slot==17)and weaponAuras[spell]then aura=weaponAuras[spell][slot.item.slot]end
         if aura then
             local finish=Number(aura.expirationTime)
-            if not expires or (finish and finish>expires)then expires=finish;stacks=aura.applications end
-            active=true
+            if not finish or finish==0 or finish>now then
+                if not expires or (finish and finish>expires)then
+                    expires,duration=finish,Number(aura.duration)
+                    if trackStacks then stacks=aura.applications end
+                end
+                active=true
+            else aura=nil end
         end
         if effect.cooldown and effect.cooldown>0 then hasFixed=true end
         local finish=Timer(slot,spell,effect.cooldown,aura,now)
         if finish and (not cdExpires or finish>cdExpires)then cdExpires=finish end
     end
-    slot.active=active;slot.expires=active and expires or cdExpires;slot.stacks=active and stacks or nil
+    slot.active=active;slot.itemCooldownEnd=cdExpires
+    if active then slot.expires=expires and expires>0 and expires or nil;slot.auraDuration=duration
+    else slot.expires=cdExpires;slot.auraDuration=nil end
+    slot.stacks=stacks
     slot.faded=not active and hasFixed and cdExpires~=nil and cdExpires>now or false
     slot.fixedCooldown=hasFixed;slot.condition=active;slot.show=active or slot.faded;slot.rawKnown=auras~=nil
 end
@@ -607,16 +617,6 @@ function O.RefreshSkillEntries(o,now)
         local entry=slot.entry
         if entry and entry.type=="equipment" then
             Equipment(slot,playerAuras,now,weaponAuras or {})
-            slot.spellCount=slot.stacks
-            slot.auraDuration=nil
-            if slot.active and playerAuras then
-                for id in pairs(slot.item.effects)do
-                    local aura=weaponAuras and weaponAuras[id] and weaponAuras[id][entry.slot] or playerAuras.byID[id]
-                    if aura and Number(aura.expirationTime)==slot.expires then
-                        slot.auraDuration=Number(aura.duration);break
-                    end
-                end
-            end
             M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(slot.item.icon or 134400))
         elseif entry and entry.type=="stance" then
             local form=stanceID~=nil and (slot.spellID==stanceID or (stanceName and stanceName==slot.auraMatchName))
@@ -704,7 +704,7 @@ local function Refresh(view,o,now,combat)
             local changed
             if kind=="equipment"then
                 if refreshEquipment then
-                    Equipment(slot,equipmentAuras,now,o.weaponAuras or {})
+                    Equipment(slot,equipmentAuras,now,o.weaponAuras or {},true)
                     if slot.faded and (not o.nextEquipmentExpiry or slot.expires<o.nextEquipmentExpiry) then
                         o.nextEquipmentExpiry=slot.expires
                     end

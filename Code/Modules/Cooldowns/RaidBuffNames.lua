@@ -16,7 +16,7 @@ local seeds={1243,1244,1245,2791,10937,10938,25389,48161,21562,21564,25392,48162
     20217,25898,20911,25899,976,10957,10958,25433,48169,27683,39374,14752,14818,14819,27841,25312,48073,
     6673,5242,6192,11549,11550,11551,25289,2048,47436,469,47439,57330,57623,
     6307,7804,7805,11766,11767,27268,47982,19506,30809,17007,24932,55610,19574,57399,
-    21562,1459,1126,462854,381748,381732,15473,6673,264764,465,32223,52127,32593,32594,974,97462}
+    21562,1459,1126,462854,381748,381732,15473,6673,264764,465,32223,52127,32593,32594,974,97462,32182,2825}
 local function Saved()
     local interface=M.Compat.interface
     if not cacheKey or cacheInterface~=interface then
@@ -195,7 +195,17 @@ local function Refresh()
     if o then o.nextInfo=0;I.Paint(view,o,false)end
     local vulnerability=view and view.nodes.raidVulnerabilityIcons
     if vulnerability and M.RaidVulnerability then vulnerability.nextInfo=0;M.RaidVulnerability.Paint(view,vulnerability,false)end
-    if M.editor and M.editor.window:IsShown()and (M.selection=="raidBuffs"or M.selection=="receivedBuffs"or M.selection=="raidVulnerability")then M:RefreshProperties()end
+    local received=view and view.nodes.receivedBuffsIcons
+    if received and received.monitorDirty then
+        for _,slot in ipairs(received.skillIcons)do
+            if slot.entry and slot.needsInfo then slot.nextInfo=0 end
+        end
+        M.PlayerSkillMonitor.InvalidateMonitor(received,"info",true)
+    end
+    if M.editor and M.editor.window:IsShown()then
+        if M.selection=="receivedBuffs"then M:RefreshEditor()
+        elseif M.selection=="raidBuffs"or M.selection=="raidVulnerability"then M:RefreshProperties()end
+    end
 end
 local function Scan()
     if InCombatLockdown()then return end

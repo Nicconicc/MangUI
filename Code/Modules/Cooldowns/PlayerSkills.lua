@@ -31,10 +31,11 @@ end
 local function TriggerGlowEnabled(entry)
     return entry.triggerGlow==true or (entry.type=="usable" and entry.triggerGlow==nil)
 end
-local function StackGlowThreshold(entry,automatic)
-    if entry.maxStackGlow~=true then return end
-    if entry.maxStacks and entry.maxStacks>0 then return entry.maxStacks end
-    if automatic and automatic>1 then return automatic end
+local function TracksStacks(entry)
+    return auraTypes[entry.type]~=nil or effectTypes[entry.type]~=nil
+end
+local function StackGlowThreshold(entry)
+    if TracksStacks(entry) and entry.maxStackGlow==true then return math.max(2,entry.maxStacks or 2)end
 end
 local function Readable(v)return not issecretvalue or not issecretvalue(v)end
 local function Number(v)return Readable(v) and type(v)=="number" and v or nil end
@@ -844,51 +845,10 @@ end
 local function CountFont(label)
     Font(label);label:SetShadowColor(0,0,0,0);label:SetShadowOffset(0,0)
 end
-local function CountText(label,value,showSingle,hideZero)
+local function CountText(label,value)
     if not Readable(value)then label.monitorTextValid=nil;label:SetFormattedText("%d",value);return end
     local count=Number(value)
-    M.CustomMonitor.SetText(label,count and count>=(hideZero and 1 or 0)and (showSingle or count>1)and tostring(count)or "")
-end
--- Summon abilities use their live guardian count in the same place as spell
--- charges. Register only verified client mechanics; other spells keep charges.
--- Hawk Shot's player aura is the server-maintained guardian census, including
--- staggered expiry, replacement and reloads. Never infer it from the spell CD
--- or refresh both guardians' lifetimes when another hawk is summoned.
-S.summonCountRules={
-    {interfaces={[38001]=true,[38002]=true},spellIDs={[1284199]=true},
-        referenceSpell=1284199,unit="player",auraIDs={[1284379]=true}},
-}
-function S.SummonCount(slot)
-    local interface=M.Compat.interface or 0
-    for _,rule in ipairs(S.summonCountRules)do
-        if rule.interfaces[interface]then
-            local matches=slot.spellID and rule.spellIDs[slot.spellID]
-            if not matches then
-                local name=M.PetBuffs.SpellInfo(tostring(rule.referenceSpell))
-                matches=name and slot.spellName==name
-            end
-            if matches then
-                for index=1,255 do
-                    local aura=M.Compat.Aura(rule.unit,index,"HELPFUL");if not aura then break end
-                    local id=aura.spellId;if type(id)=="nil"then id=aura.spellID end
-                    if Readable(id)and rule.auraIDs[id]then
-                        local source=aura.sourceUnit
-                        local own=Readable(source)and (source==nil or source=="player"or
-                            (UnitIsUnit and M.Compat.Bool(Safe(UnitIsUnit,source,"player"))))
-                        if own then
-                            local expires=Number(aura.expirationTime)
-                            if not expires or expires==0 or expires>GetTime()then
-                                local count=aura.applications
-                                if not Readable(count)then return count end
-                                return math.max(1,Number(count)or 1)
-                            end
-                        end
-                    end
-                end
-                return 0
-            end
-        end
-    end
+    M.CustomMonitor.SetText(label,count and count>1 and tostring(count)or "")
 end
 -- Keep the visual the same size. The aura group's right edge is one unit
 -- from its origin while empty and moves off screen on a match. Only the
@@ -951,7 +911,7 @@ local function ApplySkillGlowBorder(glow,border)
         glow.edge:SetDesaturated(true)
         glow.inner:SetTexture(border.texture)
         glow.inner:ClearAllPoints();glow.inner:SetPoint("CENTER")
-        glow.inner:SetSize(border.width,border.height)
+        glow.inner:SetSize(math.max(1,border.width-4),math.max(1,border.height-4))
         glow.inner:SetDesaturated(true);glow.inner:Show()
     else
         glow.edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
@@ -959,7 +919,7 @@ local function ApplySkillGlowBorder(glow,border)
         glow.edge:SetDesaturated(false)
         glow.inner:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\MonitorInnerGlow.tga"))
         glow.inner:ClearAllPoints()
-        glow.inner:SetPoint("TOPLEFT",-2,2);glow.inner:SetPoint("BOTTOMRIGHT",2,-2)
+        glow.inner:SetAllPoints(glow)
         glow.inner:SetDesaturated(false);glow.inner:Show()
     end
 end
@@ -1209,7 +1169,16 @@ function S.LearnedSpell(name)
     return id,icon
 end
 local function Resolve(slot,entry)
-    local name,id,icon=M.PetBuffs.SpellInfo(entry.value)
+    local name,id,icon
+    local received=slot.masqueGroup=="receivedBuffs"
+    if received then
+        name,id,icon=M.RaidBuffMonitor.ResolveName(entry.value)
+        local observed=slot.receivedAura
+        if observed and observed.value==entry.value then
+            id,icon=id or observed.id,observed.icon or icon
+        else slot.receivedAura=nil end
+        if entry.value~="" and not id then M.RaidBuffMonitor.RequestBuffName(entry.value)end
+    else name,id,icon=M.PetBuffs.SpellInfo(entry.value) end
     if entry.type=="equipment" and M.PlayerOtherMonitor then
         local _,itemName,itemIcon=M.PlayerOtherMonitor.Item(entry.slot or 13)
         name,icon=itemName,itemIcon
@@ -1218,7 +1187,8 @@ local function Resolve(slot,entry)
     if not Readable(id) then id=nil end
     if name and (entry.type=="cooldown" or entry.type=="usable" or effectTypes[entry.type]~=nil or auraTypes[entry.type])then
         local current,currentIcon=S.LearnedSpell(name)
-        id,icon=current or id,currentIcon or icon
+        if received then icon=icon or currentIcon
+        else id,icon=current or id,currentIcon or icon end
     end
     if slot.auraInput~=entry.value or slot.auraEntryType~=entry.type or (slot.spellID and slot.spellID~=id) then
         slot.observedAuraIDs=nil;slot.debuffObservedDuration=nil;slot.debuffFinish=nil;slot.debuffCast=nil
@@ -1276,7 +1246,9 @@ local function BindEffect(slot)
     slot.boundEffect=nil
     if not effect or not next(effect.ids) or not NativeAurasAvailable() then slot.resettingSoundTimer=nil;return end
     local useLayout=effect.timedOnly==true and M.Compat.interface==16001 and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate)~=nil
-    if slot.effectUsesLayout~=useLayout then
+    local tracksStacks=TracksStacks(slot.entry)
+    local variant=(useLayout and 1 or 0)+(tracksStacks and 2 or 0)
+    if slot.effectVariant~=variant then
         slot.effectVariants=slot.effectVariants or {}
         if native then
             native:Hide()
@@ -1285,11 +1257,11 @@ local function BindEffect(slot)
             if display and display.glow then display.glow:Hide()end
             local previous={}
             for _,field in ipairs(effectVariantFields)do previous[field]=slot[field]end
-            slot.effectVariants[slot.effectUsesLayout]=previous
+            slot.effectVariants[slot.effectVariant]=previous
         end
-        local saved=slot.effectVariants[useLayout]
+        local saved=slot.effectVariants[variant]
         for _,field in ipairs(effectVariantFields)do slot[field]=saved and saved[field] or nil end
-        slot.effectUsesLayout=useLayout
+        slot.effectVariant=variant
         native=slot.effectNative
     end
     if not native then
@@ -1314,8 +1286,10 @@ local function BindEffect(slot)
             local presence=AuraVisibilityMarker(frame)
             slot.effectPresence=presence
             slot.effectNativeGlow=CreateNativeGlowDisplay(slot,presence)
-            slot.effectNativeStack={frame=frame}
-            BindNativeStackGlow(slot,slot.effectNativeStack)
+            if tracksStacks then
+                slot.effectNativeStack={frame=frame}
+                BindNativeStackGlow(slot,slot.effectNativeStack)
+            end
             local timer=frame:CreateFontString(nil,"OVERLAY");Font(timer)
             timer:SetPoint("BOTTOM",frame,"TOPLEFT",20,7)
             frame:SetDurationText(timer,S.DurationTextOptions())
@@ -1330,8 +1304,10 @@ local function BindEffect(slot)
                 ListenForCountdownEnd(slot,swipe)
                 frame:SetDurationCooldown(swipe)
             end
-            local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
-            count:SetPoint("BOTTOMRIGHT",frame,"TOPLEFT",39,-39);frame:SetApplicationCount(count,{})
+            if tracksStacks then
+                local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
+                count:SetPoint("BOTTOMRIGHT",frame,"TOPLEFT",39,-39);frame:SetApplicationCount(count,{})
+            end
         end}
         if single then
             native:AddAuraSlot("effect",effect.filter,options)
@@ -1578,7 +1554,7 @@ function S.Configure(view,o)
         AnchorSkillTimer(slot,slot)
         slot.timerGate:SetAlpha(1);M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",1)
         if slot.effectNative then slot.effectNative:SetAlpha(0)end
-        slot.spellCount=nil;slot.chargeCount=nil;slot.countGate:SetAlpha(1)
+        slot.itemCooldownEnd=nil;slot.countGate:SetAlpha(1)
         CountFont(slot.count);M.CustomMonitor.SetText(slot.count,"")
         slot.resettingSoundTimer=true
         M.CustomMonitor.SetText(slot.text,"");ClearCooldown(slot.cooldown);M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
@@ -1605,30 +1581,6 @@ local function SpellCharges(key)
         if info then return info.currentCharges,info.maxCharges,info.cooldownStartTime,info.cooldownDuration,info.chargeModRate end
     else return Safe(GetSpellCharges,key)end
 end
-local function SpellCount(slot,key,charges,maximum)
-    local summons=S.SummonCount(slot)
-    if not Readable(summons) or (Number(summons) and summons>0) then return summons end
-    if summons~=nil then return end
-    if Number(maximum) and maximum>1 then return charges end
-
-    -- Prefer the client's display-ready value when charge data is restricted.
-    if not Number(maximum) then
-        local display=Safe(C_Spell and C_Spell.GetSpellDisplayCount,key)
-        if not Readable(display) then return display end
-        if type(display)=="string" and display~="" and display~="0" then return display end
-        if not Readable(charges) or Number(charges) then return charges end
-    end
-    local castCount=C_Spell and C_Spell.GetSpellCastCount
-    local count
-    if castCount then count=Safe(castCount,key)
-    else count=Safe(GetSpellCount,slot.spellName or key) end
-    if Number(count) and count>0 then return count end
-end
-local function SetCount(slot,value)
-    if type(value)=="number" then CountText(slot.count,value,true)
-    elseif type(value)=="string" then M.CustomMonitor.SetText(slot.count,value)
-    else M.CustomMonitor.SetText(slot.count,"") end
-end
 local function SpellCooldown(key)
     if C_Spell and C_Spell.GetSpellCooldown then
         local info=Safe(C_Spell.GetSpellCooldown,key)
@@ -1654,8 +1606,6 @@ end
 local function Cooldown(entry,slot,cache)
     local key=SpellIconID(slot) or entry.value
     local charges,maximum,chargeStart,chargeDuration,chargeRate=SpellCharges(key)
-    slot.spellCount=SpellCount(slot,key,charges,maximum)
-    slot.chargeCount=charges
     slot.maxCharges=Number(maximum)
     slot.cooldownDesaturates=not (slot.maxCharges and slot.maxCharges>1 and Number(charges) and charges>0)
     if C_Spell and C_Spell.GetSpellCooldownDuration then
@@ -1941,7 +1891,16 @@ local function ScanAuras(o,kind)
                                 slot.debuffObservedDuration=slot.auraDuration
                             end
                         end
-                        if Readable(aura.icon) and aura.icon~=nil then M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(aura.icon))end
+                        local icon=Readable(aura.icon) and aura.icon
+                        if slot.masqueGroup=="receivedBuffs" and id then
+                            local observed=slot.receivedAura
+                            if not observed or observed.id~=id or (icon and observed.icon~=icon)then
+                                slot.receivedAura={value=slot.entry.value,id=id,icon=icon or (observed and observed.icon)}
+                                M.RaidBuffMonitor.RememberBuffAura(aura)
+                                slot.needsInfo=true;slot.nextInfo=0
+                            end
+                        end
+                        if icon then M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon))end
                     end
                 end
             end
@@ -2175,23 +2134,19 @@ local function PaintEffect(slot,now,reversed)
     local timed=expires and expires>now
     local active=expires and (expires==0 or timed)
     slot.effectExpires=timed and expires or nil
-    local stacks=active and aura.applications
-    local amount=Number(stacks)
     slot.effectStackCount=nil
-    if active then
-        if amount then slot.effectStackCount=math.max(1,amount)
-        else slot.effectStackCount=stacks end
-    end
-    local display=amount and amount>1 and amount or nil
-    if active and not Readable(stacks) then
-        local id=Number(aura.auraInstanceID)
-        if id then
-            local unit=slot.effectAuraUnit or effect.unit
-            display=Safe(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount,unit,id,2)
+    if TracksStacks(slot.entry)then
+        local stacks
+        if active then stacks=aura.applications end
+        slot.effectStackCount=stacks
+        if Readable(stacks)then CountText(slot.count,stacks)
+        else
+            local id=Number(aura.auraInstanceID)
+            local display=id and Safe(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount,
+                slot.effectAuraUnit or effect.unit,id,2)
+            M.CustomMonitor.SetText(slot.count,type(display)=="nil" and "" or display)
         end
     end
-    if Readable(display) and (display==nil or display=="") then display=slot.spellCount end
-    SetCount(slot,display)
 
     local native=slot.effectNative
     local useNative=effect and native and slot.boundEffect and not active and not slot.effectNeedsBind
@@ -2702,6 +2657,9 @@ function S.Paint(view,o,animateOnly)
         -- On Forever, a readable match can draw the complete faded icon even
         -- when the native button's inherited visibility is inaccessible.
         local isAura=auraTypes[slot.entry.type]~=nil
+        local isEquipment=slot.entry.type=="equipment"
+        local equipmentCooling=not view.preview and isEquipment and slot.itemCooldownEnd~=nil and slot.itemCooldownEnd>now
+        if not TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"")end
         local readableAura=not view.preview and slot.nativeHost and isAura
             and slot.active and (not slot.expires or slot.expires>now)
         local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
@@ -2732,7 +2690,6 @@ function S.Paint(view,o,animateOnly)
             end
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false);textureAlpha=1
             M.CustomMonitor.SetText(slot.text,result.text or S.FormatCountdown(result.expirationTime and result.expirationTime-now))
-            M.CustomMonitor.SetText(slot.count,result.count and tostring(result.count)or "")
             M.CustomMonitor.Glow(slot,result.show and result.glow)
             M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",1)
         elseif view.preview then
@@ -2740,9 +2697,16 @@ function S.Paint(view,o,animateOnly)
             ClearCooldown(slot.cooldown);M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
             textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
             M.CustomMonitor.SetText(slot.text,S.FormatCountdown(30-i))
-            M.CustomMonitor.SetText(slot.count,isAura and "3"or "2")
+            if TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"3")end
+        elseif isEquipment then
+            local active=slot.active and (not slot.expires or slot.expires>now)
+            local faded=(not active and not not equipmentCooling)~=reversed
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
+            textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
+            local finish=active and slot.expires
+            if not active and equipmentCooling then finish=slot.itemCooldownEnd end
+            Remaining(slot,finish and finish-now or nil)
         elseif slot.duration then
-            SetCount(slot,slot.spellCount)
             useCooldownNumbers=true
             M.CustomMonitor.SetText(slot.text,"")
             local desat=DisplayCurve(desaturationCurves,reversed,0,1)
@@ -2775,8 +2739,7 @@ function S.Paint(view,o,animateOnly)
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded);Remaining(slot,active and slot.expires and slot.expires-now or nil)
             if not IsSpellIcon(slot.entry) then textureAlpha=faded and (reversed and reversedOpacity or .5) or 1 end
 
-            if isAura then CountText(slot.count,active and slot.stacks or nil,false)end
-            if not isAura then SetCount(slot,slot.spellCount)end
+            if isAura then CountText(slot.count,active and slot.stacks or nil)end
         end
         local effectVisible
         if not view.preview and IsSpellIcon(slot.entry) then
@@ -2813,19 +2776,11 @@ function S.Paint(view,o,animateOnly)
             local entry=slot.entry
             local trigger=not view.preview and TriggerGlowEnabled(entry)
             local active=slot.active and (not slot.expires or slot.expires>now)
-            local threshold=not view.preview and StackGlowThreshold(entry,slot.maxCharges)
+            local threshold=not view.preview and StackGlowThreshold(entry)
             local count
-            if isAura or entry.type=="equipment" or entry.type=="stance" then
-                if active then
-                    if type(slot.stacks)=="nil" then count=1 else count=slot.stacks end
-                end
-            else
-                count=slot.spellCount
-                if type(count)=="nil" then count=slot.chargeCount end
-                if effectVisible and (type(count)=="nil" or not Readable(slot.effectStackCount)
-                    or (Number(slot.effectStackCount) or 0)>1) then
-                    count=slot.effectStackCount
-                end
+            if threshold then
+                if isAura and active then count=slot.stacks
+                elseif effectVisible then count=slot.effectStackCount end
             end
             local numeric=Number(count)
             if Readable(count) and type(count)=="string" then numeric=tonumber(count)end
@@ -2921,7 +2876,7 @@ function S.Paint(view,o,animateOnly)
         M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
         local entry=slot.entry
         local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
-            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true)
+            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)
             and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
         if visible then visibleCount=visibleCount+1 end
         if slot.rowVisible~=visible then
@@ -3286,6 +3241,9 @@ function S.BuildControls(e,parent,Row)
         local name,id,texture
         if entry and entry.type=="equipment" then
             id,name,texture=M.PlayerOtherMonitor.Item(entry.slot or 13)
+        elseif panel.owner and panel.owner.id=="receivedBuffs" then
+            name,id,texture=M.RaidBuffMonitor.ResolveName(value)
+            if value~="" and not id then M.RaidBuffMonitor.RequestBuffName(value)end
         else name,id,texture=M.PetBuffs.SpellInfo(value);id=tonumber(value) or id end
         icon.texture:SetTexture(M:TextureFile(texture or 134400))
         W.SetIconTooltip(icon,name and {name=name,id=id,icon=texture,slot=entry and entry.slot} or nil,
@@ -3324,7 +3282,7 @@ function S.BuildControls(e,parent,Row)
     local maxGlow=W.Check(panel,"最大层数发光",function(value)
         Update(function(entry)
             entry.maxStackGlow=value==true
-            if value and auraTypes[entry.type] and (entry.maxStacks or 0)<2 then entry.maxStacks=2 end
+            if value and TracksStacks(entry) and (entry.maxStacks or 0)<2 then entry.maxStacks=2 end
         end)
     end)
     local reverse=EntryCheck("反转褪色效果","reverseDisplay",-195)
@@ -3438,11 +3396,14 @@ function S.BuildControls(e,parent,Row)
         auraFirst:SetShown(showAuraFirst);auraFirst:SetChecked(entry.auraBeforeCooldown~=false)
         local auraRow=showAuraFirst and 33 or 0
         glow:SetPoint("TOPLEFT",-4,-163-auraRow)
+        local showStacks=TracksStacks(entry)
+        local stackRow=showStacks and 33 or 0
         maxGlow:SetPoint("TOPLEFT",-4,-196-auraRow)
-        reverse:SetPoint("TOPLEFT",-4,-229-auraRow)
+        reverse:SetPoint("TOPLEFT",-4,-196-auraRow-stackRow)
         glow:SetChecked(TriggerGlowEnabled(entry))
+        maxGlow:SetShown(showStacks);stackColor:SetShown(showStacks)
         maxGlow:SetChecked(entry.maxStackGlow==true)
-        stackLimit:SetShown(aura~=nil and entry.maxStackGlow==true)
+        stackLimit:SetShown(showStacks and entry.maxStackGlow==true)
         stackLimit.updating=true
         stackLimit:SetValue(math.max(2,entry.maxStacks or 2))
         stackLimit.updating=false
@@ -3452,13 +3413,14 @@ function S.BuildControls(e,parent,Row)
         local showSource=not fixedAura and (aura~=nil or combined~=nil
             or (entry.type=="blizzard" and entry.blizzardCategory=="TrackedBuff"))
         onlyMine:SetShown(showSource)
+        onlyMine:SetPoint("TOPLEFT",-4,-229-auraRow-stackRow)
         onlyMine:SetChecked(entry.onlyMine~=false)
         local soundEnabled=entry.soundEnabled==true
         local selectedSound=entry.sound or "kit:8960"
         local extended=soundEnabled and (selectedSound=="id" or selectedSound=="custom")
         playSound:SetChecked(soundEnabled)
         -- Pull the sound row up for entries without the aura-source checkbox.
-        local offset=(showSource and 0 or 33)-auraRow
+        local offset=(showSource and 0 or 33)-auraRow+(33-stackRow)
         combatVisibility:SetPoint("TOPLEFT",-4,-295+offset)
         bossVisibility:SetPoint("TOPLEFT",-4,-328+offset)
         playSound:SetPoint("TOPLEFT",-4,-361+offset)
