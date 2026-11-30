@@ -248,9 +248,9 @@ function C.CreateGlow(parent,icon)
 end
 local function SetGlowBounds(band,anchor)
     local width,height=anchor:GetSize()
-    -- The silhouette occupies the central 80% of each atlas cell.
-    local x=Public(width) and width and width>0 and width/8 or 5
-    local y=Public(height) and height and height>0 and height/8 or 5
+    -- The silhouette occupies the central 70% of each atlas cell.
+    local x=(Public(width) and width and width>0 and width or 40)*3/14
+    local y=(Public(height) and height and height>0 and height or 40)*3/14
     band:ClearAllPoints()
     band:SetPoint("TOPLEFT",anchor,"TOPLEFT",-x,y)
     band:SetPoint("BOTTOMRIGHT",anchor,"BOTTOMRIGHT",x,-y)
@@ -280,7 +280,7 @@ function C.PaintGlow(frame,enabled,color,now)
         prior=prior or {};frame.monitorGlowColor=prior
         prior[1],prior[2],prior[3],prior[4]=c[1],c[2],c[3],c[4]
     end
-    frame.glowBand:SetAlpha(.85+.12*pulse)
+    frame.glowBand:SetAlpha(.95+.05*pulse)
 end
 function C.Glow(slot,enabled)
     if not slot.customGlow then slot.customGlow=C.CreateGlow(slot,slot.texture)end
