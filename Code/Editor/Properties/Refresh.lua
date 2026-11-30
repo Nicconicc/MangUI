@@ -700,8 +700,8 @@ local function InPanel(object,panel)
 end
 local function RestoreModuleSettings(e)
     for texture,desaturated in pairs(e.moduleLockedTextures or {})do texture:SetDesaturated(desaturated)end
-    for input,enabled in pairs(e.moduleLockedInputs or {})do
-        if enabled then input:Enable()else input:Disable()end
+    for input,mouseEnabled in pairs(e.moduleLockedInputs or {}) do
+        input:EnableMouse(mouseEnabled)
     end
     e.moduleLockedTextures=nil;e.moduleLockedInputs=nil
 end
@@ -720,10 +720,12 @@ local function LockModuleSettings(e)
     -- End any active color edit owned by this panel before blocking its controls.
     local colorSource=M.EditorUndo and M.EditorUndo.colorSource
     if colorSource and InPanel(colorSource,e.right)and ColorPickerFrame then ColorPickerFrame:Hide()end
-    for input in pairs(M.localizedInputs)do
-        if InPanel(input,e.right)then
-            e.moduleLockedInputs[input]=not input.IsEnabled or input:IsEnabled()
-            input:ClearFocus();input:Disable()
+    -- Localized input fonts are also used by read-only labels.
+    for input in pairs(M.localizedInputs) do
+        if input:GetObjectType()=="EditBox" and InPanel(input,e.right) then
+            e.moduleLockedInputs[input]=input:IsMouseEnabled()
+            input:EnableMouse(false)
+            input:ClearFocus()
         end
     end
     local function Desaturate(frame)

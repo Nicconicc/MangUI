@@ -38,21 +38,6 @@ function M:ApplyGroundDensity()
         SetGroundDensity(maximumGroundDensity)
     end
 end
-local function ToggleGroundDensity(check)
-    local db=M.db
-    local current=GroundDensity()
-    if check:GetChecked() then
-        if tonumber(current) and SetGroundDensity(maximumGroundDensity) then
-            db.previousGroundDensity=current
-            db.maxGroundDensity=true
-        end
-    elseif tonumber(current)~=tonumber(maximumGroundDensity)
-        or not db.previousGroundDensity or SetGroundDensity(db.previousGroundDensity) then
-        db.maxGroundDensity=false
-        db.previousGroundDensity=nil
-    end
-    check:SetChecked(db.maxGroundDensity)
-end
 local backdrop={bgFile="Interface\\ChatFrame\\ChatFrameBackground",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
     tile=true,tileSize=16,edgeSize=16,insets={left=3,right=3,top=5,bottom=3}}
 local function Label(parent,text,template)
@@ -80,21 +65,14 @@ function M:RefreshOtherSettings()
     UIDropDownMenu_SetSelectedValue(panel.language,selected)
     UIDropDownMenu_SetText(panel.language,caption)
     local dropdownText=panel.language.Text or _G[panel.language:GetName().."Text"]
-    if dropdownText then self:SetLocaleLineHeight(dropdownText,18);self:ApplyLocaleFont(dropdownText,caption,true);self:FitLocaleText(dropdownText,330,9) end
+    if dropdownText then self:SetLocaleLineHeight(dropdownText,18);self:ApplyLocaleFont(dropdownText,caption,true);self:FitLocaleText(dropdownText,145,9) end
     panel.minimapCheck:SetChecked(not self.db.minimap.hide)
-    panel.cpuProfilerCheck:SetChecked(self.db.disableAddOnProfiler)
-    panel.groundDensityCheck:SetChecked(self.db.maxGroundDensity)
     if panel.archiveCheck then panel.archiveCheck:SetChecked(ArchiveSetting()=="0") end
     panel.targetVisibilityCheck:SetChecked(self.db.hideWithoutTarget==true)
     panel.portrait3DCheck:SetChecked(self.db.portrait3D==true)
     panel.healthClassColorCheck:SetChecked(self.db.healthClassColor==true)
-    panel.targetTooltipCheck:SetChecked(self.db.hideCombatTargetTooltip~=false)
-    panel.uiScaleCheck:SetChecked(self.db.adapt4KUIScale==true)
     panel.globalFontCheck:SetChecked(self.db.useGlobalFont==true)
     panel.globalFontSelect:SetMedia(self.db.globalFontName,self.db.globalFontPath)
-    panel.clientFontScale.updating=true
-    panel.clientFontScale:SetValue(self.db.clientFontScale)
-    panel.clientFontScale.updating=false
     panel.exportButton:SetText("导出配置");panel.importButton:SetText("导入配置")
 end
 function M:OpenGlobalFontPicker()
@@ -133,13 +111,13 @@ function M:OpenGeneral()
             CloseDropDownMenus()
             if panel.globalFontSelect and panel.globalFontSelect.menu then panel.globalFontSelect.menu:Hide() end
         end)
-        Section(content,"系统",0,172)
+        Section(content,"系统",0,104)
         local row=CreateFrame("Frame",nil,content);row:SetSize(560,62);row:SetPoint("TOPLEFT",16,-30)
         local caption=Label(row,"语言版本");caption:SetTextColor(1,.82,0);caption:SetPoint("TOPLEFT",0,0)
         local dropdown=CreateFrame("Frame","MangUIUFLanguageDropdown",row,"UIDropDownMenuTemplate")
-        dropdown:SetPoint("TOPLEFT",-15,-24);dropdown:SetSize(390,32)
+        dropdown:SetPoint("TOPLEFT",-15,-24);dropdown:SetSize(195,32)
         if dropdown.Button then W.SetControlTooltip(dropdown.Button,"语言版本","打开菜单选择选项。")end
-        UIDropDownMenu_SetWidth(dropdown,360);UIDropDownMenu_JustifyText(dropdown,"RIGHT")
+        UIDropDownMenu_SetWidth(dropdown,165);UIDropDownMenu_JustifyText(dropdown,"RIGHT")
         UIDropDownMenu_Initialize(dropdown,function()
             for _,option in ipairs(M.languageOptions) do
                 local code=option.code
@@ -162,34 +140,14 @@ function M:OpenGeneral()
         W.SetControlTooltip(check,text.localeSource,"勾选以启用此设置。")
         check:SetScript("OnClick",function(self)M.db.minimap.hide=not self:GetChecked();M:CreateMinimap()end)
         panel.minimapCheck=check
-        local profilerCheck=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        profilerCheck:SetSize(28,28);profilerCheck:SetPoint("TOPLEFT",12,-126)
-        local profilerText=Label(profilerCheck,"关闭系统中CPU使用记录（降低性能）")
-        W.SetControlTooltip(profilerCheck,profilerText.localeSource,"勾选以启用此设置。")
-        profilerText:SetPoint("LEFT",profilerCheck,"RIGHT",5,0);profilerText:SetTextColor(1,1,1)
-        profilerCheck:SetScript("OnClick",function(self)
-            M.db.disableAddOnProfiler=not not self:GetChecked()
-            M.CPUUsage.Restart(M.editor)
-        end)
-        panel.cpuProfilerCheck=profilerCheck
-        local groundDensityCheck=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        groundDensityCheck:SetSize(28,28)
-        groundDensityCheck:SetPoint("TOPLEFT",12,-160)
-        local groundDensityText=Label(groundDensityCheck,"最大化地面植被显示")
-        W.SetControlTooltip(groundDensityCheck,groundDensityText.localeSource,"勾选以启用此设置。")
-        groundDensityText:SetPoint("LEFT",groundDensityCheck,"RIGHT",5,0)
-        groundDensityText:SetTextColor(1,1,1)
-        groundDensityCheck:SetScript("OnClick",ToggleGroundDensity)
-        panel.groundDensityCheck=groundDensityCheck
-        local systemOffset=68
         local archiveRow=self:ClientLanguage()=="zhCN" and 34 or 0
-        local displayOffset=systemOffset+archiveRow
+        local displayOffset=archiveRow
         -- Include the full sharing section and leave room below its border.
-        content:SetHeight(581+displayOffset)
-        Section(content,"显示",-145-systemOffset,306+archiveRow)
+        content:SetHeight(456+displayOffset)
+        Section(content,"显示",-145,181+archiveRow)
         if archiveRow>0 then
             local archiveCheck=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-            archiveCheck:SetSize(28,28);archiveCheck:SetPoint("TOPLEFT",12,-175-systemOffset)
+            archiveCheck:SetSize(28,28);archiveCheck:SetPoint("TOPLEFT",12,-175)
             local archiveText=Label(archiveCheck,"反和谐（重启游戏生效）")
         W.SetControlTooltip(archiveCheck,archiveText.localeSource,"勾选以启用此设置。")
             archiveText:SetPoint("LEFT",archiveCheck,"RIGHT",5,0);archiveText:SetTextColor(1,1,1)
@@ -223,27 +181,8 @@ function M:OpenGeneral()
             M:SetHealthClassColor(self:GetChecked());M:RefreshOtherSettings()
         end)
         panel.healthClassColorCheck=healthColor
-        local targetTooltip=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        targetTooltip:SetSize(28,28);targetTooltip:SetPoint("TOPLEFT",12,-259-displayOffset)
-        local targetTooltipText=Label(targetTooltip,"战斗中隐藏当前目标的鼠标悬浮提示")
-        W.SetControlTooltip(targetTooltip,targetTooltipText.localeSource,"勾选以启用此设置。")
-        targetTooltipText:SetPoint("LEFT",targetTooltip,"RIGHT",5,0);targetTooltipText:SetTextColor(1,1,1)
-        targetTooltip:SetScript("OnClick",function(self)
-            M.db.hideCombatTargetTooltip=self:GetChecked()==true
-            M:RefreshCombatTargetTooltip()
-        end)
-        panel.targetTooltipCheck=targetTooltip
-        local uiScale=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        uiScale:SetSize(28,28);uiScale:SetPoint("TOPLEFT",12,-287-displayOffset)
-        local uiScaleText=Label(uiScale,"适配4K分辨率的UI缩放")
-        W.SetControlTooltip(uiScale,uiScaleText.localeSource,"勾选以启用此设置。")
-        uiScaleText:SetPoint("LEFT",uiScale,"RIGHT",5,0);uiScaleText:SetTextColor(1,1,1)
-        uiScale:SetScript("OnClick",function(self)
-            M:SetAdapt4KUIScale(self:GetChecked());M:RefreshOtherSettings()
-        end)
-        panel.uiScaleCheck=uiScale
         local globalFont=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        globalFont:SetSize(28,28);globalFont:SetPoint("TOPLEFT",12,-315-displayOffset)
+        globalFont:SetSize(28,28);globalFont:SetPoint("TOPLEFT",12,-259-displayOffset)
         local globalFontText=Label(globalFont,"使用全局字体")
         W.SetControlTooltip(globalFont,globalFontText.localeSource,"勾选以启用此设置。")
         globalFontText:SetPoint("LEFT",globalFont,"RIGHT",5,0);globalFontText:SetTextColor(1,1,1)
@@ -252,24 +191,15 @@ function M:OpenGeneral()
         end)
         panel.globalFontCheck=globalFont
         panel.globalFontSelect=W.MediaSelect(content,"字体",200,"font",function()M:OpenGlobalFontPicker()end)
-        panel.globalFontSelect:SetPoint("TOPLEFT",16,-345-displayOffset)
+        panel.globalFontSelect:SetPoint("TOPLEFT",16,-289-displayOffset)
         panel.globalFontSelect.caption:SetTextColor(1,1,1)
-        local clientFontLabel=Label(content,"客户端字体大小")
-        clientFontLabel:SetPoint("TOPLEFT",16,-401-displayOffset);clientFontLabel:SetTextColor(1,1,1)
-        panel.clientFontScale=W.SpinBox(content,200,.5,1.5,.05)
-        panel.clientFontScale:SetHoverTooltip("客户端字体大小")
-        panel.clientFontScale:SetPoint("TOPLEFT",16,-425-displayOffset)
-        panel.clientFontScale:SetScript("OnValueChanged",function(self,value)
-            if self.updating then return end
-            M:SetClientFontScale(value)
-        end)
-        Section(content,"配置分享",-486-displayOffset,59)
+        Section(content,"配置分享",-361-displayOffset,59)
         local export=Button(content,"导出配置",190,32,function()M:ShowConfigStringDialog("export")end)
         panel.exportButton=export
-        export:SetPoint("TOPLEFT",16,-516-displayOffset)
+        export:SetPoint("TOPLEFT",16,-391-displayOffset)
         local import=Button(content,"导入配置",190,32,function()M:ShowConfigStringDialog("import")end)
         panel.importButton=import
-        import:SetPoint("TOPLEFT",216,-516-displayOffset)
+        import:SetPoint("TOPLEFT",216,-391-displayOffset)
         panel:SetScript("OnHide",function()
             if panel.globalFontSelect.menu then panel.globalFontSelect.menu:Hide()end
             if M.configDialog then M.configDialog:Hide() end

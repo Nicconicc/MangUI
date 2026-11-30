@@ -94,21 +94,13 @@ local function BuildProperties(e)
         {"mouseUnitMenu","Alt+右键友方玩家打开菜单"},
         {"mouseUnitMarks","鼠标左键双击角色选择标记"},
         {"mouseAltInvite","Alt+左键点击角色邀请组队"},
-        {"mouseChatAltInvite","Alt+左键点击聊天角色名邀请组队"},
-        {"mouseShiftFocus","Shift+左键点击角色设置焦点，Shift+左键点击空白处取消焦点"},
     }) do
         local key,label=entry[1],entry[2]
         local check=W.Check(content,label,function(checked)
             if Selected() and Selected().id=="mouseCircle" then Change(key,checked==true) end
         end)
         e.mouseShortcutChecks[key]=check
-        if key=="mouseShiftFocus" then
-            check.label:SetWidth(propertyWidth-24)
-            check.label:SetWordWrap(true)
-            Row(48,{{check,-4,-10}},{},key)
-        else
-            Row(32,{{check,-4,0}},{},key)
-        end
+        Row(32,{{check,-4,0}},{},key)
     end
     local _,markerKey=Field("战斗标记快捷键（例如 ALT-F8）","mouseCombatMarkerKey")
     markerKey:SetMaxLetters(40)

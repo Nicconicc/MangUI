@@ -167,8 +167,12 @@ local function StartOutgoing(view,o,button)
 end
 local function BindItem(button,item,entry)
     local use=item and item.use
-    local data=use and not item.equippable and M.WeaponEnhancements.byItem[item.id]
-    local weapon=data and data.weapon~="ranged"
+    local weapon
+    if use and not item.equippable then
+        local enhancements=M.WeaponEnhancements
+        local data=enhancements.byItem[item.id]
+        weapon=enhancements.roguePoisonItems[item.id] or (data and data.weapon~="ranged")
+    end
     button:SetAttribute("type1",use and "item" or nil)
     button:SetAttribute("item1",use)
     button:SetAttribute("target-slot1",weapon and 16 or nil)

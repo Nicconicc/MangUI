@@ -62,6 +62,18 @@ Item({237370,237371},"辉耀磨刀石","Refulgent Whetstone",12,{7906,7905},"bla
 Item({237367,237369},"辉耀平衡石","Refulgent Weightstone",12,{7907,7908},"blunt")
 Item({257749,257750},"浸毒弹丸","Laced Zoomshots",12,{8608,8609},"ranged")
 Item({257751,257752},"配重轰击弹","Weighted Boomshots",12,{8610,8611},"ranged")
+-- Rogue poison consumables are used by item buttons; missing-buff tracking uses the class entries below.
+W.roguePoisonItems={}
+for _,id in ipairs({
+    6947,6949,6950,8926,8927,8928,21927,43230,43231, -- Instant Poison
+    2892,2893,8984,8985,20844,22053,22054,43232,43233, -- Deadly Poison
+    10918,10920,10921,10922,22055,43234,43235, -- Wound Poison
+    3775,3776, -- Crippling Poison
+    5237,6951,9186, -- Mind-numbing Poison
+    21835,43237, -- Anesthetic Poison
+}) do
+    W.roguePoisonItems[id]=true
+end
 local function Class(key,class,zh,en,spells,enchants,icon,level)
     local d={key=key,class=class,zh=zh,en=en,spells=spells,enchants=enchants or {},icon=icon,level=level}
     W.classes[key]=d;return d
