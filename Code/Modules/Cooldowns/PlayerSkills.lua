@@ -1204,7 +1204,7 @@ function S.LearnedSpell(name)
         end
     end
     local spell=learnedSpells[name]
-    if spell then return spell[1],spell[2] end
+    if spell then return spell[1],spell[2],true end
     local _,id,icon=M.PetBuffs.SpellInfo(name)
     return id,icon
 end
@@ -1434,10 +1434,24 @@ local function ResolveEffect(slot,preview)
         local ids,name={},nil
         if entry.type=="blizzard" and M.Compat.interface==16001 then
             local info=blizzardInfo
-            slot.effectKnown=info and Readable(info.isKnown) and info.isKnown==true or false
+            local cdmKnown=info and Readable(info.isKnown) and info.isKnown==true
+            local learnedID
+            if not cdmKnown then
+                -- A saved CDM entry can refer to a different rank from the one in the spellbook.
+                local current,_,inSpellbook=S.LearnedSpell(slot.spellName)
+                if inSpellbook then
+                    learnedID=current
+                elseif id and (M.Compat.Bool(Safe(IsPlayerSpell,id))
+                    or M.Compat.Bool(Safe(IsSpellKnownOrOverridesKnown,id))
+                    or M.Compat.Bool(Safe(IsSpellKnown,id))) then
+                    learnedID=id
+                end
+            end
+            slot.effectKnown=cdmKnown==true or learnedID~=nil
+            slot.effectSpell=learnedID
             if info then
                 slot.resolvedBlizzardEntry,slot.resolvedBlizzardSpell=entry,id
-                slot.effectSpell=Number(info.overrideSpellID) or Number(info.spellID)
+                slot.effectSpell=learnedID or Number(info.overrideSpellID) or Number(info.spellID)
                 slot.blizzardID=Number(info.cooldownID) or entry.blizzardCooldownID
                 local revengeName=M.PetBuffs.SpellInfo(6572)
                 slot.effectRevenge=revengeName~=nil and slot.spellName==revengeName
