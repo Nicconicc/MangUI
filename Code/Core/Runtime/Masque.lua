@@ -56,6 +56,27 @@ local function Apply(entry)
         frame:SetPoint("CENTER", parent, "CENTER")
         local normal = frame:CreateTexture(nil, "ARTWORK")
         normal:Hide()
+        local cooldown = entry.cooldown
+        if entry.swipes then
+            -- Masque skips swipe textures when DrawSwipe is off. Skin a
+            -- hidden cooldown so live timers can toggle independently.
+            cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+            cooldown:SetAllPoints(frame)
+            cooldown:EnableMouse(false)
+            cooldown:SetDrawSwipe(true)
+            cooldown:SetDrawEdge(false)
+            cooldown:SetDrawBling(false)
+            cooldown:Hide()
+            hooksecurefunc(cooldown, "SetSwipeTexture", function(_, texture)
+                for _, timer in ipairs(entry.swipes) do
+                    timer:SetSwipeTexture(texture)
+                end
+            end)
+            for _, timer in ipairs(entry.swipes) do
+                timer:ClearAllPoints()
+                timer:SetAllPoints(cooldown)
+            end
+        end
         entry.frame, entry.normal = frame, normal
         entry.group = Group(entry.key)
         if entry.overlay then
@@ -64,7 +85,7 @@ local function Apply(entry)
             hooksecurefunc(icon, "AddMaskTexture", UpdateOverlay)
             hooksecurefunc(icon, "RemoveMaskTexture", UpdateOverlay)
         end
-        entry.group:AddButton(frame, {Icon = icon, Normal = normal, Cooldown = entry.cooldown}, "Aura", true)
+        entry.group:AddButton(frame, {Icon = icon, Normal = normal, Cooldown = cooldown}, "Aura", true)
         SyncOverlay(entry)
     else
         if frame:GetParent() ~= parent then
@@ -113,7 +134,7 @@ local function Queue(entry)
     end)
 end
 
-function K.Attach(icon, key, width, height, cooldown, overlay, refresh)
+function K.Attach(icon, key, width, height, cooldown, overlay, refresh, swipes)
     if not masque then
         masque = LibStub and LibStub("Masque", true)
         if not masque then return end
@@ -127,12 +148,18 @@ function K.Attach(icon, key, width, height, cooldown, overlay, refresh)
     end
     local entry = entries[icon]
     if not entry then
-        entry = {icon = icon, key = key, cooldown = cooldown, overlay = overlay}
+        entry = {icon = icon, key = key, cooldown = cooldown, overlay = overlay, swipes = swipes}
         entries[icon] = entry
     elseif not refresh and entry.width == width and entry.height == height and entry.frame then return end
     entry.width, entry.height = width, height
     entry.refresh = refresh
     Queue(entry)
+end
+
+function K.AttachSwipes(icon, key, width, height, ...)
+    local swipes
+    if ... then swipes = {...} end
+    K.Attach(icon, key, width, height, nil, nil, nil, swipes)
 end
 
 function K.Reparent(icon, parent)

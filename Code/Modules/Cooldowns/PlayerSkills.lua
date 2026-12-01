@@ -965,7 +965,6 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
     end
     frame.monitorTime=frame:CreateFontString(nil,"OVERLAY");Font(frame.monitorTime)
     frame.monitorTime:SetPoint("BOTTOM",frame,"TOP",0,7)
-    M.MasqueIcons.Attach(frame.monitorIcon,slot.masqueGroup,40,40)
     frame:SetIcon(frame.monitorIcon);frame:SetDurationText(frame.monitorTime,S.DurationTextOptions())
     frame.monitorCount=frame:CreateFontString(nil,"OVERLAY");CountFont(frame.monitorCount)
     frame.monitorCount:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(frame.monitorCount,{})
@@ -973,6 +972,7 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
     nativeGlows[#nativeGlows+1]=CreateNativeGlowDisplay(slot,presence)
     local tracker=nativeGlows[#nativeGlows]
     tracker.auraFrame=frame
+    local swipe
     if frame.SetDurationCooldown then
         local timer=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
         timer:SetAllPoints();timer:EnableMouse(false)
@@ -980,11 +980,13 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
         if slot.masqueGroup=="receivedBuffs" then
             ConfigureSwipe(timer)
             timer:SetDrawSwipe(slot.showCooldownSwipe)
+            swipe=timer
         end
         M.CustomMonitor.SetVisual(timer,"SetHideCountdownNumbers",true);timer.noCooldownCount=true
         ListenForCountdownEnd(slot,timer,tracker)
         tracker.timer=timer;frame:SetDurationCooldown(timer)
     end
+    M.MasqueIcons.AttachSwipes(frame.monitorIcon,slot.masqueGroup,40,40,swipe)
     local display={frame=frame}
     nativeStacks[#nativeStacks+1]=display
     BindNativeStackGlow(slot,display)
@@ -1106,7 +1108,9 @@ local function Icon(view,o,i)
         GameTooltip:Show()
     end)
     slot:SetScript("OnLeave",function()GameTooltip:Hide()end)
-    if not view.preview then M.MasqueIcons.Attach(slot.texture,slot.masqueGroup,40,40) end
+    if not view.preview then
+        M.MasqueIcons.AttachSwipes(slot.texture,slot.masqueGroup,40,40,slot.cooldown,slot.effectSwipe,slot.gcd)
+    end
     o.skillIcons[i]=slot;return slot
 end
 local Shortcut
@@ -1268,7 +1272,6 @@ local function BindEffect(slot)
             slot.effectNativeIcon=icon
             local reversed=slot.entry.reverseDisplay==true
             icon:SetDesaturated(reversed);icon:SetAlpha(reversed and reversedOpacity or 1)
-            M.MasqueIcons.Attach(icon,"playerSkillMonitor",40,40)
             frame:SetIcon(icon)
             local presence=AuraVisibilityMarker(frame)
             slot.effectPresence=presence
@@ -1280,8 +1283,9 @@ local function BindEffect(slot)
             local timer=frame:CreateFontString(nil,"OVERLAY");Font(timer)
             timer:SetPoint("BOTTOM",frame,"TOPLEFT",20,7)
             frame:SetDurationText(timer,S.DurationTextOptions())
+            local swipe
             if frame.SetDurationCooldown then
-                local swipe=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
+                swipe=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
                 swipe:SetSize(40,40);swipe:SetPoint("TOPLEFT",frame,"TOPLEFT");swipe:EnableMouse(false)
                 swipe:SetDrawEdge(false);swipe:SetDrawBling(false)
                 M.CustomMonitor.SetVisual(swipe,"SetHideCountdownNumbers",true)
@@ -1291,6 +1295,7 @@ local function BindEffect(slot)
                 ListenForCountdownEnd(slot,swipe)
                 frame:SetDurationCooldown(swipe)
             end
+            M.MasqueIcons.AttachSwipes(icon,slot.masqueGroup,40,40,swipe)
             if tracksStacks then
                 local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
                 count:SetPoint("BOTTOMRIGHT",frame,"TOPLEFT",39,-39);frame:SetApplicationCount(count,{})
