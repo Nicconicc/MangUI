@@ -950,7 +950,37 @@ local function BindNativeStackGlow(slot,display)
     end
     display.threshold=threshold
 end
-local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
+-- Let the native button and application bar carry the glow visibility.
+-- Their children inherit show/hide even if Lua cannot query the aura in combat.
+local function BindNativeAuraGlow(slot,tracker)
+    local entry=slot.entry
+    local enabled=TriggerGlowEnabled(entry)
+    if enabled and not tracker.triggerGlow then
+        tracker.triggerGlow=M.CustomMonitor.CreateGlow(tracker.auraFrame,slot.texture)
+    end
+    if tracker.triggerGlow then
+        Safe(PaintSkillGlow,tracker.triggerGlow,enabled,entry.triggerGlowColor,0)
+    end
+
+    local threshold=StackGlowThreshold(entry)
+    local frame=tracker.auraFrame
+    if threshold and (tracker.stackBar or frame.SetApplicationBar) then
+        if not tracker.stackBar then
+            local bar=CreateFrame("StatusBar",nil,frame)
+            bar:SetAllPoints();bar:EnableMouse(false);bar:Hide()
+            tracker.stackBar=bar
+            tracker.stackGlow=M.CustomMonitor.CreateGlow(bar,slot.texture)
+        end
+        if tracker.stackThreshold~=threshold and frame.SetApplicationBar
+            and pcall(frame.SetApplicationBar,frame,tracker.stackBar,{minApplications=threshold,maxApplications=threshold+1})then
+            tracker.stackThreshold=threshold
+        end
+    end
+    if tracker.stackGlow then
+        Safe(PaintSkillGlow,tracker.stackGlow,threshold~=nil and tracker.stackThreshold==threshold,entry.maxStackGlowColor,0)
+    end
+end
+local function StyleNativeAura(slot,frame,reversed,nativeGlows)
     frame:SetSize(40,40);frame:EnableMouse(false);frame:EnableMouseMotion(true)
     frame:SetTooltipAnchorPoint("ANCHOR_RIGHT");frame:SetHideTooltipInCombat(false)
     local forever=slot.nativeHost~=nil
@@ -969,9 +999,8 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
     frame.monitorCount=frame:CreateFontString(nil,"OVERLAY");CountFont(frame.monitorCount)
     frame.monitorCount:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(frame.monitorCount,{})
     local presence=AuraVisibilityMarker(frame)
-    nativeGlows[#nativeGlows+1]=CreateNativeGlowDisplay(slot,presence)
-    local tracker=nativeGlows[#nativeGlows]
-    tracker.auraFrame=frame
+    local tracker={marker=presence,auraFrame=frame}
+    nativeGlows[#nativeGlows+1]=tracker
     local swipe
     if frame.SetDurationCooldown then
         local timer=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
@@ -987,9 +1016,7 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
         tracker.timer=timer;frame:SetDurationCooldown(timer)
     end
     M.MasqueIcons.AttachSwipes(frame.monitorIcon,slot.masqueGroup,40,40,swipe)
-    local display={frame=frame}
-    nativeStacks[#nativeStacks+1]=display
-    BindNativeStackGlow(slot,display)
+    BindNativeAuraGlow(slot,tracker)
     if forever then return end
     -- The provider denies direct access to its AuraButtons once auras become
     -- secret. Our own child exposes inherited visibility as a secret boolean;
@@ -1011,7 +1038,7 @@ local function NativeAura(slot,aura,reversed)
     end
     local container=CreateFrame("AuraContainer",nil,parent,"CustomAuraContainerTemplate")
     container:SetEnabled(false);container:SetUnit(aura.unit);container:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
-    slot.nativeFrames={};slot.nativeGlows={};slot.nativeStacks={};slot.nativeAuras=container
+    slot.nativeFrames={};slot.nativeGlows={};slot.nativeAuras=container
     if slot.nativeHost then
         local backdrop=S.CreateAuraBackdrop(slot.nativeHost,container)
         if backdrop then
@@ -1022,10 +1049,10 @@ local function NativeAura(slot,aura,reversed)
         end
     end
     local width=slot.nativeBackdrop and S.auraBackdropLayoutWidth or 40
-    local nativeGlows,nativeStacks=slot.nativeGlows,slot.nativeStacks
+    local nativeGlows=slot.nativeGlows
     slot.nativeAuraFilter=AuraFilter(aura,slot.entry.onlyMine~=false)
     container:AddAuraGroup("monitor",slot.nativeAuraFilter,{maxFrameCount=0,
-        initializeFrame=function(frame)StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)end})
+        initializeFrame=function(frame)StyleNativeAura(slot,frame,reversed,nativeGlows)end})
     container:SetFlowLayoutAnchorPoint("TOPLEFT")
     container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
     container:SetFlowLayoutMaximumLineSize(width+.001)
@@ -1033,14 +1060,12 @@ local function NativeAura(slot,aura,reversed)
 end
 -- Native AuraButtons can become inaccessible after initialization. Keep one
 -- initialized container per style and switch containers without restyling them.
-local nativeVariantFields={"nativeAuras","nativeHost","nativeBackdrop","nativeFrames","nativeGlows","nativeStacks","nativeAuraType","nativeAuraFilter","baseIconGate"}
+local nativeVariantFields={"nativeAuras","nativeHost","nativeBackdrop","nativeFrames","nativeGlows","nativeAuraType","nativeAuraFilter","baseIconGate"}
 local function SelectNativeAura(slot,aura)
     local reversed=slot.entry.reverseDisplay==true
     if slot.nativeAuras and slot.nativeReversed==reversed then return end
     slot.nativeVariants=slot.nativeVariants or {}
     if slot.nativeAuras then
-        for _,display in ipairs(slot.nativeGlows or {})do display.glow:Hide()end
-        for _,display in ipairs(slot.nativeStacks or {})do if display.glow then display.glow:Hide()end end
         slot.nativeAuras:SetEnabled(false)
         if slot.nativeHost then slot.nativeHost:Hide() end
         local saved={}
@@ -1220,7 +1245,7 @@ local function BindAura(slot,enabled)
     for id in pairs(slot.observedAuraIDs or {})do ids[id]=true end
     slot.boundAuraIDs,slot.nativeAuraDirty=ids,nil
     slot.nativeAuras:SetAuraGroupCandidateFilters("monitor",{includeSpellIDs=ids})
-    for _,display in ipairs(slot.nativeStacks or {})do BindNativeStackGlow(slot,display)end
+    for _,tracker in ipairs(slot.nativeGlows or {})do Safe(BindNativeAuraGlow,slot,tracker)end
     slot.nativeAuras:SetAuraGroupMaxFrameCount("monitor",1)
     slot.nativeSpellID=slot.spellID
     slot.nativeAuras:SetEnabled(true);slot.nativeAuras:UpdateAllAuras()
@@ -1542,6 +1567,7 @@ function S.Configure(view,o)
     for i,entry in ipairs(o.entries)do
         o.skillKinds[entry.type]=true
         local slot=Icon(view,o,i);Resolve(slot,entry);slot.duration=nil;slot.expires=nil;slot.active=false;slot.stacks=nil
+        slot.auraStackRestricted=nil
         slot.directDebuffSound,slot.directDebuffEnd=nil,nil
         if slot.debuffCast and slot.debuffCast.entry~=entry then slot.debuffCast=nil end
         if slot.debuffFinish and slot.debuffFinish.entry~=entry then slot.debuffFinish=nil end
@@ -1856,7 +1882,7 @@ local function ScanAuras(o,kind)
     for _,slot in ipairs(o.skillIcons)do
         local entry=slot.entry
         if entry and entry.type==kind then
-            slot.active=false;slot.expires=nil;slot.stacks=nil;slot.auraDuration=nil
+            slot.active=false;slot.expires=nil;slot.stacks=nil;slot.auraDuration=nil;slot.auraStackRestricted=nil
             if NeedsAuraScan(o,slot) then
                 local index,key=byName,slot.auraMatchName
                 if not key then index,key=byID,slot.spellID or tonumber(entry.value) end
@@ -1897,6 +1923,7 @@ local function ScanAuras(o,kind)
                             slot.observedAuraIDs[id]=true;slot.nativeAuraDirty=true
                         end
                         if stacks and (not slot.stacks or stacks>slot.stacks)then slot.stacks=stacks end
+                        if not Readable(aura.applications)then slot.auraStackRestricted=true end
                         if expires and expires>0 and (not slot.expires or expires>slot.expires)then
                             slot.expires=expires;slot.auraDuration=Number(aura.duration)
                             if kind=="debuff" and slot.auraDuration and slot.auraDuration>0 then
@@ -2545,6 +2572,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
     if not TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"")end
     local readableAura=not view.preview and slot.nativeHost and isAura
         and slot.active and (not slot.expires or slot.expires>now)
+        and not (slot.auraStackRestricted and StackGlowThreshold(slot.entry))
     local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
         and slot.nativeSpellID==slot.spellID and not readableAura
     if slot.nativeHost then
@@ -2559,8 +2587,6 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
     end
     if slot.entry.type=="custom"then
         if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
-        for _,display in ipairs(slot.nativeGlows or noNativeFrames)do PaintNativeGlow(display,false,now)end
-        for _,display in ipairs(slot.nativeStacks or noNativeFrames)do PaintNativeGlow(display,false,now)end
         PaintNativeGlow(slot.effectNativeGlow,false,now)
         PaintNativeGlow(slot.effectNativeStack,false,now)
         ClearCooldown(slot.cooldown);slot.duration=nil
@@ -2676,16 +2702,10 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         end
         local full=threshold and numeric and numeric>=threshold
         local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
-        PaintTriggerGlow(slot,proc or full or false,trigger and isSpell and not isSpellCooldown,now,color)
+        PaintTriggerGlow(slot,not useNative and (proc or full) or false,trigger and isSpell and not isSpellCooldown,now,color)
         PaintRestrictedStackGlow(slot,count,threshold,now)
-        for _,display in ipairs(slot.nativeGlows or noNativeFrames)do
-            PaintNativeGlow(display,trigger and not full and useNative,now,entry.triggerGlowColor)
-        end
         local useNativeEffect=isSpell and slot.effect and not slot.effectNeedsBind and not effectVisible
         PaintNativeGlow(slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
-        for _,display in ipairs(slot.nativeStacks or noNativeFrames)do
-            PaintNativeGlow(display,threshold and useNative and display.threshold==threshold,now,entry.maxStackGlowColor)
-        end
         local display=slot.effectNativeStack
         if display and display.glow then
             PaintNativeGlow(display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
