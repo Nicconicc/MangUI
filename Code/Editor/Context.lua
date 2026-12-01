@@ -155,7 +155,7 @@ local propertyCategories={
     attackVoice={{"attackVoiceChance","attackVoiceSelect","attackVoiceDialogueTarget","attackVoiceDialogueCombat","attackVoiceDialogueCast","attackVoiceDialogueAfter","attackVoiceDialogueDeath",
         "attackVoiceChannelAttack","attackVoiceChannelTarget","attackVoiceChannelCombat","attackVoiceChannelCast","attackVoiceChannelAfter","attackVoiceChannelDeath"}},
     mouseCircle={{"monitorAppearance","showMouseCircle","scale"},{"mouseColors"},
-        {"mouseShortcutsTitle","mouseUnitMenu","mouseUnitMarks","mouseCombatMarkerKey","mouseAltInvite"}},
+        {"mouseShortcutsTitle","mouseUnitMenu","mouseUnitMarks","mouseCombatMarkerKey","mouseAltInvite","mouseChatAltInvite"}},
     portrait={{"overallScale"},{"portraitAvatarScale","portraitOuterScale","portraitFrameTexture"},
         {"portraitLightEnabled","portraitLightScale"},{"portraitGlassEnabled","portraitGlassScale","portraitGlassAlpha"}},
     generic={{"scale","overallScale","x","y","width","height","alpha","layer","resourceSpacing","resourceHideWithoutTarget"},

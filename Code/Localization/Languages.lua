@@ -10091,7 +10091,7 @@ for locale,labels in pairs({
 end
 local chatInviteLabels={
     enUS="Alt + left-click a chat name to invite",
-    zhTW="Alt+左鍵點擊聊天角色名稱邀請組隊",
+    zhTW="Alt+左鍵點擊聊天視窗角色名稱邀請組隊",
     deDE="Alt + Linksklick auf Chatnamen: einladen",
     frFR="Alt + clic gauche sur un nom du chat : inviter",
     esES="Alt + clic izq. en un nombre del chat: invitar",
@@ -10102,7 +10102,7 @@ local chatInviteLabels={
     koKR="채팅 이름을 Alt + 좌클릭하여 파티 초대",
 }
 for locale,label in pairs(chatInviteLabels) do
-    M.localeTables[locale]["Alt+左键点击聊天角色名邀请组队"]=label
+    M.localeTables[locale]["Alt+左键点击聊天窗口角色名邀请组队"]=label
 end
 M.localeTables.zhTW["插件入口"]="插件入口"
 M.localeTables.zhTW["界面与布局"]="介面與版面"
