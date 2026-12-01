@@ -7,6 +7,12 @@ local categories = {
 }
 S.BlizzardCategories=categories
 
+function S.SupportsBlizzardCooldowns()
+    local api=C_CooldownViewer
+    return M.Compat.interface==16001 and api and api.GetCooldownViewerCategorySet
+        and api.GetCooldownViewerCooldownInfo and Enum and Enum.CooldownViewerCategory~=nil
+end
+
 local function SpellID(value)
     if M.Compat.Readable(value) and type(value) == "number" and value > 0 and value % 1 == 0 then
         return value
@@ -216,7 +222,7 @@ local function OpenBlizzardCooldownManager()
 end
 
 function S.AddBlizzardCooldownButton(panel, current, flush)
-    if M.Compat.interface ~= 16001 then return end
+    if not S.SupportsBlizzardCooldowns() then return end
     local W=M.Widgets
     local buttonWidth=192
     local open=W.Button(panel,"打开冷却管理器",buttonWidth,OpenBlizzardCooldownManager)

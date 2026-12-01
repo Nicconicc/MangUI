@@ -82,6 +82,17 @@ end
 function S.NewEntry()
     return {type="cooldown",value="",showShortcut=true,shortcut="",shortcutColor={1,1,1,1}}
 end
+local function IsBlizzardImport(entry)
+    return entry and entry.type=="blizzard" and entry.blizzardCooldownID~=nil
+end
+local function NormalizeManualTypes(entries)
+    for _,entry in ipairs(entries)do
+        if entry.type=="blizzard" and not IsBlizzardImport(entry)then
+            entry.type="cooldown"
+            entry.blizzardCategory=nil
+        end
+    end
+end
 S.directionChoices={{name="从左向右",path="RIGHT"},{name="从中间向两边",path="CENTER"},{name="从右向左",path="LEFT"}}
 function S.Direction(group)
     local direction=group and group.growthDirection
@@ -456,6 +467,7 @@ function S.BindCharacter(id)
     -- Keep the previous spec-wide list frozen as the seed for every loadout.
     local specProfile=profile:match("^(spec:%d+):loadout:%d+$")
     group[d.list]=M.Copy(store.profiles[profile]or (specProfile and store.profiles[specProfile])or store.template or {d.api.NewEntry()})
+    NormalizeManualTypes(group[d.list])
     M[d.ensure](M,db.design);store.profiles[profile]=M.Copy(group[d.list])
     S.profileBindings[id]={root=MangUICharacterDB,character=character,profile=profile}
 end
@@ -698,7 +710,7 @@ function S.ApplyCharacterSharing(id,config)
     local entries=config.format==2 and config.entries or config.profiles[config.class or CurrentClass()]
     if not entries then return false,"旧版配置中没有当前职业的监控列表，未导入。"end
     S.SaveCharacter(id)
-    group[d.list]=M.Copy(entries);S.SaveCharacter(id)
+    group[d.list]=M.Copy(entries);NormalizeManualTypes(group[d.list]);S.SaveCharacter(id)
     M[d.ensure](M,db.design);return true
 end
 function S.RefreshProfileBindings()
@@ -3122,7 +3134,7 @@ function S.BuildControls(e,parent,Row)
     BuildEntryPanel(e,parent)
     local W=M.Widgets
     local choices={
-        {name="跟随暴雪CDM",path="blizzard"},{name="法术冷却",path="cooldown"},
+        {name="法术冷却",path="cooldown"},
         {name="Buff/Debuff",path="aura"},{name="触发法术",path="usable"},
         {name="姿态/形态/光环",path="stance"},{name="装备触发",path="equipment"},
         {name="自定义代码",path="custom"},
@@ -3207,14 +3219,17 @@ function S.BuildControls(e,parent,Row)
         Flush()
         if Editable(owner,entry)then change(entry);M:Commit()end
     end
-    local function Choice(label,options,width,change)
+    local function Choice(label,options,width,change,locked)
         local function Choices()return type(options)=="function" and options() or options end
         local button
         button=W.MediaSelect(panel,label,width,"choice",function()
             if button.menu then button.menu:Hide();return end
             local owner,entry=panel.owner,panel.entry
+            if locked and locked(entry)then return end
             W.MediaMenu(button,Choices(),"choice",button.value,function(choice)
-                if panel.owner==owner and panel.entry==entry then Update(function(item)change(item,choice.path)end)end
+                if panel.owner==owner and panel.entry==entry and not (locked and locked(entry))then
+                    Update(function(item)change(item,choice.path)end)
+                end
             end)
         end)
         function button:SetValue(value)
@@ -3240,8 +3255,12 @@ function S.BuildControls(e,parent,Row)
             entry.type=value
             if value=="custom" then M.CustomMonitor.Defaults(entry) end
         end
-    end)
+    end,IsBlizzardImport)
     kind:SetPoint("TOPLEFT",0,-34)
+    local importedCaption=W.Label(panel,"监控类型")
+    importedCaption:SetPoint("TOPLEFT",0,-34)
+    local importedValue=W.Label(panel,"跟随暴雪CDM")
+    importedValue:SetPoint("TOPLEFT",0,-56)
     local unit=Choice("单位",{{name="玩家",path="player"},{name="目标",path="target"}},115,function(entry,value)
         entry.type=AuraKind(value,Harmful(entry))
     end)
@@ -3293,7 +3312,7 @@ function S.BuildControls(e,parent,Row)
     edit:SetScript("OnEditFocusGained",function(self)self.owner,self.entry=panel.owner,panel.entry end)
     edit:SetScript("OnEditFocusLost",function(self)
         local owner,entry=self.owner,self.entry;self.owner,self.entry=nil,nil
-        if Editable(owner,entry)then
+        if Editable(owner,entry) and not IsBlizzardImport(entry)then
             local value=S.Input(W.InputValue(self))
             if value~=entry.value then entry.value=value;entry.blizzardCooldownID=nil;M:Commit()end
         end
@@ -3410,9 +3429,13 @@ function S.BuildControls(e,parent,Row)
         local combined=effectTypes[entry.type]
         local isEquipment=entry.type=="equipment"
         local fixedAura=owner.id=="receivedBuffs"
-        kind:SetShown(not fixedAura)
+        local imported=IsBlizzardImport(entry)
+        kind:SetShown(not fixedAura and not imported)
+        importedCaption:SetShown(imported)
+        importedValue:SetShown(imported)
+        if imported then importedValue:SetText(S.SupportsBlizzardCooldowns() and "跟随暴雪CDM" or "法术冷却")end
         for _,label in ipairs(fixedAuraLabels)do label:SetShown(fixedAura)end
-        kind:SetValue((aura or combined) and "aura" or entry.type)
+        kind:SetValue((aura or combined) and "aura" or entry.type=="blizzard" and "cooldown" or entry.type)
         unit:SetShown(not fixedAura and (aura~=nil or combined~=nil))
         filter:SetShown(not fixedAura and (aura~=nil or combined~=nil))
         if aura or combined then
@@ -3425,6 +3448,8 @@ function S.BuildControls(e,parent,Row)
         if isEquipment then
             local _,name=M.PlayerOtherMonitor.Item(entry.slot or 13)
             W.SetInputValue(edit,name or M:T("未装备"));edit:Disable()
+        elseif imported then
+            W.SetInputValue(edit,entry.value);edit:Disable()
         else
             edit:Enable()
             if not edit:HasFocus()then W.SetInputValue(edit,entry.value)end
