@@ -32,6 +32,14 @@ B.definitions={
     {key="community",text="",tip="加入社区与作者互动",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
     {key="worldMarkers",text="WM",tip="地标",texture="WorldMarker.blp",color={1,.83,.44},hover=1.15,iconScale=anvilIconScale},
 }
+local _,_,_,interface=GetBuildInfo()
+local supportsWorldMarkers=interface==16001 or (WOW_PROJECT_MAINLINE~=nil and WOW_PROJECT_ID==WOW_PROJECT_MAINLINE)
+local availableDefinitions={}
+for _,def in ipairs(B.definitions)do
+    if def.key~="worldMarkers" or supportsWorldMarkers then
+        availableDefinitions[#availableDefinitions+1]=def
+    end
+end
 local textLabels={say="说",yell="大喊",guild="公会",party="队伍",raid="团队",battle="战场",
     instance="副本",lfg="世界",roll="骰子",duty="职责",ready="就位",pull="倒计时",addons="插件入口",worldMarkers="地标"}
 function B.LabelText(def,group)
@@ -87,7 +95,7 @@ function B.SyncNodes(design)
     group.font=group.font or "Myriad"
     group.fontYOffset=M.Clamp(group.fontYOffset or 0,-40,group.iconSize/2)
     if scale~=1 then group.x=(group.x or 0)*scale;group.y=(group.y or 0)*scale;group.scale=1 end
-    row.width=group.iconSize+(#B.definitions-1)*(group.iconSize+group.buttonSpacing)
+    row.width=group.iconSize+(#availableDefinitions-1)*(group.iconSize+group.buttonSpacing)
     row.height=group.iconSize+group.fontSize*2+8+math.abs(group.fontYOffset)*2
     row.y=group.fontSize+4
 end
@@ -185,7 +193,7 @@ end
 function B.IsVisible(def,context)
     if def.key=="duty" or def.key=="ready" or def.key=="pull" then return context.officer end
     if def.key=="worldMarkers" then
-        return type(PlaceRaidMarker)=="function" and type(ClearRaidMarker)=="function"
+        return supportsWorldMarkers and type(PlaceRaidMarker)=="function" and type(ClearRaidMarker)=="function"
             and (context.officer or (context.party and not context.raid))
     end
     local allowed=context[def.key]
@@ -422,7 +430,7 @@ end
 
 function B.UpdateWorldMarkerPreview(editor,anchor)
     local popup=editor.worldMarkerPreview
-    if not anchor then
+    if not supportsWorldMarkers or not anchor then
         if popup and popup:IsShown() then popup:Hide()end
         return
     end
@@ -442,8 +450,7 @@ end
 function B.Build(view,o)
     o.chatButtons={}
     o.chatButtonsByKey={}
-    for index=1,#B.definitions do
-        local def=B.definitions[index]
+    for index,def in ipairs(availableDefinitions)do
         local slot=CreateFrame("Frame",nil,o.frame);slot:SetSize(64,64)
         slot:SetPoint("CENTER",o.frame,"CENTER",(index-7)*44,-15);slot:SetFrameLevel(o.frame:GetFrameLevel()+index)
         local visual=CreateFrame("Frame",nil,slot);visual:SetSize(64,64);visual:SetPoint("CENTER");visual:EnableMouse(false)
@@ -623,7 +630,7 @@ function B.Refresh(view,o)
     for _,key in ipairs(group.buttonOrder) do
         local slot=o.chatButtonsByKey[key]
         local enabled=group.disabledButtons[key]~=true
-        if view.preview or (enabled and B.IsVisible(slot.definition,context)) then
+        if slot and (view.preview or (enabled and B.IsVisible(slot.definition,context))) then
             visible[#visible+1]=slot
             shown[key]=true
             signature[#signature+1]=enabled and key or "-"..key

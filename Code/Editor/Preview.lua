@@ -54,7 +54,15 @@ local function MonitorTarget(e,drag)
         if not left or x<left*scale or x>right*scale or y<bottom*scale or y>top*scale then return end
         local pitch=((group.iconSize or 64)+(group.buttonSpacing or -20))*object.frame:GetEffectiveScale()
         if pitch<=0 then return end
-        local index=M.Clamp(drag.index+math.floor((x-drag.startX)/pitch+.5),1,#list)
+        local indices,origin={},nil
+        for i,key in ipairs(list)do
+            if object.chatButtonsByKey[key]then
+                indices[#indices+1]=i
+                if i==drag.index then origin=#indices end
+            end
+        end
+        if not origin then return end
+        local index=indices[M.Clamp(origin+math.floor((x-drag.startX)/pitch+.5),1,#indices)]
         local key=list[index]
         local item=object.chatButtonsByKey[key]
         return {group=group,list=list,entry=key,slot=item.frame,index=index,texture=item.texture}
