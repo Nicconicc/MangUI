@@ -1,24 +1,5 @@
 local _,M=...
 local W=M.Widgets
-local archiveCVar="overrideArchive"
-local function ArchiveSetting()
-    local get=C_CVar and C_CVar.GetCVar or GetCVar
-    if not get then return end
-    local ok,value=pcall(get,archiveCVar)
-    if ok then return value end
-end
-local function SetArchiveSetting(check)
-    local value=check:GetChecked() and "0" or "1"
-    local set=C_CVar and C_CVar.SetCVar or SetCVar
-    if set then pcall(set,archiveCVar,value) end
-    local current=ArchiveSetting()
-    check:SetChecked(current=="0")
-    if current==value then
-        M:Print("反和谐设置已更新，请退出并重新启动游戏。")
-    else
-        M:Print('客户端未接受此设置。退出游戏后，可在 WTF\\Config.wtf 中设置 SET overrideArchive "'..value..'"。')
-    end
-end
 local groundDensityCVar="groundEffectDensity"
 local maximumGroundDensity="256"
 local function GroundDensity()
@@ -67,7 +48,6 @@ function M:RefreshOtherSettings()
     local dropdownText=panel.language.Text or _G[panel.language:GetName().."Text"]
     if dropdownText then self:SetLocaleLineHeight(dropdownText,18);self:ApplyLocaleFont(dropdownText,caption,true);self:FitLocaleText(dropdownText,145,9) end
     panel.minimapCheck:SetChecked(not self.db.minimap.hide)
-    if panel.archiveCheck then panel.archiveCheck:SetChecked(ArchiveSetting()=="0") end
     panel.targetVisibilityCheck:SetChecked(self.db.hideWithoutTarget==true)
     panel.portrait3DCheck:SetChecked(self.db.portrait3D==true)
     panel.healthClassColorCheck:SetChecked(self.db.healthClassColor==true)
@@ -140,22 +120,11 @@ function M:OpenGeneral()
         W.SetControlTooltip(check,text.localeSource,"勾选以启用此设置。")
         check:SetScript("OnClick",function(self)M.db.minimap.hide=not self:GetChecked();M:CreateMinimap()end)
         panel.minimapCheck=check
-        local archiveRow=self:ClientLanguage()=="zhCN" and 34 or 0
-        local displayOffset=archiveRow
         -- Include the full sharing section and leave room below its border.
-        content:SetHeight(456+displayOffset)
-        Section(content,"显示",-145,181+archiveRow)
-        if archiveRow>0 then
-            local archiveCheck=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-            archiveCheck:SetSize(28,28);archiveCheck:SetPoint("TOPLEFT",12,-175)
-            local archiveText=Label(archiveCheck,"反和谐（重启游戏生效）")
-        W.SetControlTooltip(archiveCheck,archiveText.localeSource,"勾选以启用此设置。")
-            archiveText:SetPoint("LEFT",archiveCheck,"RIGHT",5,0);archiveText:SetTextColor(1,1,1)
-            archiveCheck:SetScript("OnClick",SetArchiveSetting)
-            panel.archiveCheck=archiveCheck
-        end
+        content:SetHeight(456)
+        Section(content,"显示",-145,181)
         local visibility=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        visibility:SetSize(28,28);visibility:SetPoint("TOPLEFT",12,-175-displayOffset)
+        visibility:SetSize(28,28);visibility:SetPoint("TOPLEFT",12,-175)
         local visibilityText=Label(visibility,"无目标时隐藏框体")
         W.SetControlTooltip(visibility,visibilityText.localeSource,"勾选以启用此设置。")
         visibilityText:SetPoint("LEFT",visibility,"RIGHT",5,0);visibilityText:SetTextColor(1,1,1)
@@ -164,7 +133,7 @@ function M:OpenGeneral()
         end)
         panel.targetVisibilityCheck=visibility
         local portrait=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        portrait:SetSize(28,28);portrait:SetPoint("TOPLEFT",12,-203-displayOffset)
+        portrait:SetSize(28,28);portrait:SetPoint("TOPLEFT",12,-203)
         local portraitText=Label(portrait,"3D头像")
         W.SetControlTooltip(portrait,portraitText.localeSource,"勾选以启用此设置。")
         portraitText:SetPoint("LEFT",portrait,"RIGHT",5,0);portraitText:SetTextColor(1,1,1)
@@ -173,7 +142,7 @@ function M:OpenGeneral()
         end)
         panel.portrait3DCheck=portrait
         local healthColor=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        healthColor:SetSize(28,28);healthColor:SetPoint("TOPLEFT",12,-231-displayOffset)
+        healthColor:SetSize(28,28);healthColor:SetPoint("TOPLEFT",12,-231)
         local healthColorText=Label(healthColor,"按职业显示生命条颜色")
         W.SetControlTooltip(healthColor,healthColorText.localeSource,"勾选以启用此设置。")
         healthColorText:SetPoint("LEFT",healthColor,"RIGHT",5,0);healthColorText:SetTextColor(1,1,1)
@@ -182,7 +151,7 @@ function M:OpenGeneral()
         end)
         panel.healthClassColorCheck=healthColor
         local globalFont=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
-        globalFont:SetSize(28,28);globalFont:SetPoint("TOPLEFT",12,-259-displayOffset)
+        globalFont:SetSize(28,28);globalFont:SetPoint("TOPLEFT",12,-259)
         local globalFontText=Label(globalFont,"使用全局字体")
         W.SetControlTooltip(globalFont,globalFontText.localeSource,"勾选以启用此设置。")
         globalFontText:SetPoint("LEFT",globalFont,"RIGHT",5,0);globalFontText:SetTextColor(1,1,1)
@@ -191,15 +160,15 @@ function M:OpenGeneral()
         end)
         panel.globalFontCheck=globalFont
         panel.globalFontSelect=W.MediaSelect(content,"字体",200,"font",function()M:OpenGlobalFontPicker()end)
-        panel.globalFontSelect:SetPoint("TOPLEFT",16,-289-displayOffset)
+        panel.globalFontSelect:SetPoint("TOPLEFT",16,-289)
         panel.globalFontSelect.caption:SetTextColor(1,1,1)
-        Section(content,"配置分享",-361-displayOffset,59)
+        Section(content,"配置分享",-361,59)
         local export=Button(content,"导出配置",190,32,function()M:ShowConfigStringDialog("export")end)
         panel.exportButton=export
-        export:SetPoint("TOPLEFT",16,-391-displayOffset)
+        export:SetPoint("TOPLEFT",16,-391)
         local import=Button(content,"导入配置",190,32,function()M:ShowConfigStringDialog("import")end)
         panel.importButton=import
-        import:SetPoint("TOPLEFT",216,-391-displayOffset)
+        import:SetPoint("TOPLEFT",216,-391)
         panel:SetScript("OnHide",function()
             if panel.globalFontSelect.menu then panel.globalFontSelect.menu:Hide()end
             if M.configDialog then M.configDialog:Hide() end
