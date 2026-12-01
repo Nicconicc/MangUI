@@ -809,7 +809,7 @@ M:EnsurePlayerSkillMonitor(M.defaults);M:EnsurePlayerSkillMonitor(M.recordedDefa
 function S.EntryIndex(group,entry)
     for i,current in ipairs(group.monitors or {})do if current==entry then return i end end
 end
-local desaturationCurves,reversedOpacityCurves={},{}
+local desaturationCurves,spellOpacityCurves={},{}
 local reversedOpacity=.6
 local function DisplayCurve(curves,reversed,inactive,active)
     if not curves[reversed] and C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType then
@@ -977,6 +977,10 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows,nativeStacks)
         local timer=CreateFrame("Cooldown",nil,frame,"CooldownFrameTemplate")
         timer:SetAllPoints();timer:EnableMouse(false)
         timer:SetDrawEdge(false);timer:SetDrawBling(false);timer:SetDrawSwipe(false)
+        if slot.masqueGroup=="receivedBuffs" then
+            ConfigureSwipe(timer)
+            timer:SetDrawSwipe(slot.showCooldownSwipe)
+        end
         M.CustomMonitor.SetVisual(timer,"SetHideCountdownNumbers",true);timer.noCooldownCount=true
         ListenForCountdownEnd(slot,timer,tracker)
         tracker.timer=timer;frame:SetDurationCooldown(timer)
@@ -1187,6 +1191,11 @@ local function BindAura(slot,enabled)
     end
     slot.resettingSoundTimer=true
     SelectNativeAura(slot,aura)
+    if slot.masqueGroup=="receivedBuffs" then
+        for _,tracker in ipairs(slot.nativeGlows)do
+            if tracker.timer then M.CustomMonitor.SetVisual(tracker.timer,"SetDrawSwipe",slot.showCooldownSwipe)end
+        end
+    end
     slot.nativeAuras:SetEnabled(false)
     if slot.nativeAuraType~=slot.entry.type then
         slot.nativeAuras:SetUnit(aura.unit)
@@ -2520,6 +2529,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
     local spellFaded
     local entry=slot.entry
     local isSpell=IsSpellIcon(entry)
+    local isSpellCooldown=entry.type=="cooldown"
     local reversed=entry.reverseDisplay==true
     -- On Forever, a readable match can draw the complete faded icon even
     -- when the native button's inherited visibility is inaccessible.
@@ -2618,22 +2628,25 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
             textureAlpha=1
         end
-        local triggered=slot.entry.type~="blizzard" and (effectVisible or slot.effectGlow==true
-            or (slot.active and slot.expires and slot.expires>now)
-            or (slot.duration and spellFaded~=nil and spellFaded~=reversed))
+        local triggered=entry.type~="blizzard" and effectVisible
+        if not isSpellCooldown and entry.type~="blizzard" then
+            triggered=triggered or slot.effectGlow==true or (slot.active and slot.expires and slot.expires>now)
+                or (slot.duration and spellFaded~=nil and spellFaded~=reversed)
+        end
         if triggered then
             spellFaded=reversed
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
-        elseif slot.entry.type~="blizzard" and slot.duration and not reversed then
+        elseif not isSpellCooldown and entry.type~="blizzard" and slot.duration and not reversed then
             -- The cooldown sweep can run without desaturating a manual icon.
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
         end
         PaintSpellColor(slot,reversed,spellFaded,triggered)
-        if reversed then
+        if reversed or isSpellCooldown then
+            local fadedOpacity=reversed and reversedOpacity or .5
             if spellFaded~=nil then
-                textureAlpha=spellFaded and reversedOpacity or 1
+                textureAlpha=spellFaded and fadedOpacity or 1
             elseif slot.duration and slot.duration.EvaluateRemainingDuration then
-                local curve=DisplayCurve(reversedOpacityCurves,true,1,reversedOpacity)
+                local curve=DisplayCurve(spellOpacityCurves,reversed,1,fadedOpacity)
                 if curve then textureAlpha=slot.duration:EvaluateRemainingDuration(curve,1)end
             end
         end
@@ -2650,11 +2663,14 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         end
         local numeric=Number(count)
         if Readable(count) and type(count)=="string" then numeric=tonumber(count)end
-        local proc=trigger and (effectVisible==true or slot.effectGlow==true or slot.blizzardAuraActive==true
-            or ((isAura or entry.type=="stance" or entry.type=="equipment") and active))
+        local proc=trigger and effectVisible==true
+        if trigger and not isSpellCooldown then
+            proc=proc or slot.effectGlow==true or slot.blizzardAuraActive==true
+                or ((isAura or entry.type=="stance" or entry.type=="equipment") and active)
+        end
         local full=threshold and numeric and numeric>=threshold
         local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
-        PaintTriggerGlow(slot,proc or full or false,trigger and IsSpellIcon(entry),now,color)
+        PaintTriggerGlow(slot,proc or full or false,trigger and isSpell and not isSpellCooldown,now,color)
         PaintRestrictedStackGlow(slot,count,threshold,now)
         for _,display in ipairs(slot.nativeGlows or noNativeFrames)do
             PaintNativeGlow(display,trigger and not full and useNative,now,entry.triggerGlowColor)

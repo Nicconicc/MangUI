@@ -447,6 +447,7 @@ local function RefreshProperties(self)
     end
     if n.compound=="receivedBuffs"then
         e.skillMonitorHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)
+        e.receivedBuffCooldownSwipe:SetChecked(n.skillCooldownSwipe~=false)
         e.skillMonitorDirection:SetValue(M.PlayerSkillMonitor.Direction(n))
         e.receivedBuffPanel:RefreshSettings(n)
     end
@@ -498,7 +499,7 @@ local function RefreshProperties(self)
                 visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidBuffsSharing"or row.key=="raidBuffsGuideSettings"
             elseif n.compound=="receivedBuffs"then
                 visible=row.key=="skillMonitorHideWithoutTarget" or row.key=="skillMonitorDirection"
-                    or row.key=="receivedBuffRaidOnly" or row.key=="receivedBuffSharing"
+                    or row.key=="receivedBuffRaidOnly" or row.key=="receivedBuffCooldownSwipe" or row.key=="receivedBuffSharing"
             elseif n.compound=="raidVulnerability"then
                 visible=row.key=="skillMonitorHideWithoutTarget"or row.key=="raidBuffsOnlyRaid"or row.key=="skillMonitorDirection"or row.key=="raidVulnerabilitySharing"
             elseif n.compound=="commonItems"then

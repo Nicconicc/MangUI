@@ -126,6 +126,11 @@ local function BuildProperties(e)
         if Selected() and (Selected().compound=="playerSkillMonitor"or Selected().compound=="playerOtherMonitor"or Selected().compound=="raidBuffs"or Selected().compound=="receivedBuffs"or Selected().compound=="raidVulnerability"or Selected().compound=="commonItems")then Change("hideWithoutTarget",hidden==true)end
     end)
     Row(32,{{e.skillMonitorHideWithoutTarget,-4,0}},{},"skillMonitorHideWithoutTarget");y=y-32
+    e.receivedBuffCooldownSwipe=W.Check(content,"显示冷却刷",function(checked)
+        local owner=Selected()
+        if owner and owner.compound=="receivedBuffs" then Change("skillCooldownSwipe",checked==true)end
+    end)
+    Row(32,{{e.receivedBuffCooldownSwipe,-4,0}},{},"receivedBuffCooldownSwipe");y=y-32
     e.raidBuffsOnlyRaid=W.Check(content,"仅团队时显示",function(checked)
         if Selected()and (Selected().compound=="raidBuffs"or Selected().compound=="raidVulnerability")then Change("raidOnly",checked==true)end
     end)

@@ -62,6 +62,7 @@ function M:EnsureReceivedBuffs(design)
     end
     if not I.ValidEntries(group.monitors)then group.monitors={I.NewEntry()}end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
+    group.skillCooldownSwipe=group.skillCooldownSwipe~=false
     for key,limits in pairs(S.IconLimits)do group[key]=M.Clamp(tonumber(group[key]) or limits[3],limits[1],limits[2])end
     group.raidOnly=group.raidOnly==true
     group.growthDirection=S.Direction(group)

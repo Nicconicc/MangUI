@@ -4,8 +4,10 @@ local PREFIX="!MUG1:"
 local function Clean(config)
     if type(config)~="table"or config.module~="receivedBuffs"then return end
     if config.format==2 and config.scope=="shared"and I.ValidEntries(config.entries)
-        and (config.raidOnly==nil or type(config.raidOnly)=="boolean")then
-        return {format=2,module="receivedBuffs",scope="shared",entries=M.Copy(config.entries),raidOnly=config.raidOnly}
+        and (config.raidOnly==nil or type(config.raidOnly)=="boolean")
+        and (config.skillCooldownSwipe==nil or type(config.skillCooldownSwipe)=="boolean")then
+        return {format=2,module="receivedBuffs",scope="shared",entries=M.Copy(config.entries),
+            raidOnly=config.raidOnly,skillCooldownSwipe=config.skillCooldownSwipe}
     end
     -- Keep existing class exports importable as a shared list.
     if config.format~=1 or not I.ValidProfiles(config.profiles)then return end
@@ -24,7 +26,7 @@ end
 function M:ExportReceivedBuffsString()
     self:SaveReceivedBuffs()
     local config=Clean({format=2,module="receivedBuffs",scope="shared",entries=self.db.receivedBuffsShared,
-        raidOnly=self.byID.receivedBuffs.raidOnly==true})
+        raidOnly=self.byID.receivedBuffs.raidOnly==true,skillCooldownSwipe=self.byID.receivedBuffs.skillCooldownSwipe~=false})
     if config then return M.MonitorSharing.Encode(PREFIX,config)end
 end
 function M:ImportReceivedBuffsString(input)
@@ -38,5 +40,6 @@ function M:ApplyReceivedBuffsString(input)
     if self.editor and self.selection=="receivedBuffs" then self.editor.skillEntry=nil end
     self.byID.receivedBuffs.monitors=M.Copy(config.entries)
     if config.raidOnly~=nil then self.byID.receivedBuffs.raidOnly=config.raidOnly end
+    if config.skillCooldownSwipe~=nil then self.byID.receivedBuffs.skillCooldownSwipe=config.skillCooldownSwipe end
     self:EnsureReceivedBuffs(self.db.design);self:Commit();return true
 end
