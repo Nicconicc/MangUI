@@ -25,6 +25,7 @@ local function NativeAvailable()
     return C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate")~=nil
 end
 local function ResolveSlot(slot,entry)
+    slot.matchIndex=nil
     local ids,keys={},{}
     slot.spells=I.Options(entry);slot.spell=I.Resolve(entry)
     slot.weapon=I.Kind(entry)~="buff"and entry.type~="weaponAura"
@@ -329,12 +330,17 @@ local function Auras(view,animateOnly)
 end
 local function BuffRemaining(slot,byID,byName,now)
     if not byID then return false end
-    local active,longest,permanent=false,nil,false
+    if slot.matchIndex==byID then
+        if slot.permanentMatch then return true end
+        if slot.matchExpires and slot.matchExpires>now then return true,slot.matchExpires-now end
+        return false
+    end
+    local longest,permanent
     local function Include(aura)
         if not aura then return end
         local expires=Number(aura.expirationTime)
         if not expires or expires==0 then permanent=true
-        elseif expires>now then active=true;longest=math.max(longest or 0,expires-now)end
+        elseif expires>now then longest=math.max(longest or 0,expires)end
     end
     for _,spell in ipairs(slot.spells)do
         local name=spell.matchName or (not tonumber(spell.value)and spell.value)
@@ -344,9 +350,12 @@ local function BuffRemaining(slot,byID,byName,now)
             Include(spell.id and byID[spell.id])
             for id in pairs(spell.ids or {})do Include(byID[id])end
         end
-        if permanent then return true end
+        if permanent then break end
     end
-    return active,longest
+    slot.matchIndex,slot.matchExpires,slot.permanentMatch=byID,longest,permanent
+    if permanent then return true end
+    if longest then return true,longest-now end
+    return false
 end
 local function PaintNative(slot,threshold)
     local curve=ExpiryCurve(slot,threshold)

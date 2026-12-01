@@ -1584,7 +1584,8 @@ function S.Configure(view,o)
     M.CustomMonitor.Sync(view,o,o.skillIcons,S.Paint)
 end
 local function Remaining(slot,seconds)
-    M.CustomMonitor.SetText(slot.text,S.FormatCountdown(seconds))
+    seconds=Number(seconds)
+    M.CustomMonitor.SetText(slot.text,seconds and M.CooldownMonitor.RemainingText(seconds,slot) or "")
 end
 local function SpellCharges(key)
     if C_Spell and C_Spell.GetSpellCharges then
@@ -3009,6 +3010,7 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
     elseif event=="PLAYER_EQUIPMENT_CHANGED" or event=="UPDATE_SHAPESHIFT_FORM" or event=="UPDATE_SHAPESHIFT_FORMS" then
         S.InvalidateMonitor(o,"special",true)
     elseif event=="PLAYER_TARGET_CHANGED" then
+        local changedAt
         o.nativeTargetGeneration=nil;o.targetDebuffRestricted=nil
         S.InvalidateMonitor(o,"debuff",true);S.InvalidateMonitor(o,"targetBuff",true)
         for _,slot in ipairs(o.skillIcons)do
@@ -3020,7 +3022,8 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
                 slot.skillSound,slot.soundAura,slot.debuffCast,slot.lastDebuffStart=nil,nil,nil,nil
                 slot.debuffFinish=nil
                 slot.directDebuffSound,slot.directDebuffEnd=nil,nil
-                slot.targetSoundChangedAt=GetTime()
+                changedAt=changedAt or GetTime()
+                slot.targetSoundChangedAt=changedAt
             end
         end
         S.InvalidateMonitor(o,"cooldown",true)

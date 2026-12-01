@@ -302,13 +302,22 @@ function D.MinuteSuffix()
     local color=RAID_CLASS_COLORS and class and RAID_CLASS_COLORS[class]
     return "|c"..(color and color.colorStr or "ffffffff").."m|r"
 end
-function D.RemainingText(seconds)
+function D.RemainingText(seconds,slot)
     if seconds<=0 then return "" end
+    local band,value
     if seconds>60 then
-        return math.floor(seconds/60)..D.MinuteSuffix()
-    elseif seconds<=4 then return "|cffff0000"..math.ceil(seconds).."|r"
-    elseif seconds<=10 then return "|cffffa500"..math.floor(seconds).."|r" end
-    return tostring(math.floor(seconds))
+        band,value="minutes",math.floor(seconds/60)
+    elseif seconds<=4 then band,value="red",math.ceil(seconds)
+    elseif seconds<=10 then band,value="orange",math.floor(seconds)
+    else band,value="seconds",math.floor(seconds) end
+    if slot and slot.timerBand==band and slot.timerValue==value then return slot.timerText end
+    local text
+    if band=="minutes" then text=value..D.MinuteSuffix()
+    elseif band=="red" then text="|cffff0000"..value.."|r"
+    elseif band=="orange" then text="|cffffa500"..value.."|r"
+    else text=tostring(value) end
+    if slot then slot.timerBand,slot.timerValue,slot.timerText=band,value,text end
+    return text
 end
 function D.InCooldownRange(group,duration)
     local minimum=group and group.minCooldown or 1.5

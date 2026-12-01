@@ -255,10 +255,12 @@ local function AnimateObject(view,o)
 end
 local function AnimationCategory(n,group)
     if n.kind=="skillmonitor" then
-        if group.id=="receivedBuffs" then return "团队光环" end
+        if group.id=="receivedBuffs" then return "获取队友 Buff" end
         return group.id=="playerSkillMonitor2" and "技能监控 2" or "技能监控 1"
     end
-    if n.kind=="raidbuffs" or n.kind=="receivedbuffs" or n.kind=="raidvulnerability" then return "团队光环" end
+    if n.kind=="raidbuffs" then return "Buff 缺失监控" end
+    if n.kind=="receivedbuffs" then return "获取队友 Buff" end
+    if n.kind=="raidvulnerability" then return "团队易伤监控" end
     if n.binding=="cast" or n.binding=="castTime" then return "施法条" end
     if group.id=="mainComposite" and n.kind=="bar" and n.binding=="health" then return "主血条" end
     return group.label or group.id or n.kind
