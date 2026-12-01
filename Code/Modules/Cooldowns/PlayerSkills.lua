@@ -1499,6 +1499,24 @@ function S.MonitorRefreshDue(o, key, now, fallback)
     o.monitorFallback[key] = now + fallback
     return true
 end
+-- Only use this for MangUI-owned gates. Forward protected visibility to
+-- the client and invalidate the last plain alpha whenever that happens.
+local function SetGateAlpha(gate,alpha,present)
+    if type(present)=="boolean" then
+        if Readable(present) then
+            alpha=present and 0 or 1
+        elseif gate.SetAlphaFromBoolean then
+            gate.skillGateAlpha=nil
+            gate:SetAlphaFromBoolean(present,0,1)
+            return
+        end
+    end
+    if gate.skillGateAlpha~=alpha then
+        gate:SetAlpha(alpha)
+        gate.skillGateAlpha=alpha
+    end
+end
+
 function S.Configure(view,o)
     o.skillIcons=o.skillIcons or {};o.nativeTargetGeneration=nil;o.targetDebuffRestricted=nil
     S.ResetMonitorRefresh(o)
@@ -1513,26 +1531,26 @@ function S.Configure(view,o)
         slot.directDebuffSound,slot.directDebuffEnd=nil,nil
         if slot.debuffCast and slot.debuffCast.entry~=entry then slot.debuffCast=nil end
         if slot.debuffFinish and slot.debuffFinish.entry~=entry then slot.debuffFinish=nil end
-        slot.baseIconFrame:SetAlpha(1)
+        SetGateAlpha(slot.baseIconFrame,1)
         slot.texture:SetVertexColor(1,1,1)
         slot.appliedSpellR,slot.appliedSpellG,slot.appliedSpellB=1,1,1
         slot:SetScale(S.IconSize(group)/40)
-        slot.rowX=nil;slot.rowVisible=nil;slot.sweepStart=nil;slot.maxCharges=nil;slot.auraDuration=nil;slot.item=nil
+        slot.rowX=nil;slot.rowVisible=nil;slot.idleSpellVisual=nil;slot.sweepStart=nil;slot.maxCharges=nil;slot.auraDuration=nil;slot.item=nil
         slot.showCooldownSwipe=group.skillCooldownSwipe~=false
         slot.cooldown:SetDrawSwipe(slot.showCooldownSwipe)
         slot.effectSwipe:SetDrawSwipe(slot.showCooldownSwipe);ClearCooldown(slot.effectSwipe);slot.effectSwipe.monitorStart=nil
         if slot.effectNativeSwipe then Safe(slot.effectNativeSwipe.SetDrawSwipe,slot.effectNativeSwipe,slot.showCooldownSwipe)end
         slot.cooldownDesaturates=nil;slot.spellR,slot.spellG,slot.spellB=1,1,1
-        ClearCooldown(slot.gcd);slot.gcd:SetAlpha(1)
+        ClearCooldown(slot.gcd);SetGateAlpha(slot.gcd,1)
         slot.gcdStart=nil;slot.gcd.monitorStart=nil;slot.cooldown.monitorStart=nil
         ResolveEffect(slot,view.preview)
         if not view.preview and (slot.effect or slot.effectNative) and not InCombatLockdown()then
             BindEffect(slot);slot.effectNeedsBind=false
         end
         AnchorSkillTimer(slot,slot)
-        slot.timerGate:SetAlpha(1);M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",1)
-        if slot.effectNative then slot.effectNative:SetAlpha(0)end
-        slot.itemCooldownEnd=nil;slot.countGate:SetAlpha(1)
+        SetGateAlpha(slot.timerGate,1);M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",1)
+        if slot.effectNative then SetGateAlpha(slot.effectNative,0)end
+        slot.itemCooldownEnd=nil;SetGateAlpha(slot.countGate,1)
         CountFont(slot.count);M.CustomMonitor.SetText(slot.count,"")
         slot.resettingSoundTimer=true
         M.CustomMonitor.SetText(slot.text,"");ClearCooldown(slot.cooldown);M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
@@ -2129,7 +2147,7 @@ local function PaintEffect(slot,now,reversed)
 
     local native=slot.effectNative
     local useNative=effect and native and slot.boundEffect and not active and not slot.effectNeedsBind
-    if native then native:SetAlpha(useNative and 1 or 0)end
+    if native then SetGateAlpha(native,useNative and 1 or 0)end
     -- Forever reports some visible aura children as inaccessible to Lua.
     -- Let the native group's width move both cooldown labels away on a match.
     AnchorSkillTimer(slot,useNative and slot.effectTimerAnchor or slot)
@@ -2140,10 +2158,20 @@ local function PaintEffect(slot,now,reversed)
     local preferAura=slot.auraBeforeCooldownName~=nil
     local nativeTimed=preferAura and useNative and Readable(present) and present==true
     local protectedTimer=preferAura and useNative and type(present)=="boolean" and not Readable(present)
-    if native then slot.baseIconFrame:SetAlpha(1)end
-    slot.countGate:SetAlpha(1)
-    slot.timerGate:SetAlpha(1)
-    if preferAura then slot.gcd:SetAlpha((timed or nativeTimed) and 0 or 1)end
+    local gatePresence
+    if useNative and type(present)=="boolean" then gatePresence=present end
+    SetGateAlpha(slot.countGate,1,gatePresence)
+    SetGateAlpha(slot.timerGate,1,gatePresence)
+    if native then
+        local basePresence
+        if reversed then basePresence=gatePresence end
+        SetGateAlpha(slot.baseIconFrame,1,basePresence)
+    end
+    if preferAura or (useNative and effect.timedOnly and type(gatePresence)=="boolean") then
+        local gcdPresence
+        if useNative and effect.timedOnly then gcdPresence=gatePresence end
+        SetGateAlpha(slot.gcd,(timed or nativeTimed) and 0 or 1,gcdPresence)
+    end
     M.CustomMonitor.SetVisual(slot.cooldown,"SetAlpha",(timed or nativeTimed) and 0 or 1)
     if timed then
         Remaining(slot,expires-now)
@@ -2155,21 +2183,6 @@ local function PaintEffect(slot,now,reversed)
     if active then
         M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)
         return true,timed or slot.blizzardTimer~=nil
-    end
-    if useNative then
-        if type(present)=="boolean" then
-            if not Readable(present) and slot.timerGate.SetAlphaFromBoolean then
-                slot.timerGate:SetAlphaFromBoolean(present,0,1)
-                slot.countGate:SetAlphaFromBoolean(present,0,1)
-                if effect.timedOnly then slot.gcd:SetAlphaFromBoolean(present,0,1)end
-                if reversed then slot.baseIconFrame:SetAlphaFromBoolean(present,0,1)end
-            elseif Readable(present) then
-                local alpha=present and 0 or 1
-                slot.timerGate:SetAlpha(alpha);slot.countGate:SetAlpha(alpha)
-                if effect.timedOnly then slot.gcd:SetAlpha(alpha)end
-                if reversed then slot.baseIconFrame:SetAlpha(alpha)end
-            end
-        end
     end
     if nativeTimed then return false,true end
     if protectedTimer then return false,false,present end
@@ -2499,24 +2512,241 @@ local function LayoutSkillRow(o,entries,group,direction,count)
     end
 end
 
--- These two gates are owned by MangUI. Opaque booleans still go straight
--- to the client, and invalidate the last plain alpha written by this path.
-local function SetGateAlpha(gate,alpha,present)
-    if type(present)=="boolean" then
-        if Readable(present) then
-            alpha=present and 0 or 1
-        elseif gate.SetAlphaFromBoolean then
-            gate.skillGateAlpha=nil
-            gate:SetAlphaFromBoolean(present,0,1)
-            return
+local noNativeFrames={}
+local function PaintSkillIcon(view,o,slot,group,now,i)
+    local textureAlpha=1
+    local useCooldownNumbers=false
+    local protectedAuraPresence
+    local spellFaded
+    local entry=slot.entry
+    local isSpell=IsSpellIcon(entry)
+    local reversed=entry.reverseDisplay==true
+    -- On Forever, a readable match can draw the complete faded icon even
+    -- when the native button's inherited visibility is inaccessible.
+    local isAura=auraTypes[slot.entry.type]~=nil
+    local isEquipment=slot.entry.type=="equipment"
+    local equipmentCooling=not view.preview and isEquipment and slot.itemCooldownEnd~=nil and slot.itemCooldownEnd>now
+    if not TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"")end
+    local readableAura=not view.preview and slot.nativeHost and isAura
+        and slot.active and (not slot.expires or slot.expires>now)
+    local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
+        and slot.nativeSpellID==slot.spellID and not readableAura
+    if slot.nativeHost then
+        M.CustomMonitor.SetVisual(slot.nativeHost,"SetAlpha",useNative and 1 or 0)
+        if not isSpell then SetGateAlpha(slot.baseIconFrame,useNative and slot.nativeBackdrop and 0 or 1)end
+    end
+    for _,frame in ipairs(slot.nativeFrames or noNativeFrames)do
+        if useNative then
+            local present=Safe(frame.monitorPresence.IsVisible,frame.monitorPresence)
+            SetGateAlpha(frame.baseIconGate,1,present)
+        else SetGateAlpha(frame.baseIconGate,1)end
+    end
+    if slot.entry.type=="custom"then
+        if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
+        for _,display in ipairs(slot.nativeGlows or noNativeFrames)do PaintNativeGlow(display,false,now)end
+        for _,display in ipairs(slot.nativeStacks or noNativeFrames)do PaintNativeGlow(display,false,now)end
+        PaintNativeGlow(slot.effectNativeGlow,false,now)
+        PaintNativeGlow(slot.effectNativeStack,false,now)
+        ClearCooldown(slot.cooldown);slot.duration=nil
+        local result=M.CustomMonitor.Apply(o,slot,view.preview)
+        if not view.preview then
+            local expires=Number(result.expirationTime)
+            slot.triggerVisible=result.show and (not expires or expires>now)
+            UpdateSkillSound(slot,now,slot.triggerVisible,expires)
+        end
+        M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false);textureAlpha=1
+        M.CustomMonitor.SetText(slot.text,result.text or S.FormatCountdown(result.expirationTime and result.expirationTime-now))
+        M.CustomMonitor.Glow(slot,result.show and result.glow)
+        M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",1)
+    elseif view.preview then
+        local faded=(not o.skillEditorPreview and i%2==1)~=reversed
+        ClearCooldown(slot.cooldown);M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
+        textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
+        M.CustomMonitor.SetText(slot.text,S.FormatCountdown(30-i))
+        if TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"3")end
+    elseif isEquipment then
+        local active=slot.active and (not slot.expires or slot.expires>now)
+        local faded=(not active and not not equipmentCooling)~=reversed
+        M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
+        textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
+        local finish=active and slot.expires
+        if not active and equipmentCooling then finish=slot.itemCooldownEnd end
+        Remaining(slot,finish and finish-now or nil)
+    elseif slot.duration then
+        useCooldownNumbers=true
+        M.CustomMonitor.SetText(slot.text,"")
+        local desat=DisplayCurve(desaturationCurves,reversed,0,1)
+        if not slot.cooldownDesaturates then
+            spellFaded=reversed
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)
+        elseif desat and slot.duration.EvaluateRemainingDuration and slot.texture.SetDesaturation then
+            -- The engine consumes this potentially secret number directly.
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturation",slot.duration:EvaluateRemainingDuration(desat,0))
+
         else
-            return
+            local remaining=Number(Safe(slot.duration.GetRemainingDuration,slot.duration))
+            if remaining then
+                useCooldownNumbers=false
+                local faded=(remaining>0)~=reversed
+                spellFaded=faded
+                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded);Remaining(slot,remaining)
+
+            end
+        end
+    elseif useNative then
+        M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",not reversed);M.CustomMonitor.SetText(slot.text,"");M.CustomMonitor.SetText(slot.count,"")
+        textureAlpha=reversed and 1 or .5
+    else
+        local active=slot.active and (not slot.expires or slot.expires>now)
+        local faded=(active==true)~=reversed
+        if not isSpell then faded=(active~=true)~=reversed end
+        if isSpell and not slot.cooldownDesaturates then faded=reversed end
+        spellFaded=faded
+        M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded);Remaining(slot,active and slot.expires and slot.expires-now or nil)
+        if not isSpell then textureAlpha=faded and (reversed and reversedOpacity or .5) or 1 end
+
+        if isAura then CountText(slot.count,active and slot.stacks or nil)end
+    end
+    local effectVisible
+    if not view.preview and isSpell then
+        local hasTextTimer
+        effectVisible,hasTextTimer,protectedAuraPresence=PaintEffect(slot,now,reversed)
+        if hasTextTimer then useCooldownNumbers=false end
+        if effectVisible then textureAlpha=1;spellFaded=reversed
+        elseif slot.blizzardDesaturated~=nil then
+            spellFaded=slot.blizzardDesaturated~=reversed
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
+            textureAlpha=1
+        end
+        local triggered=slot.entry.type~="blizzard" and (effectVisible or slot.effectGlow==true
+            or (slot.active and slot.expires and slot.expires>now)
+            or (slot.duration and spellFaded~=nil and spellFaded~=reversed))
+        if triggered then
+            spellFaded=reversed
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
+        elseif slot.entry.type~="blizzard" and slot.duration and not reversed then
+            -- The cooldown sweep can run without desaturating a manual icon.
+            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
+        end
+        PaintSpellColor(slot,reversed,spellFaded,triggered)
+        if reversed then
+            if spellFaded~=nil then
+                textureAlpha=spellFaded and reversedOpacity or 1
+            elseif slot.duration and slot.duration.EvaluateRemainingDuration then
+                local curve=DisplayCurve(reversedOpacityCurves,true,1,reversedOpacity)
+                if curve then textureAlpha=slot.duration:EvaluateRemainingDuration(curve,1)end
+            end
         end
     end
-    if gate.skillGateAlpha~=alpha then
-        gate:SetAlpha(alpha)
-        gate.skillGateAlpha=alpha
+    if slot.entry.type~="custom" then
+        local entry=slot.entry
+        local trigger=not view.preview and TriggerGlowEnabled(entry)
+        local active=slot.active and (not slot.expires or slot.expires>now)
+        local threshold=not view.preview and StackGlowThreshold(entry)
+        local count
+        if threshold then
+            if isAura and active then count=slot.stacks
+            elseif effectVisible then count=slot.effectStackCount end
+        end
+        local numeric=Number(count)
+        if Readable(count) and type(count)=="string" then numeric=tonumber(count)end
+        local proc=trigger and (effectVisible==true or slot.effectGlow==true or slot.blizzardAuraActive==true
+            or ((isAura or entry.type=="stance" or entry.type=="equipment") and active))
+        local full=threshold and numeric and numeric>=threshold
+        local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
+        PaintTriggerGlow(slot,proc or full or false,trigger and IsSpellIcon(entry),now,color)
+        PaintRestrictedStackGlow(slot,count,threshold,now)
+        for _,display in ipairs(slot.nativeGlows or noNativeFrames)do
+            PaintNativeGlow(display,trigger and not full and useNative,now,entry.triggerGlowColor)
+        end
+        local useNativeEffect=isSpell and slot.effect and not slot.effectNeedsBind and not effectVisible
+        PaintNativeGlow(slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
+        for _,display in ipairs(slot.nativeStacks or noNativeFrames)do
+            PaintNativeGlow(display,threshold and useNative and display.threshold==threshold,now,entry.maxStackGlowColor)
+        end
+        local display=slot.effectNativeStack
+        if display and display.glow then
+            PaintNativeGlow(display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
+        end
+        if not view.preview and (entry.soundEnabled or entry.onlyWhenTriggered) then
+            local soundActive,expires,nativeTimer=active,active and slot.expires or nil
+            local auraUnknown
+            if effectVisible then
+                soundActive,expires=true,slot.effectExpires
+            elseif useNativeEffect then
+                local nativeActive,finish,timer=NativeSoundTimer(slot.effectPresence,slot.effectNativeSwipe,now)
+                if nativeActive then soundActive,expires,nativeTimer=true,finish,timer
+                else auraUnknown=nativeActive==nil and slot.effectPresence~=nil end
+            elseif useNative and not active then
+                for _,watch in ipairs(slot.nativeGlows or noNativeFrames)do
+                    local nativeActive,finish,timer=NativeSoundTimer(watch.marker,watch.timer,now,watch.auraFrame)
+                    if nativeActive then soundActive,expires,nativeTimer=true,finish,timer;break end
+                    if nativeActive==nil then auraUnknown=true end
+                end
+            end
+            local tracked=slot.soundAura
+            if tracked and tracked.entry==entry then
+                if not tracked.expires or tracked.expires>now then
+                    soundActive,expires=true,expires or tracked.expires
+                else slot.soundAura=nil end
+            end
+            if slot.directDebuffSound and (not slot.directDebuffEnd or slot.directDebuffEnd>now) then
+                soundActive,expires=true,expires or slot.directDebuffEnd
+            end
+            if slot.blizzardEnd and slot.blizzardEnd>now and not expires then
+                soundActive,expires=true,slot.blizzardEnd
+            elseif isSpell and not expires and not nativeTimer then
+                local running,finish,timer=SpellSoundTimer(slot,now)
+                if not finish then running,timer=ArmOpaqueSpellSound(slot,now,running,timer)end
+                if not soundActive or running then soundActive,expires,nativeTimer=running,finish,timer end
+            end
+            if not soundActive and auraUnknown then soundActive=nil end
+            if slot.effectGlow==true or slot.blizzardAuraActive==true then soundActive=true end
+            UpdateSkillSound(slot,now,soundActive,expires,nativeTimer)
+            local finishDebuff=entry.type=="debuff" and entry.soundEnabled and entry.soundWhen=="finish"
+            if finishDebuff and expires and expires>now then RememberDebuffFinish(slot,expires)end
+            local pending=slot.debuffCast
+            if pending and now>=pending.at+.25 then
+                if pending.entry==entry and entry.soundEnabled
+                    and (o.targetDebuffRestricted or auraUnknown or (soundActive==true and expires==nil))
+                    and M.Compat.Bool(Safe(UnitExists,"target")) then
+                    if finishDebuff then
+                        local duration=not expires and DebuffFallbackDuration(slot,pending.spellID)
+                        if duration then
+                            -- Recasts replace estimated deadlines. An observed
+                            -- deadline for the new application takes priority.
+                            RememberDebuffFinish(slot,pending.at+duration)
+                        end
+                    else PlayDebuffStart(slot,now)end
+                end
+                slot.debuffCast=nil
+            end
+            if finishDebuff and not M.Compat.Bool(Safe(UnitIsDeadOrGhost,"target")) then
+                local reliableAbsence=soundActive==false and not o.targetDebuffRestricted and not pending
+                FinishTargetDebuff(slot,now,reliableAbsence)
+            else slot.debuffFinish=nil end
+            local tracking=slot.skillSound
+            slot.triggerVisible=soundActive==true or (soundActive==nil and tracking and tracking.active and not tracking.ended)
+        elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
     end
+    if not view.preview then
+        S.UpdateSkillSwipe(slot,group,now,effectVisible)
+        if slot.bindingRevision~=S.bindingRevision or slot.shortcutEffectSpell~=slot.effectSpell then Shortcut(slot,group)end
+    end
+    M.CustomMonitor.SetVisual(slot.cooldown,"SetHideCountdownNumbers",not useCooldownNumbers)
+    if slot.nativeTime then
+        local presence
+        if useCooldownNumbers and slot.nativeTime.SetAlphaFromBoolean then presence=protectedAuraPresence end
+        SetGateAlpha(slot.nativeTime,useCooldownNumbers and 1 or 0,presence)
+    end
+    M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
+    -- Only static, ordinary spell icons can sleep between data refreshes.
+    -- Native auras, timers, scripted entries and sound still run normally.
+    slot.idleSpellVisual=not view.preview and (entry.type=="cooldown" or entry.type=="usable")
+        and not entry.soundEnabled and not entry.onlyWhenTriggered and not TriggerGlowEnabled(entry)
+        and not slot.duration and not slot.active and not slot.effectAura and not slot.effectGlow
+        and not slot.effectNative and not slot.nativeHost and not slot.blizzardTimer
+    return equipmentCooling
 end
 
 function S.Paint(view,o,animateOnly)
@@ -2529,6 +2759,7 @@ function S.Paint(view,o,animateOnly)
     if o.frame:IsShown()~=shown then o.frame:SetShown(shown)end
     if not shown then return end
     local now=GetTime();local entries=o.entries or {}
+    local refreshVisuals=not animateOnly or view.preview
     if view.preview and not o.skillEditorPreview and #entries==0 and group.id~="receivedBuffs" then entries=samples end
     if not view.preview then
         local kinds=o.skillKinds
@@ -2537,6 +2768,7 @@ function S.Paint(view,o,animateOnly)
         local info=S.MonitorRefreshDue(o,"info",now,1)
         local gcd=group.skillShowGCD~=false and S.MonitorRefreshDue(o,"gcd",now,.15)
         if cooldown or info or gcd then
+            refreshVisuals=true
             local cooldowns,auraSnapshots={},{}
             local blizzardByID,blizzardBySpell
             if cooldown and kinds.blizzard and M.Compat.interface==16001 then
@@ -2632,230 +2864,11 @@ function S.Paint(view,o,animateOnly)
     local visibleCount=0
     for i=1,#entries do
         local slot=o.skillIcons[i]
-        local textureAlpha=1
-        local useCooldownNumbers=false
-        local protectedAuraPresence
-        local spellFaded
-        local reversed=slot.entry.reverseDisplay==true
-        -- On Forever, a readable match can draw the complete faded icon even
-        -- when the native button's inherited visibility is inaccessible.
-        local isAura=auraTypes[slot.entry.type]~=nil
-        local isEquipment=slot.entry.type=="equipment"
-        local equipmentCooling=not view.preview and isEquipment and slot.itemCooldownEnd~=nil and slot.itemCooldownEnd>now
-        if not TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"")end
-        local readableAura=not view.preview and slot.nativeHost and isAura
-            and slot.active and (not slot.expires or slot.expires>now)
-        local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
-            and slot.nativeSpellID==slot.spellID and not readableAura
-        if slot.nativeHost then
-            M.CustomMonitor.SetVisual(slot.nativeHost,"SetAlpha",useNative and 1 or 0)
-            M.CustomMonitor.SetVisual(slot.baseIconFrame,"SetAlpha",useNative and slot.nativeBackdrop and 0 or 1)
+        local equipmentCooling
+        if refreshVisuals or not slot.idleSpellVisual or slot.bindingRevision~=S.bindingRevision
+            or slot.shortcutEffectSpell~=slot.effectSpell then
+            equipmentCooling=PaintSkillIcon(view,o,slot,group,now,i)
         end
-        for _,frame in ipairs(slot.nativeFrames or {})do
-            if useNative then
-                local present=Safe(frame.monitorPresence.IsVisible,frame.monitorPresence)
-                SetGateAlpha(frame.baseIconGate,1,present)
-            else SetGateAlpha(frame.baseIconGate,1)end
-        end
-        if slot.entry.type=="custom"then
-            if slot.restrictedStackGlow then slot.restrictedStackGlow:Hide()end
-            for _,display in ipairs(slot.nativeGlows or {})do PaintNativeGlow(display,false,now)end
-            for _,display in ipairs(slot.nativeStacks or {})do PaintNativeGlow(display,false,now)end
-            PaintNativeGlow(slot.effectNativeGlow,false,now)
-            PaintNativeGlow(slot.effectNativeStack,false,now)
-            ClearCooldown(slot.cooldown);slot.duration=nil
-            local result=M.CustomMonitor.Apply(o,slot,view.preview)
-            if not view.preview then
-                local expires=Number(result.expirationTime)
-                slot.triggerVisible=result.show and (not expires or expires>now)
-                UpdateSkillSound(slot,now,slot.triggerVisible,expires)
-            end
-            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false);textureAlpha=1
-            M.CustomMonitor.SetText(slot.text,result.text or S.FormatCountdown(result.expirationTime and result.expirationTime-now))
-            M.CustomMonitor.Glow(slot,result.show and result.glow)
-            M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",1)
-        elseif view.preview then
-            local faded=(not o.skillEditorPreview and i%2==1)~=reversed
-            ClearCooldown(slot.cooldown);M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
-            textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
-            M.CustomMonitor.SetText(slot.text,S.FormatCountdown(30-i))
-            if TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"3")end
-        elseif isEquipment then
-            local active=slot.active and (not slot.expires or slot.expires>now)
-            local faded=(not active and not not equipmentCooling)~=reversed
-            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded)
-            textureAlpha=faded and (reversed and reversedOpacity or .5) or 1
-            local finish=active and slot.expires
-            if not active and equipmentCooling then finish=slot.itemCooldownEnd end
-            Remaining(slot,finish and finish-now or nil)
-        elseif slot.duration then
-            useCooldownNumbers=true
-            M.CustomMonitor.SetText(slot.text,"")
-            local desat=DisplayCurve(desaturationCurves,reversed,0,1)
-            if not slot.cooldownDesaturates then
-                spellFaded=reversed
-                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)
-            elseif desat and slot.duration.EvaluateRemainingDuration and slot.texture.SetDesaturation then
-                -- The engine consumes this potentially secret number directly.
-                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturation",slot.duration:EvaluateRemainingDuration(desat,0))
-
-            else
-                local remaining=Number(Safe(slot.duration.GetRemainingDuration,slot.duration))
-                if remaining then
-                    useCooldownNumbers=false
-                    local faded=(remaining>0)~=reversed
-                    spellFaded=faded
-                    M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded);Remaining(slot,remaining)
-
-                end
-            end
-        elseif useNative then
-            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",not reversed);M.CustomMonitor.SetText(slot.text,"");M.CustomMonitor.SetText(slot.count,"")
-            textureAlpha=reversed and 1 or .5
-        else
-            local active=slot.active and (not slot.expires or slot.expires>now)
-            local faded=(active==true)~=reversed
-            if not IsSpellIcon(slot.entry) then faded=(active~=true)~=reversed end
-            if IsSpellIcon(slot.entry) and not slot.cooldownDesaturates then faded=reversed end
-            spellFaded=faded
-            M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",faded);Remaining(slot,active and slot.expires and slot.expires-now or nil)
-            if not IsSpellIcon(slot.entry) then textureAlpha=faded and (reversed and reversedOpacity or .5) or 1 end
-
-            if isAura then CountText(slot.count,active and slot.stacks or nil)end
-        end
-        local effectVisible
-        if not view.preview and IsSpellIcon(slot.entry) then
-            local hasTextTimer
-            effectVisible,hasTextTimer,protectedAuraPresence=PaintEffect(slot,now,reversed)
-            if hasTextTimer then useCooldownNumbers=false end
-            if effectVisible then textureAlpha=1;spellFaded=reversed
-            elseif slot.blizzardDesaturated~=nil then
-                spellFaded=slot.blizzardDesaturated~=reversed
-                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
-                textureAlpha=1
-            end
-            local triggered=slot.entry.type~="blizzard" and (effectVisible or slot.effectGlow==true
-                or (slot.active and slot.expires and slot.expires>now)
-                or (slot.duration and spellFaded~=nil and spellFaded~=reversed))
-            if triggered then
-                spellFaded=reversed
-                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
-            elseif slot.entry.type~="blizzard" and slot.duration and not reversed then
-                -- The cooldown sweep can run without desaturating a manual icon.
-                M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
-            end
-            PaintSpellColor(slot,reversed,spellFaded,triggered)
-            if reversed then
-                if spellFaded~=nil then
-                    textureAlpha=spellFaded and reversedOpacity or 1
-                elseif slot.duration and slot.duration.EvaluateRemainingDuration then
-                    local curve=DisplayCurve(reversedOpacityCurves,true,1,reversedOpacity)
-                    if curve then textureAlpha=slot.duration:EvaluateRemainingDuration(curve,1)end
-                end
-            end
-        end
-        if slot.entry.type~="custom" then
-            local entry=slot.entry
-            local trigger=not view.preview and TriggerGlowEnabled(entry)
-            local active=slot.active and (not slot.expires or slot.expires>now)
-            local threshold=not view.preview and StackGlowThreshold(entry)
-            local count
-            if threshold then
-                if isAura and active then count=slot.stacks
-                elseif effectVisible then count=slot.effectStackCount end
-            end
-            local numeric=Number(count)
-            if Readable(count) and type(count)=="string" then numeric=tonumber(count)end
-            local proc=trigger and (effectVisible==true or slot.effectGlow==true or slot.blizzardAuraActive==true
-                or ((isAura or entry.type=="stance" or entry.type=="equipment") and active))
-            local full=threshold and numeric and numeric>=threshold
-            local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
-            PaintTriggerGlow(slot,proc or full or false,trigger and IsSpellIcon(entry),now,color)
-            PaintRestrictedStackGlow(slot,count,threshold,now)
-            for _,display in ipairs(slot.nativeGlows or {})do
-                PaintNativeGlow(display,trigger and not full and useNative,now,entry.triggerGlowColor)
-            end
-            local useNativeEffect=IsSpellIcon(entry) and slot.effect and not slot.effectNeedsBind and not effectVisible
-            PaintNativeGlow(slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
-            for _,display in ipairs(slot.nativeStacks or {})do
-                PaintNativeGlow(display,threshold and useNative and display.threshold==threshold,now,entry.maxStackGlowColor)
-            end
-            local display=slot.effectNativeStack
-            if display and display.glow then
-                PaintNativeGlow(display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
-            end
-            if not view.preview and (entry.soundEnabled or entry.onlyWhenTriggered) then
-                local soundActive,expires,nativeTimer=active,active and slot.expires or nil
-                local auraUnknown
-                if effectVisible then
-                    soundActive,expires=true,slot.effectExpires
-                elseif useNativeEffect then
-                    local nativeActive,finish,timer=NativeSoundTimer(slot.effectPresence,slot.effectNativeSwipe,now)
-                    if nativeActive then soundActive,expires,nativeTimer=true,finish,timer
-                    else auraUnknown=nativeActive==nil and slot.effectPresence~=nil end
-                elseif useNative and not active then
-                    for _,watch in ipairs(slot.nativeGlows or {})do
-                        local nativeActive,finish,timer=NativeSoundTimer(watch.marker,watch.timer,now,watch.auraFrame)
-                        if nativeActive then soundActive,expires,nativeTimer=true,finish,timer;break end
-                        if nativeActive==nil then auraUnknown=true end
-                    end
-                end
-                local tracked=slot.soundAura
-                if tracked and tracked.entry==entry then
-                    if not tracked.expires or tracked.expires>now then
-                        soundActive,expires=true,expires or tracked.expires
-                    else slot.soundAura=nil end
-                end
-                if slot.directDebuffSound and (not slot.directDebuffEnd or slot.directDebuffEnd>now) then
-                    soundActive,expires=true,expires or slot.directDebuffEnd
-                end
-                if slot.blizzardEnd and slot.blizzardEnd>now and not expires then
-                    soundActive,expires=true,slot.blizzardEnd
-                elseif IsSpellIcon(entry) and not expires and not nativeTimer then
-                    local running,finish,timer=SpellSoundTimer(slot,now)
-                    if not finish then running,timer=ArmOpaqueSpellSound(slot,now,running,timer)end
-                    if not soundActive or running then soundActive,expires,nativeTimer=running,finish,timer end
-                end
-                if not soundActive and auraUnknown then soundActive=nil end
-                if slot.effectGlow==true or slot.blizzardAuraActive==true then soundActive=true end
-                UpdateSkillSound(slot,now,soundActive,expires,nativeTimer)
-                local finishDebuff=entry.type=="debuff" and entry.soundEnabled and entry.soundWhen=="finish"
-                if finishDebuff and expires and expires>now then RememberDebuffFinish(slot,expires)end
-                local pending=slot.debuffCast
-                if pending and now>=pending.at+.25 then
-                    if pending.entry==entry and entry.soundEnabled
-                        and (o.targetDebuffRestricted or auraUnknown or (soundActive==true and expires==nil))
-                        and M.Compat.Bool(Safe(UnitExists,"target")) then
-                        if finishDebuff then
-                            local duration=not expires and DebuffFallbackDuration(slot,pending.spellID)
-                            if duration then
-                                -- Recasts replace estimated deadlines. An observed
-                                -- deadline for the new application takes priority.
-                                RememberDebuffFinish(slot,pending.at+duration)
-                            end
-                        else PlayDebuffStart(slot,now)end
-                    end
-                    slot.debuffCast=nil
-                end
-                if finishDebuff and not M.Compat.Bool(Safe(UnitIsDeadOrGhost,"target")) then
-                    local reliableAbsence=soundActive==false and not o.targetDebuffRestricted and not pending
-                    FinishTargetDebuff(slot,now,reliableAbsence)
-                else slot.debuffFinish=nil end
-                local tracking=slot.skillSound
-                slot.triggerVisible=soundActive==true or (soundActive==nil and tracking and tracking.active and not tracking.ended)
-            elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
-        end
-        if not view.preview then
-            S.UpdateSkillSwipe(slot,group,now,effectVisible)
-            if slot.bindingRevision~=S.bindingRevision or slot.shortcutEffectSpell~=slot.effectSpell then Shortcut(slot,group)end
-        end
-        M.CustomMonitor.SetVisual(slot.cooldown,"SetHideCountdownNumbers",not useCooldownNumbers)
-        if slot.nativeTime then
-            local presence
-            if useCooldownNumbers and slot.nativeTime.SetAlphaFromBoolean then presence=protectedAuraPresence end
-            SetGateAlpha(slot.nativeTime,useCooldownNumbers and 1 or 0,presence)
-        end
-        M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",textureAlpha)
         local entry=slot.entry
         local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
             and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)

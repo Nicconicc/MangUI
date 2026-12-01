@@ -227,6 +227,9 @@ local function NeedsAnimation(view,o)
     if view.raidEncounter and (n.kind=="sprite" or n.spinPeriod) then return false end
     local now=view.animationNow or GetTime()
     local deadline=pollDeadlines[n.kind]
+    -- Raid Buff connectors are hidden in encounters. After that first paint,
+    -- there is no animation work between scans unless an aura event wakes it.
+    if n.kind=="raidbuffs" and view.raidEncounter and o.raidBuffPaintedInEncounter then deadline="nextScan" end
     if deadline and o[deadline] and now<o[deadline] then return false end
     if n.kind=="targetdistancenumber" and o.nextNumberUpdate and now<o.nextNumberUpdate then
         return o.numberEstimated and o.numberValue~=o.numberGoal and now>=(o.numberNextStep or 0)

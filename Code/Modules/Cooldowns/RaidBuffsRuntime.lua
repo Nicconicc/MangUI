@@ -317,7 +317,7 @@ function I.Configure(view,o)
         local slot=o.buffIcons[index];slot:Hide();slot.entry=nil
         if slot.container then slot.container:SetEnabled(false)end
     end
-    o.nextScan=0;o.nextInfo=0
+    o.nextScan=0;o.nextInfo=0;o.raidBuffPaintedInEncounter=nil
 end
 local function Auras(view,animateOnly)
     if C_Secrets and C_Secrets.ShouldAurasBeSecret then
@@ -375,6 +375,7 @@ function I.Paint(view,o,animateOnly)
         and (not group.raidOnly or M.Compat.Bool(Safe(IsInRaid))or (Number(Safe(GetNumRaidMembers))or 0)>0)
         and (not group.hideWithoutTarget or M.Compat.Bool(Safe(UnitExists,"target")))))
     if o.frame:IsShown()~=shown then o.frame:SetShown(shown)end
+    o.raidBuffPaintedInEncounter=not view.preview and view.raidEncounter
     if not shown then return end
     if not o.entries or #o.entries==0 then
         o.rowCount=0
@@ -433,15 +434,15 @@ function I.Paint(view,o,animateOnly)
             if slot.optionGlow and slot.optionGlow:GetParent()~=slot.optionGlowParent then
                 slot.optionGlow:SetParent(slot.optionGlowParent)
             end
-            visible=visible and allowed
-            slot:SetShown(visible)
+            visible=not not (visible and allowed)
+            if slot:IsShown()~=visible then slot:SetShown(visible)end
             M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,triggered and allowed,nil,now,allowed and not nativeOK)
             slot.remaining=remaining
             if not nativeOK or not (slot.nativeFrames[1] and slot.nativeFrames[1].time)then
                 M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or visible and remaining or nil))
             end
             if visible then displayed[#displayed+1]=slot end
-            slot.texture:SetAlpha(1)
+            M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",1)
         end
     end
     if now>=(o.nextInfo or 0)then o.nextInfo=now+1 end
