@@ -169,7 +169,7 @@ local function RefreshProperties(self)
     e.propTitle:SetText(decoration and "头像框体装饰" or n.id=="targetUnifiedName" and "目标名字" or n.id=="playerResources" and "玩家资源" or n.id=="centerClassification" and "稀有精英图标" or n.id=="waf24f8d43e3" and "团队标记" or ((n.compound or valueTextTitle) and n.label or ((self.kindLabels[n.kind] or n.kind).." · "..n.label)))
     e.propTitle:SetTextColor(1,1,1)
     if n.id=="wa026b04c50e" then e.propTitle:SetText("目标Debuff")
-    elseif n.id=="wa88e7259b1c" then e.propTitle:SetText("目标Buff") end
+    elseif M.DisplayModes.IsTargetBuffGroup(n) then e.propTitle:SetText("目标Buff") end
     e.coordXLabel:SetText("X偏移")
     e.coordYLabel:SetText("Y偏移")
     e.decorationHidden:SetChecked(n.enabled==false)
@@ -567,10 +567,10 @@ local function RefreshProperties(self)
                 or row.key=="debuffCount" or row.key=="debuffPerRow"
                 or row.key=="onlyPlayerDebuffs" or row.key=="debuffHidden"
         end
-        if n.id=="wa88e7259b1c" then
+        if M.DisplayModes.IsTargetBuffGroup(n) then
             visible=row.key=="x" or row.key=="y" or row.key=="scale"
                 or row.key=="buffCount" or row.key=="buffPerRow"
-                or row.key=="hideUntimedBuffs"
+                or row.key=="hideUntimedBuffs" or (n.modeMinimal and row.key=="minimalTargetBarHidden")
         end
         if n.id=="waf24f8d43e3" then
             visible=row.key=="x" or row.key=="y" or row.key=="scale"

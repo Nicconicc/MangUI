@@ -74,7 +74,7 @@ function R.Range(n,field,index)
         return unpack(R.FocusCast(index).width)
     end
     if field~="x" and field~="y" then return end
-    if n.id=="wa88e7259b1c" then return end -- Target buffs may move beyond preview canvas edges.
+    if M.DisplayModes.IsTargetBuffGroup(n) then return end -- Target buffs may move beyond preview canvas edges.
     if M.moduleIDs[n.id] then return end -- Whole modules move freely on the screen.
     if M.MainBarLayout.parts[n.id] then
         if field=="x" then return M.MainBarLayout.XRange(n,index) end

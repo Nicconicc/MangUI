@@ -88,7 +88,9 @@ local function BuildProperties(e)
     Row(32,{{e.decorationHidden,-4,0}},{},"decorationHidden");y=y-32
     e.minimalTargetBarHidden=W.Check(content,"隐藏",function(hidden)
         local n=Selected()
-        if n and M.DisplayModes.TargetBarReference(n.id) then Change("enabled",not hidden) end
+        if n and (M.DisplayModes.TargetBarReference(n.id) or n.id=="minimalTargetBuffs") then
+            Change("enabled",not hidden)
+        end
     end)
     W.SetControlTooltip(e.minimalTargetBarHidden,"隐藏","极简目标单项隐藏")
     Row(32,{{e.minimalTargetBarHidden,-4,0}},{},"minimalTargetBarHidden");y=y-32
@@ -1016,7 +1018,7 @@ local function BuildProperties(e)
     AuraGroupField("增益图标数量上限","buffCount")
     AuraGroupField("每行增益图标数量","buffPerRow")
     e.hideUntimedBuffs=W.Check(content,"隐藏无持续时间的增益",function(enabled)
-        local group=Selected();if not group or group.id~="wa88e7259b1c" then return end
+        local group=Selected();if not M.DisplayModes.IsTargetBuffGroup(group) then return end
         if not M:CanEdit() then M:RefreshProperties();return end
         Change("hideUntimedBuffs",enabled)
     end)

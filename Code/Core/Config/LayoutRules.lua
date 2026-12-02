@@ -244,6 +244,17 @@ function M:RepairValueTextScale()
 end
 function M:NodePosition(node,index,resolveGeometry)
     local x,y=node.x or 0,node.y or 0
+    if node.id=="minimalTargetBuffs" then
+        local nodes=index or self.byID or {}
+        local health=nodes.minimalTargetHealth
+        if health then
+            local healthX,healthY=self:NodePosition(health,nodes)
+            local healthScale=self:NodeScale(health)
+            local auraScale=math.max(.001,self:NodeScale(node))
+            return x+healthX*healthScale/auraScale,
+                y+(healthY+health.height/2)*healthScale/auraScale
+        end
+    end
     local reference=M.DisplayModes.TargetBarReference(node.id)
     if reference then
         local nodes=index or self.byID or {}

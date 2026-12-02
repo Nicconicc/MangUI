@@ -22,7 +22,7 @@ local compositeParts={
     totComposite={avatar="totAvatar",hp="totHP"},
 }
 local mainBarParts=M.MainBarLayout.parts
-local mainAuraIcons={wa028b62b494=true,wadde9035c6a=true}
+local mainAuraIcons={wa028b62b494=true,wadde9035c6a=true,minimalTargetBuffIcons=true}
 local function MainBarPart(group)
     return group and mainBarParts[group.id]
 end

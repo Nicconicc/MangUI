@@ -111,7 +111,7 @@ function M:SetMainCompositeScaleFromCenter(group,newScale)
     local ratio=newScale/oldScale
     for _,n in ipairs(MainCompositeRoots()) do
         local old,parentGeometry=geometry[n.id],geometry[n.parent]
-        if M.DisplayModes.TargetBarReference(n.id) then
+        if M.DisplayModes.TargetBarReference(n.id) or n.id=="minimalTargetBuffs" then
             n.mainScaleFactor=(n.mainScaleFactor or 1)*ratio
         elseif old and parentGeometry and (n.valueTextOriginRevision==1 or n.resourceOriginRevision==1 or n.auraOriginRevision==1 or n.castOriginRevision==1) then
             -- These offsets already start at the portrait center, in parent

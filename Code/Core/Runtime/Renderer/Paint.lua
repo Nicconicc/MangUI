@@ -156,8 +156,9 @@ local function Paint(view,o,animateOnly,visibleHint)
         -- Tab isolation hides parent groups as well as their visuals. Restore
         -- those parents when revisiting a module without changing its settings.
         if view.preview then
-            local shown=n.enabled~=false or M.moduleIDs[n.id]==true
+            local shown=n.enabled~=false or M.moduleIDs[n.id]==true or n.id=="minimalTargetBuffs"
             if f:IsShown()~=shown then f:SetShown(shown) end
+            if n.id=="minimalTargetBuffs" then CachedValue(o,"groupPreviewAlpha",f,"SetAlpha",n.enabled==false and .4 or 1) end
         end
         if n.triggerAny=="bossTarget" then M.BossFrames.Visibility(view,o,State(view,"target"));return end
         if n.triggerAny=="bossCast" then M.BossFrames.CastVisibility(view,o,State(view,"target"));return end

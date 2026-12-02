@@ -47,6 +47,10 @@ function D.TargetBarReference(id)
     if id=="minimalTargetPower" then return "minimalPower" end
 end
 
+function D.IsTargetBuffGroup(node)
+    return node and (node.id=="wa88e7259b1c" or node.id=="minimalTargetBuffs")
+end
+
 function D.Minimal()
     return M.db and M.db.displayMode=="minimal"
 end
@@ -102,6 +106,16 @@ function D.Ensure(design)
     Add(generated,"minimalTargetHealthPercent","text","healthPercent","目标生命值百分比",-2,1,80,16,22,
         {unit="target",scope="target",parent="minimalTargetHealth",point="BOTTOMRIGHT",anchor="TOPRIGHT",
             text="%c%",justify="RIGHT",outline="OUTLINE"})
+    Add(generated,"minimalTargetBuffs","group","static","目标Buff",0,36,2,2,193,
+        {unit="target",scope="target",point="LEFT",scale=1.5,scaleReference=1.5,
+            buffCount=24,buffPerRow=12,hideUntimedBuffs=true})
+    Add(generated,"minimalTargetBuffIcons","auras","static","目标Buff",0,0,26,26,195,
+        {unit="target",scope="target",parent="minimalTargetBuffs",internal=true,
+            visibleUnit="target",filter="HELPFUL",count=24,spacing=4,hideCooldownNumbers=true})
+    Add(generated,"minimalTargetBuffStacks","text","auraStacks","目标Buff",0,0,64,21,197,
+        {unit="target",scope="target",parent="minimalTargetBuffIcons",owner="minimalTargetBuffIcons",
+            internal=true,point="BOTTOM",anchor="BOTTOMRIGHT",text="%s",font="Myriad",
+            fontSize=14,justify="CENTER",outline="OUTLINE"})
     local third="minimalThirdResource"
     local thirdLabel="玩家第三资源条"
     Add(generated,third,"group","static",thirdLabel,-50,-229,2,2,18,{internal=true})
@@ -299,6 +313,7 @@ local minimalDefaults={
     mainComposite={moveX=-38.280000829697,moveY=-133.51999673843,shakeEnabled=true,
         minimalTargetHidden=false,minimalTargetHoverOnly=false},
     playerResources={x=73,y=55,mainScaleFactor=1,hideWithoutTarget=false},
+    minimalTargetBuffs={x=0,y=36,scale=1.5,enabled=true,buffCount=24,buffPerRow=12,hideUntimedBuffs=true},
     minimalHealth={x=29,y=-114,width=240,height=18,scale=2.2000000476837,mainScaleFactor=1,
         materialName="Solid",materialPath="Interface\\Buttons\\WHITE8X8",cropX=0,cropY=0,locked=false,reverse=false,
         healthGradient=false,healthColor={0.8901960849762,0.92549020051956,1,1},

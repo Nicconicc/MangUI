@@ -46,7 +46,8 @@ local function Auras(view,o,s)
     local parent=view.nodes[n.parent] and view.nodes[n.parent].spec
     local pet=M.PetBuffs and n.id==M.PetBuffs.nodeID
     local debuff=parent and parent.id=="wa026b04c50e"
-    local buff=parent and parent.id=="wa88e7259b1c"
+    local buff=M.DisplayModes.IsTargetBuffGroup(parent)
+    local minimalBuff=buff and parent.modeMinimal
     local party=n.partyBuffs and view.byID.partyFrames
     local hideUntimed=(buff and parent.hideUntimedBuffs==true) or (party and party.partyBuffsTimedOnly==true) or false
     local onlyPlayer=(debuff and parent.onlyPlayerDebuffs==true) or (party and party.partyBuffsOnlyPlayer==true) or false
@@ -68,7 +69,7 @@ local function Auras(view,o,s)
     elseif pet then data=view.preview and M.PetBuffs.Preview(parent) or M.PetBuffs.Read(parent,o.auraData)
     elseif view.preview then
         data={}
-        local previewCount=(debuff or buff) and count or math.min(party and 5 or 4,count)
+        local previewCount=(debuff or (buff and not minimalBuff)) and count or math.min(party and 5 or 4,count)
         for i=1,previewCount do
             local iconIndex=((i-1)+(debuff and 20 or 0))%#auraPreviewIcons+1
             if party then
@@ -131,7 +132,9 @@ local function Auras(view,o,s)
                 (column-(columns-1)/2)*(n.width+(n.spacing or 4)),
                 ((rows-1)/2-row)*(n.height+(n.spacing or 4)))
         else
-            CachedPoint(icon,"auraPoint",icon,"LEFT",o.frame,"LEFT",column*(n.width+(n.spacing or 4)),-row*(n.height+(n.spacing or 4)))
+            local step=n.spacing or 4
+            CachedPoint(icon,"auraPoint",icon,"LEFT",o.frame,"LEFT",
+                column*(n.width+step),row*(n.height+step)*(minimalBuff and 1 or -1))
         end
         local a=data[i];CachedValue(icon,"auraShown",icon,"SetShown",a~=nil)
         if a then

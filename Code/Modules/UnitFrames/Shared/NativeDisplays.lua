@@ -101,7 +101,8 @@ function N.ConfigureAuras(view,o)
     if not AuraSupport() then return end
     local parent=view.nodes[n.parent] and view.nodes[n.parent].spec
     local debuff=parent and parent.id=="wa026b04c50e"
-    local buff=parent and parent.id=="wa88e7259b1c"
+    local buff=M.DisplayModes.IsTargetBuffGroup(parent)
+    local minimalBuff=buff and parent.modeMinimal
     if not debuff and not buff and not pet and not party then return end
     N.RefreshAuraFonts(view,o,false)
     local count=pet and 5 or math.max(1,(debuff and parent.debuffCount or parent.buffCount) or n.count or 8)
@@ -124,9 +125,11 @@ function N.ConfigureAuras(view,o)
     if parent.auraOriginRevision==1 then
         local columns,rows=math.min(count,perRow),math.ceil(count/perRow)
         container:SetPoint("TOPLEFT",o.frame,"CENTER",-(columns-1)*(n.width+gap)/2-n.width/2,(rows-1)*(n.height+gap)/2+n.height/2)
+    elseif minimalBuff then container:SetPoint("BOTTOMLEFT",o.frame,"LEFT",0,-n.height/2)
     else container:SetPoint("TOPLEFT",o.frame,"LEFT",0,n.height/2) end
-    container:SetFlowLayoutAnchorPoint("TOPLEFT")
-    container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
+    container:SetFlowLayoutAnchorPoint(minimalBuff and "BOTTOMLEFT" or "TOPLEFT")
+    local direction=AnchorUtil.FlowDirection
+    container:SetFlowLayoutGrowthDirection(direction.Right,minimalBuff and direction.Up or direction.Down)
     container:SetFlowLayoutMaximumLineSize(perRow*n.width+(perRow-1)*gap+.001)
     container:SetAuraGroupLayout("main",{elementSpacing=gap,lineSpacing=gap,elementWidth=n.width,elementHeight=n.height})
     local playerOnly=o.partyAuraPlayerOnly or (debuff and parent.onlyPlayerDebuffs==true)

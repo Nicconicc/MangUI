@@ -457,7 +457,9 @@ local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     if unit=="target" then
         local value,percent=active.minimalTargetHealthValue,active.minimalTargetHealthPercent
         local textEnabled=(value and value.enabled~=false) or (percent and percent.enabled~=false)
-        enabled=group and group.enabled~=false and not group.minimalTargetHidden and (enabled or textEnabled)
+        local buffs=active.minimalTargetBuffs
+        local hoverBuffs=group and group.minimalTargetHoverOnly and buffs and buffs.enabled~=false
+        enabled=group and group.enabled~=false and not group.minimalTargetHidden and (enabled or textEnabled or hoverBuffs)
     end
     local button=view[field]
     if not enabled then
@@ -743,7 +745,9 @@ function R.Apply(view,design,unchanged)
         -- the physical frame parent (notably the central player/target module).
         configure=configure or (moduleID and changed[moduleID])
         local targetReference=M.DisplayModes.TargetBarReference(n.id)
-        if targetReference then configure=configure or changed.minimalHealth or changed.minimalPower or changed.minimalTargetHealth end
+        if targetReference or n.id=="minimalTargetBuffs" then
+            configure=configure or changed.minimalHealth or changed.minimalPower or changed.minimalTargetHealth
+        end
         if n.id=="playerThirdResource" then
             configure=configure or changed.wa70b7aa5607 or changed.wa4f9903a71c
         end
@@ -778,9 +782,10 @@ function R.Apply(view,design,unchanged)
             local p=n.parent and view.nodes[n.parent] and view.nodes[n.parent].frame or view.root
             local parentModule=n.parent and byID[n.parent] and M:ModuleID(byID[n.parent],byID)
             local growthParent
-            if not view.preview and M.DisplayModes.Minimal() and M.DisplayModes.IsBar(n) and not n.thirdResource then
+            local minimalBar=M.DisplayModes.IsBar(n) and not n.thirdResource
+            if not view.preview and M.DisplayModes.Minimal() and (minimalBar or n.id=="minimalTargetBuffs") then
                 p=R.MinimalShakeParent(view,p)
-                if targetReference then
+                if targetReference or n.id=="minimalTargetBuffs" then
                     if not view.minimalTargetHoverLayer then
                         local layer=CreateFrame("Frame",nil,p)
                         layer:SetAllPoints(p);layer:EnableMouse(false)
@@ -788,7 +793,7 @@ function R.Apply(view,design,unchanged)
                     end
                     p=view.minimalTargetHoverLayer
                 end
-                growthParent=R.MinimalBarRevealParent(view,o,p)
+                if minimalBar then growthParent=R.MinimalBarRevealParent(view,o,p) end
             elseif moduleID~=parentModule then p=R.TargetVisibilityParent(view,moduleID,p) end
             if M.PartyFrames then p=M.PartyFrames.VisibilityParent(view,n,p) end
             if n.kind~="hitbox" and entrySpecs[n.parent] then p=EntryParent(view,n.parent,p,byID[n.parent]) end
