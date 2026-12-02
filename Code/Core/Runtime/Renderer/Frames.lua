@@ -861,7 +861,7 @@ function R.Apply(view,design,unchanged)
                     local color=barSpec.barBackgroundColor or M.DisplayModes.defaultBackgroundColor
                     o.minimalBackground:SetVertexColor(unpack(color))
                     o.minimalBackgroundCap:SetVertexColor(unpack(color))
-                    if M.DisplayModes.IsHealthBar(barSpec) then
+                    if barSpec.id=="minimalHealth" then
                         local bar=view.nodes[barSpec.id]
                         local flash=bar.minimalRedFlash
                         if not flash then
