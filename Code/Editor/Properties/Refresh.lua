@@ -167,6 +167,8 @@ local function RefreshProperties(self)
     e.coordXLabel:SetText("X偏移")
     e.coordYLabel:SetText("Y偏移")
     e.decorationHidden:SetChecked(n.enabled==false)
+    e.minimalTargetBarHidden:SetChecked(n.enabled==false)
+    e.minimalTargetHoverOnly:SetChecked(n.minimalTargetHoverOnly==true)
     if M.LargeValueUnits.Supports(n)then
         local unit=M.LargeValueUnits.Unit(n)
         e.valueUnit:SetMedia(unit=="default"and "默认"or unit=="W"and "万（W）"or "千（K）",unit)
@@ -590,6 +592,8 @@ local function RefreshProperties(self)
         if M.DisplayModes.IsBar(n) then
             visible=row.key=="hpMaterial" or row.key=="width" or row.key=="height" or row.key=="barBackgroundColor"
                 or (M.DisplayModes.IsHealthBar(n) and row.key=="healthColors")
+                or (M.DisplayModes.TargetBarReference(n.id) and row.key=="minimalTargetBarHidden")
+                or (n.id=="minimalTargetHealth" and row.key=="minimalTargetHoverOnly")
                 or (n.id=="minimalThirdResourceFill" and (row.key=="x" or row.key=="y"))
         end
         rows[#rows+1]={row=row,visible=visible}

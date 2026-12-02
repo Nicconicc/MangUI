@@ -8,7 +8,7 @@ local healthEnd={139/255,174/255,115/255,1}
 D.defaultBackgroundColor={.10,.12,.16,.9}
 function D.UsesPowerColor(n)
     return n.id=="minimalPower" or n.id=="minimalPowerValue" or n.id=="minimalPowerPercent"
-        or n.id=="minimalTargetPower" or n.id=="minimalTargetPowerValue" or n.id=="minimalTargetPowerPercent"
+        or n.id=="minimalTargetPower"
         or n.id=="minimalThirdResourceFill"
 end
 
@@ -51,6 +51,13 @@ function D.Minimal()
     return M.db and M.db.displayMode=="minimal"
 end
 
+function D.RemoveRetiredNodes(nodes)
+    for i=#nodes,1,-1 do
+        local id=nodes[i].id
+        if id=="minimalTargetPowerValue" or id=="minimalTargetPowerPercent" then table.remove(nodes,i) end
+    end
+end
+
 local function Add(nodes,id,kind,binding,label,x,y,width,height,layer,extra)
     local node={id=id,kind=kind,binding=binding,label=label,x=x,y=y,width=width,height=height,
         parent="root",treeParent="mainComposite",scope="player",unit="player",
@@ -61,6 +68,7 @@ local function Add(nodes,id,kind,binding,label,x,y,width,height,layer,extra)
 end
 
 function D.Ensure(design)
+    D.RemoveRetiredNodes(design.nodes)
     local main
     local present={}
     for _,node in ipairs(design.nodes) do present[node.id]=node;if node.id=="mainComposite" then main=node end end
@@ -79,21 +87,22 @@ function D.Ensure(design)
     end
     Bar("minimalHealth","health","生命条",300,-185)
     Bar("minimalPower","power","能量条",200,-205)
-    local function TargetBar(id,binding,label,valueLabel,percentLabel,asset,width)
-        Add(generated,id,"bar",binding,label,0,0,width,18,20,
-            {unit="target",scope="target",visibleUnit="target",point="LEFT",file=art..asset..".tga",
-                alphaFill=true,smooth=true,smoothDuration=.2})
+    local function TargetBar(id,binding,label,asset,width)
+        local extra={unit="target",scope="target",visibleUnit="target",point="LEFT",file=art..asset..".tga",
+            alphaFill=true,smooth=true,smoothDuration=.2}
+        if binding=="health" then extra.minimalTargetHoverOnly=false end
+        Add(generated,id,"bar",binding,label,0,0,width,18,20,extra)
         Add(generated,id.."Frame","texture","static",label,0,0,width,18,19,
             {unit="target",scope="target",parent=id,internal=true,file=art..asset.."Frame.tga"})
-        Add(generated,id.."Value","text",binding.."Text",valueLabel,2,1,80,16,21,
-            {unit="target",scope="target",parent=id,point="BOTTOMLEFT",anchor="TOPLEFT",
-                text="%p",justify="LEFT",outline="OUTLINE"})
-        Add(generated,id.."Percent","text",binding.."Percent",percentLabel,-2,1,80,16,22,
-            {unit="target",scope="target",parent=id,point="BOTTOMRIGHT",anchor="TOPRIGHT",
-                text="%c%",justify="RIGHT",outline="OUTLINE"})
     end
-    TargetBar("minimalTargetHealth","health","目标生命条","目标生命值","目标生命值百分比","minimalHealth",80)
-    TargetBar("minimalTargetPower","power","目标能量条","目标能量值","资源百分比","minimalPower",60)
+    TargetBar("minimalTargetHealth","health","目标生命条","minimalHealth",80)
+    TargetBar("minimalTargetPower","power","目标能量条","minimalPower",60)
+    Add(generated,"minimalTargetHealthValue","text","healthText","目标生命值",26,5,80,16,21,
+        {unit="target",scope="target",parent="minimalTargetHealth",point="BOTTOMLEFT",anchor="TOPLEFT",
+            text="%p",justify="LEFT",outline="OUTLINE"})
+    Add(generated,"minimalTargetHealthPercent","text","healthPercent","目标生命值百分比",-2,1,80,16,22,
+        {unit="target",scope="target",parent="minimalTargetHealth",point="BOTTOMRIGHT",anchor="TOPRIGHT",
+            text="%c%",justify="RIGHT",outline="OUTLINE"})
     local third="minimalThirdResource"
     local thirdLabel="玩家第三资源条"
     Add(generated,third,"group","static",thirdLabel,-50,-229,2,2,18,{internal=true})
@@ -118,6 +127,11 @@ function D.Ensure(design)
             design.nodes[#design.nodes+1]=node
             present[node.id]=node
         end
+    end
+    local targetHealth,targetValue=present.minimalTargetHealth,present.minimalTargetHealthValue
+    if targetHealth.minimalTargetHoverOnly==nil then
+        targetHealth.minimalTargetHoverOnly=false
+        if targetValue.x==2 and targetValue.y==1 then targetValue.x,targetValue.y=26,5 end
     end
     local health,power=present.minimalHealth,present.minimalPower
     if health.healthGradient==nil then health.healthGradient=true end
@@ -318,6 +332,8 @@ function D.ApplyDefault(node)
         node.x,node.y=0,0
         node.width,node.height=node.id=="minimalTargetHealth" and 80 or 60,preset.height
         node.scale,node.mainScaleFactor=preset.scale,preset.mainScaleFactor
+        node.enabled=true
+        if node.id=="minimalTargetHealth" then node.minimalTargetHoverOnly=false end
         for _,key in ipairs({"materialName","materialPath","barBackgroundColor","healthGradient","healthColor","healthGradientEnd"}) do
             node[key]=M.Copy(preset[key])
         end
@@ -327,10 +343,10 @@ function D.ApplyDefault(node)
     if textReference and node.kind=="text" then
         local percent=node.binding=="healthPercent" or node.binding=="powerPercent"
         local preset=minimalDefaults[textReference..(percent and "Percent" or "Value")]
-        node.x,node.y=percent and -2 or 2,1
+        node.x,node.y=percent and -2 or 26,percent and 1 or 5
         node.fontName,node.fontPath,node.fontSize=preset.fontName,preset.fontPath,preset.fontSize
         node.scale=1/minimalDefaults[textReference].scale
-        node.enabled=preset.enabled~=false
+        node.enabled=true
         return node
     end
     local preset=minimalDefaults[node.id]

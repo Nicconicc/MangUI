@@ -44,7 +44,11 @@ function R.FocusCast(index)
 end
 function R.Range(n,field,index)
     if n and M.DisplayModes.IsBar(n) then
-        if field=="width" then return n.id=="minimalTargetPower" and 60 or 64,1200 end
+        if field=="width" then
+            if n.id=="minimalTargetHealth" then return 50,100 end
+            if n.id=="minimalTargetPower" then return 40,80 end
+            return 64,1200
+        end
         if field=="height" then return 8,64 end
     end
     if not n then return end

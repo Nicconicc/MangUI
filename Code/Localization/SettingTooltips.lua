@@ -1,6 +1,42 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local descriptions = {
+    ["仅鼠标悬浮时显示"] = {
+        "鼠标移到目标条所在区域时显示已启用的目标条和生命文字。",
+        "Show enabled target bars and health text when the pointer moves over the target bars.",
+        "Zeigt aktive Zielbalken und Gesundheitstexte beim Überfahren des Zielbereichs.",
+        "Affiche les barres et textes de vie activés lorsque le pointeur survole les barres de la cible.",
+        "Muestra las barras y los textos de salud activados al pasar el cursor por las barras del objetivo.",
+        "Mostra barre e testi della salute attivi quando il puntatore passa sulle barre del bersaglio.",
+        "Mostra as barras e os textos de vida ativados ao passar o ponteiro sobre as barras do alvo.",
+        "При наведении на панели цели показывает включённые полосы и текст здоровья.",
+        "대상 막대 영역에 마우스를 올리면 활성화된 막대와 생명력 문구를 표시합니다.",
+        "滑鼠移到目標條所在區域時顯示已啟用的目標條與生命文字。",
+    },
+    ["极简目标整组隐藏"] = {
+        "同时隐藏目标生命条、能量条、生命值和生命百分比。",
+        "Hide the target health bar, power bar, health value and health percentage together.",
+        "Blendet Ziel-Lebensleiste, Ressourcenleiste, Lebenswert und Lebensprozent aus.",
+        "Masque les barres de vie et de ressource, la valeur et le pourcentage de vie de la cible.",
+        "Oculta las barras de salud y de recurso, el valor de salud y el porcentaje del objetivo.",
+        "Nasconde le barre di salute e risorse del bersaglio, il valore e la percentuale di salute.",
+        "Oculta as barras de vida e recurso, o valor e a porcentagem de vida do alvo.",
+        "Скрывает полосы здоровья и ресурса цели, число и процент здоровья.",
+        "대상의 생명력 막대, 자원 막대, 생명력 수치와 백분율을 함께 숨깁니다.",
+        "同時隱藏目標生命條、能量條、生命值與生命百分比。",
+    },
+    ["极简目标单项隐藏"] = {
+        "隐藏此条，其他目标内容按各自的设置显示。",
+        "Hide this bar. Other target elements follow their own settings.",
+        "Blendet diese Leiste aus. Andere Zielelemente folgen ihren eigenen Einstellungen.",
+        "Masque cette barre. Les autres éléments suivent leurs propres réglages.",
+        "Oculta esta barra. Los otros elementos siguen sus propios ajustes.",
+        "Nasconde questa barra. Gli altri elementi seguono le proprie impostazioni.",
+        "Oculta esta barra. Os demais elementos seguem as próprias configurações.",
+        "Скрывает эту полосу. Остальные элементы используют свои настройки.",
+        "이 막대를 숨깁니다. 다른 대상 요소는 각자의 설정을 따릅니다.",
+        "隱藏此條，其他目標內容依各自的設定顯示。",
+    },
     ["图标缩放"] = {
         "以 40 为基准缩放整排监控图标，快捷键、层数和倒计时也随图标缩放。",
         "Scales the row from a base icon size of 40. Shortcut, stack, and timer text scale with the icons.",

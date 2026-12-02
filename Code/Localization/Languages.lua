@@ -10648,3 +10648,14 @@ M.localeTables.ruRU["选择此法术并跟随同一法术的等级。"]="Выб�
 
 M.localeTables.esMX["按输入内容自动匹配法术。"]="Buscar el hechizo automáticamente según el texto introducido."
 M.localeTables.esMX["选择此法术并跟随同一法术的等级。"]="Seleccionar este hechizo y seguir sus rangos aprendidos."
+
+M.localeTables.enUS["仅鼠标悬浮时显示"]="Show only on mouseover"
+M.localeTables.deDE["仅鼠标悬浮时显示"]="Nur beim Überfahren anzeigen"
+M.localeTables.frFR["仅鼠标悬浮时显示"]="Afficher uniquement au survol"
+M.localeTables.esES["仅鼠标悬浮时显示"]="Mostrar solo al pasar el cursor"
+M.localeTables.itIT["仅鼠标悬浮时显示"]="Mostra solo al passaggio del mouse"
+M.localeTables.ptBR["仅鼠标悬浮时显示"]="Mostrar apenas ao passar o mouse"
+M.localeTables.ruRU["仅鼠标悬浮时显示"]="Показывать только при наведении"
+M.localeTables.koKR["仅鼠标悬浮时显示"]="마우스를 올렸을 때만 표시"
+M.localeTables.zhTW["仅鼠标悬浮时显示"]="僅滑鼠懸停時顯示"
+M.localeTables.esMX["仅鼠标悬浮时显示"]="Mostrar solo al pasar el cursor"

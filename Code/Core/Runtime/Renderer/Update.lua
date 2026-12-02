@@ -70,6 +70,8 @@ function R.UpdateUnitMenuBounds(view)
             button:SetSize(math.max(1,width),math.max(1,height))
         end
     end
+    local target=view.minimalTargetMenu
+    if target then R.SyncMinimalTargetHover(view,target:IsVisible() and C.MouseOver(target)) end
     view.menuBoundsGeneration=view.applyGeneration
 end
 local function UpdateFocusMenuBounds(view)R.UpdateUnitMenuBounds(view)end

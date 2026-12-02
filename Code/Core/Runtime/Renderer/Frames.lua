@@ -218,11 +218,20 @@ function R.SetMovementModelsHidden(view,hidden)
 end
 -- Use full-UV textures for both pieces. Cropped UVs on WoW masks can
 -- sample the wrong part of the atlas and produce a square cap or a gap.
-local function MinimalSliceSize(n)
+local function MinimalEdgeWidth(n)
+    return n.height*(M.DisplayModes.IsHealthBar(n) and .59 or .49)
+end
+local function MinimalTrackWidth(n)
+    if M.DisplayModes.TargetBarReference(n.id) then
+        return n.width-MinimalEdgeWidth(n)*.55
+    end
+    return n.width
+end
+local function MinimalSliceSize(n,trackWidth)
     local health=M.DisplayModes.IsHealthBar(n)
     local u=health and 32/512 or 40/512
     local base=health and 300 or 200
-    return math.min(n.width-1,base*u*n.height/24)
+    return math.min(trackWidth-1,base*u*n.height/24)
 end
 local function MinimalSlicePoints(t,anchor,width,height,relativePoint)
     t:ClearAllPoints()
@@ -233,14 +242,19 @@ local function MinimalSlicePoints(t,anchor,width,height,relativePoint)
     if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
 end
 local function MinimalSlices(o,anchor,body,cap,n,file,material,mask,capMask)
-    local x=MinimalSliceSize(n)
+    local width=MinimalTrackWidth(n)
+    local x=MinimalSliceSize(n,width)
     local stem=file:sub(1,-5)
     local bodyFile,capFile=stem.."Body.tga",stem.."Cap.tga"
     body:SetTexture(M:TextureFile(material or bodyFile))
     cap:SetTexture(M:TextureFile(material or capFile))
     cap:SetBlendMode("BLEND")
     MinimalSlicePoints(cap,anchor,x,n.height)
-    MinimalSlicePoints(body,cap,n.width-x,n.height,"RIGHT")
+    MinimalSlicePoints(body,cap,width-x,n.height,"RIGHT")
+    if M.DisplayModes.TargetBarReference(n.id) and stem:sub(-5)=="Frame" then
+        -- The gold strip occupies only the left section of the original atlas.
+        body:SetTexCoord(0,M.DisplayModes.IsHealthBar(n) and .45 or .44,0,1)
+    end
     if mask then
         if material then
             mask:SetTexture(M:TextureFile(bodyFile));capMask:SetTexture(M:TextureFile(capFile))
@@ -251,7 +265,7 @@ local function MinimalSlices(o,anchor,body,cap,n,file,material,mask,capMask)
             if o[mask] then body:RemoveMaskTexture(mask);cap:RemoveMaskTexture(capMask);o[mask]=nil end
         end
     end
-    o.minimalSplit=x/n.width
+    o.minimalSplit=x/width
 end
 
 private.MinimalSlices=MinimalSlices
@@ -419,6 +433,18 @@ local function Border(o,n)
     e[3]:SetPoint("TOPLEFT");e[3]:SetPoint("BOTTOMLEFT");e[3]:SetWidth(w)
     e[4]:SetPoint("TOPRIGHT");e[4]:SetPoint("BOTTOMRIGHT");e[4]:SetWidth(w)
 end
+function R.SyncMinimalTargetHover(view,hovered)
+    local layer=view.minimalTargetHoverLayer
+    if not layer then return end
+    local bar=view.byID.minimalTargetHealth
+    local only=bar and bar.minimalTargetHoverOnly
+    local alpha=(not only or hovered) and 1 or 0
+    if layer.minimalHoverAlpha~=alpha then
+        layer.minimalHoverAlpha=alpha
+        layer:SetAlpha(alpha)
+    end
+end
+
 local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     if view.preview or InCombatLockdown() then return end
     local bar=active[healthID]
@@ -426,6 +452,7 @@ local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     local group=active.mainComposite
     local enabled=group and group.enabled~=false and
         ((bar and bar.enabled~=false) or (power and power.enabled~=false))
+    if unit=="target" then enabled=enabled and bar and bar.enabled~=false end
     local button=view[field]
     if not enabled then
         if button and button.manguiVisibility then
@@ -443,6 +470,12 @@ local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
         button:SetFrameLevel(view.root:GetFrameLevel()+400)
         C.Menu(button,unit)
         view[field]=button
+        if unit=="target" then
+            button:HookScript("OnEnter",function()R.SyncMinimalTargetHover(view,true)end)
+            local function Leave()R.SyncMinimalTargetHover(view,false)end
+            button:HookScript("OnLeave",Leave)
+            button:HookScript("OnHide",Leave)
+        end
     end
     if unit=="player" then M.playerButton=button end
     local condition=(unit=="target" or M.db.hideWithoutTarget) and "[@target,exists] show; hide" or "show"
@@ -704,7 +737,7 @@ function R.Apply(view,design,unchanged)
         -- the physical frame parent (notably the central player/target module).
         configure=configure or (moduleID and changed[moduleID])
         local targetReference=M.DisplayModes.TargetBarReference(n.id)
-        if targetReference then configure=configure or changed.minimalHealth or changed.minimalPower end
+        if targetReference then configure=configure or changed.minimalHealth or changed.minimalPower or changed.minimalTargetHealth end
         if n.id=="playerThirdResource" then
             configure=configure or changed.wa70b7aa5607 or changed.wa4f9903a71c
         end
@@ -741,6 +774,14 @@ function R.Apply(view,design,unchanged)
             local growthParent
             if not view.preview and M.DisplayModes.Minimal() and M.DisplayModes.IsBar(n) and not n.thirdResource then
                 p=R.MinimalShakeParent(view,p)
+                if targetReference then
+                    if not view.minimalTargetHoverLayer then
+                        local layer=CreateFrame("Frame",nil,p)
+                        layer:SetAllPoints(p);layer:EnableMouse(false)
+                        view.minimalTargetHoverLayer=layer
+                    end
+                    p=view.minimalTargetHoverLayer
+                end
                 growthParent=R.MinimalBarRevealParent(view,o,p)
             elseif moduleID~=parentModule then p=R.TargetVisibilityParent(view,moduleID,p) end
             if M.PartyFrames then p=M.PartyFrames.VisibilityParent(view,n,p) end
@@ -834,6 +875,13 @@ function R.Apply(view,design,unchanged)
                 o.bar:SetStatusBarTexture(M:TextureFile(material or n.file or "Interface\\Buttons\\WHITE8X8"))
                 o.bar:SetOrientation(n.vertical and "VERTICAL" or "HORIZONTAL");o.bar:SetReverseFill(n.reverse or false)
                 o.bar:SetMinMaxValues(0,1);o.bar:SetValue(.72)
+                if targetReference then
+                    local width=MinimalTrackWidth(n)
+                    o.minimalTrackWidth=width
+                    o.bar:ClearAllPoints()
+                    o.bar:SetPoint("LEFT",f,"LEFT")
+                    o.bar:SetSize(width,n.height)
+                end
                 local t=o.bar:GetStatusBarTexture();if t then TextureCoords(t,n);t:SetBlendMode(n.blend or "BLEND") end
                 o.fill:SetTexture(M:TextureFile(n.file or "Interface\\Buttons\\WHITE8X8"));o.fill:SetBlendMode(n.blend or "BLEND");TextureCoords(o.fill,n)
                 o.fill:SetAlpha(1)
@@ -896,7 +944,7 @@ function R.Apply(view,design,unchanged)
                             MinimalSlices(o,f,o.minimalMetalBody,o.minimalMetalCap,n,frameSpec.file)
                         end
                         o.minimalMaxEdge:SetTexture(M:TextureFile((n.file:gsub("%.tga$","MaxEdge.tga"))))
-                        o.minimalMaxEdge:SetSize(n.height*(M.DisplayModes.IsHealthBar(n) and .59 or .49),n.height)
+                        o.minimalMaxEdge:SetSize(MinimalEdgeWidth(n),n.height)
                         o.fill:Hide()
                         o.material:Show()
                         MinimalSlices(o,f,o.material,o.minimalFillCap,n,n.file,nativeMaterial,o.materialMask,o.minimalFillMask)

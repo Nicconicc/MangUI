@@ -29,6 +29,7 @@ local function CleanNodes(nodes)
     if type(nodes)~="table" or #nodes<5 or #nodes>1000 then return end
     for _,node in ipairs(nodes) do if type(node)~="table" or type(node.id)~="string" then return end end
     nodes=M.Copy(nodes)
+    M.DisplayModes.RemoveRetiredNodes(nodes)
     for _,node in ipairs(nodes) do for i=1,5 do
         local value=node["petBuff"..i]
         if value~=nil and (type(value)~="string" or #value>384) then return end

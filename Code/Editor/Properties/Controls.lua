@@ -86,6 +86,20 @@ local function BuildProperties(e)
         Change("enabled",not hidden)
     end)
     Row(32,{{e.decorationHidden,-4,0}},{},"decorationHidden");y=y-32
+    e.minimalTargetBarHidden=W.Check(content,"隐藏",function(hidden)
+        local n=Selected()
+        if n and M.DisplayModes.TargetBarReference(n.id) then Change("enabled",not hidden) end
+    end)
+    W.SetControlTooltip(e.minimalTargetBarHidden,"隐藏",function()
+        local n=Selected()
+        return M:SettingTooltip(n and n.id=="minimalTargetHealth" and "极简目标整组隐藏" or "极简目标单项隐藏")
+    end)
+    Row(32,{{e.minimalTargetBarHidden,-4,0}},{},"minimalTargetBarHidden");y=y-32
+    e.minimalTargetHoverOnly=W.Check(content,"仅鼠标悬浮时显示",function(checked)
+        local n=Selected()
+        if n and n.id=="minimalTargetHealth" then Change("minimalTargetHoverOnly",checked==true) end
+    end)
+    Row(32,{{e.minimalTargetHoverOnly,-4,0}},{},"minimalTargetHoverOnly");y=y-32
     local mouseShortcutsTitle=W.Label(content,"鼠标快捷功能",12)
     Row(24,{{mouseShortcutsTitle,0,-2}},{},"mouseShortcutsTitle")
     mouseShortcutsTitle:SetTextColor(1,.82,0)
