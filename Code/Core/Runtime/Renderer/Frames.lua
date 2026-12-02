@@ -251,10 +251,6 @@ local function MinimalSlices(o,anchor,body,cap,n,file,material,mask,capMask)
     cap:SetBlendMode("BLEND")
     MinimalSlicePoints(cap,anchor,x,n.height)
     MinimalSlicePoints(body,cap,width-x,n.height,"RIGHT")
-    if M.DisplayModes.TargetBarReference(n.id) and stem:sub(-5)=="Frame" then
-        -- The gold strip occupies only the left section of the original atlas.
-        body:SetTexCoord(0,M.DisplayModes.IsHealthBar(n) and .45 or .44,0,1)
-    end
     if mask then
         if material then
             mask:SetTexture(M:TextureFile(bodyFile));capMask:SetTexture(M:TextureFile(capFile))
@@ -944,7 +940,13 @@ function R.Apply(view,design,unchanged)
                             o.minimalMaxLayer=CreateFrame("Frame",nil,o.minimalHealthArt or f)
                             o.minimalMaxLayer:SetAllPoints(f)
                             o.minimalMaxLayer:EnableMouse(false)
-                            o.minimalMetalBody=o.minimalMaxLayer:CreateTexture(nil,"ARTWORK")
+                            local metalParent=o.minimalMaxLayer
+                            if targetReference then
+                                metalParent=CreateFrame("Frame",nil,metalParent)
+                                metalParent:EnableMouse(false);metalParent:SetClipsChildren(true)
+                                o.minimalMetalViewport=metalParent
+                            end
+                            o.minimalMetalBody=metalParent:CreateTexture(nil,"ARTWORK")
                             o.minimalMetalCap=o.minimalMaxLayer:CreateTexture(nil,"ARTWORK")
                             o.minimalMaxEdge=o.minimalMaxLayer:CreateTexture(nil,"OVERLAY")
                             o.minimalMaxEdge:SetPoint("RIGHT",f,"RIGHT",0,0)
@@ -953,6 +955,16 @@ function R.Apply(view,design,unchanged)
                         local frameSpec=byID[n.id.."Frame"]
                         if frameSpec then
                             MinimalSlices(o,f,o.minimalMetalBody,o.minimalMetalCap,n,frameSpec.file)
+                            local viewport=o.minimalMetalViewport
+                            if viewport then
+                                local bodyWidth=o.minimalMetalBody:GetWidth()
+                                viewport:ClearAllPoints()
+                                viewport:SetPoint("LEFT",o.minimalMetalCap,"RIGHT")
+                                viewport:SetSize(bodyWidth,n.height)
+                                -- The visible strip covers just over 40% of the full texture.
+                                -- Stretch that section across the track and clip at the arrow.
+                                MinimalSlicePoints(o.minimalMetalBody,viewport,bodyWidth/.40,n.height)
+                            end
                         end
                         o.minimalMaxEdge:SetTexture(M:TextureFile((n.file:gsub("%.tga$","MaxEdge.tga"))))
                         o.minimalMaxEdge:SetSize(MinimalEdgeWidth(n),n.height)
