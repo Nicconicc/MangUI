@@ -944,10 +944,10 @@ function R.Apply(view,design,unchanged)
                             if targetReference then
                                 metalParent=CreateFrame("Frame",nil,metalParent)
                                 metalParent:EnableMouse(false);metalParent:SetClipsChildren(true)
-                                o.minimalMetalViewport=metalParent
+                                o.minimalMetalProgress=metalParent
                             end
                             o.minimalMetalBody=metalParent:CreateTexture(nil,"ARTWORK")
-                            o.minimalMetalCap=o.minimalMaxLayer:CreateTexture(nil,"ARTWORK")
+                            o.minimalMetalCap=metalParent:CreateTexture(nil,"ARTWORK")
                             o.minimalMaxEdge=o.minimalMaxLayer:CreateTexture(nil,"OVERLAY")
                             o.minimalMaxEdge:SetPoint("RIGHT",f,"RIGHT",0,0)
                         end
@@ -955,15 +955,9 @@ function R.Apply(view,design,unchanged)
                         local frameSpec=byID[n.id.."Frame"]
                         if frameSpec then
                             MinimalSlices(o,f,o.minimalMetalBody,o.minimalMetalCap,n,frameSpec.file)
-                            local viewport=o.minimalMetalViewport
-                            if viewport then
-                                local bodyWidth=o.minimalMetalBody:GetWidth()
-                                viewport:ClearAllPoints()
-                                viewport:SetPoint("LEFT",o.minimalMetalCap,"RIGHT")
-                                viewport:SetSize(bodyWidth,n.height)
-                                -- The visible strip covers just over 40% of the full texture.
-                                -- Stretch that section across the track and clip at the arrow.
-                                MinimalSlicePoints(o.minimalMetalBody,viewport,bodyWidth/.40,n.height)
+                            if o.minimalMetalProgress then
+                                -- The progress frame clips the opaque part of the full strip.
+                                o.minimalMetalBody:SetWidth(o.minimalMetalBody:GetWidth()/.40)
                             end
                         end
                         o.minimalMaxEdge:SetTexture(M:TextureFile((n.file:gsub("%.tga$","MaxEdge.tga"))))

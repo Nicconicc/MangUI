@@ -35,7 +35,7 @@ end
 local white={1,1,1,1}
 local tappedColor={.777,.777,.777,1}
 local healthGreen={0,1,.42745101451874,1}
-local function Appearance(view,n,s,o)
+local function Appearance(view,n,s,o,powerFromDisplayUnit)
     local hidePlayerPower=n.id=="wa8ee62b16d6"and(s.powerType==1 or s.powerType==2 or s.powerType==3 or s.powerType==6
         or C.retail and(s.powerType==8 or s.powerType==11 or s.powerType==13 or s.powerType==17))
     if o.fixedAppearance then return n.color or white,hidePlayerPower and 0 or n.alpha or 1 end
@@ -56,7 +56,9 @@ local function Appearance(view,n,s,o)
     end
     col=tint
     for _,c in ipairs(n.conditions or {}) do
-        local st=State(view,c.unit);local value
+        local displayPower=powerFromDisplayUnit and c.field=="powertype" and (c.unit==nil or c.unit=="player")
+        local st=displayPower and s or State(view,c.unit)
+        local value
         if c.field=="percenthealth" then value=st.healthRatio and st.healthRatio*100
         elseif c.field=="powertype" then value=st.powerType
         elseif c.field=="partyDispel" then value=st.partyDispel
@@ -78,7 +80,7 @@ local function Appearance(view,n,s,o)
         if n.id=="minimalThirdResourceFill" then source=view.standardThirdPowerBar end
         if source then
             local standardStyle=o.standardPowerStyle or {};o.standardPowerStyle=standardStyle
-            local standardColor=Appearance(view,source,s,standardStyle)
+            local standardColor=Appearance(view,source,s,standardStyle,n.id=="minimalTargetPower")
             tint[1],tint[2],tint[3],tint[4]=standardColor[1],standardColor[2],standardColor[3],col[4] or 1
             col=tint
         end

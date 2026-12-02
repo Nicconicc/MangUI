@@ -363,6 +363,19 @@ local function Paint(view,o,animateOnly,visibleHint)
             if o.clip:IsShown() then o.clip:Hide() end
             if not o.bar:IsShown() then o.bar:Show() end
         end
+        local metal=o.minimalMetalProgress
+        if metal then
+            -- The native fill already follows protected health/power; anchor to it
+            -- without reading the value or the filled region's protected width.
+            local fill=ratio and o.clip or o.nativeClip
+            if o.minimalMetalProgressAnchor~=fill then
+                metal:ClearAllPoints()
+                metal:SetAllPoints(fill)
+                o.minimalMetalProgressAnchor=fill
+            end
+            local show=ratio==nil or ratio>0
+            if metal:IsShown()~=show then metal:SetShown(show) end
+        end
         if M.DisplayModes.IsHealthBar(n) then private.PaintMinimalLowHealth(view,o,s,animateOnly) end
         if o.healthChangeEnabled then
             if not animateOnly then
