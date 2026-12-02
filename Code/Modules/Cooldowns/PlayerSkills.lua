@@ -1158,7 +1158,11 @@ local function Icon(view,o,i)
     slot.countGate:SetFrameLevel(slot.shortcutFrame:GetFrameLevel()+1)
     slot:SetScript("OnEnter",function(self)
         if not self.entry then return end
-        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        if self.nativeRowLayout then
+            GameTooltip:SetOwner(UIParent,"ANCHOR_CURSOR")
+        else
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        end
         if self.spellID and GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(self.spellID)
         else GameTooltip:AddLine(self.entry.value,1,1,1)end
         GameTooltip:Show()
