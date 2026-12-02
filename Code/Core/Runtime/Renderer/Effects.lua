@@ -224,7 +224,7 @@ function R.ClearTargetHealthChange(view)
 end
 
 local function HealthChangeAllowed(view,o)
-    return o.healthChangeEnabled and not view.preview
+    return o.healthChangeEnabled and o.spec.enabled~=false and not view.preview
         and not (o.spec.unit=="target" and view.encounterActive)
 end
 

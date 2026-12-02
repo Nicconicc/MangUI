@@ -306,8 +306,15 @@ local function Build(view,n)
             end)
         end
     elseif n.kind=="bar" then
-        o.bar=CreateFrame("StatusBar",nil,f);o.bar:SetAllPoints();o.bar:EnableMouse(false)
-        o.clip=CreateFrame("Frame",nil,f);o.clip:SetClipsChildren(true);o.clip:EnableMouse(false)
+        local artParent=f
+        if n.id=="minimalTargetHealth" then
+            -- Health text uses the layout frame and stays visible when the bar artwork is hidden.
+            artParent=CreateFrame("Frame",nil,f)
+            artParent:SetAllPoints(f);artParent:EnableMouse(false)
+            o.minimalHealthArt=artParent
+        end
+        o.bar=CreateFrame("StatusBar",nil,artParent);o.bar:SetAllPoints();o.bar:EnableMouse(false)
+        o.clip=CreateFrame("Frame",nil,artParent);o.clip:SetClipsChildren(true);o.clip:EnableMouse(false)
         o.fill=o.clip:CreateTexture(nil,"ARTWORK")
     elseif n.kind=="model" then
         o.model=CreateFrame("PlayerModel",nil,f);o.model:SetAllPoints();o.model:EnableMouse(false)
@@ -436,9 +443,8 @@ end
 function R.SyncMinimalTargetHover(view,hovered)
     local layer=view.minimalTargetHoverLayer
     if not layer then return end
-    local bar=view.byID.minimalTargetHealth
-    local only=bar and bar.minimalTargetHoverOnly
-    local alpha=(not only or hovered) and 1 or 0
+    local group=view.byID.mainComposite
+    local alpha=group and not group.minimalTargetHidden and (not group.minimalTargetHoverOnly or hovered) and 1 or 0
     if layer.minimalHoverAlpha~=alpha then
         layer.minimalHoverAlpha=alpha
         layer:SetAlpha(alpha)
@@ -452,7 +458,11 @@ local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     local group=active.mainComposite
     local enabled=group and group.enabled~=false and
         ((bar and bar.enabled~=false) or (power and power.enabled~=false))
-    if unit=="target" then enabled=enabled and bar and bar.enabled~=false end
+    if unit=="target" then
+        local value,percent=active.minimalTargetHealthValue,active.minimalTargetHealthPercent
+        local textEnabled=(value and value.enabled~=false) or (percent and percent.enabled~=false)
+        enabled=group and group.enabled~=false and not group.minimalTargetHidden and (enabled or textEnabled)
+    end
     local button=view[field]
     if not enabled then
         if button and button.manguiVisibility then
@@ -799,6 +809,7 @@ function R.Apply(view,design,unchanged)
                 end
             end
             local frameParent=growthParent or p
+            if n.id=="minimalTargetHealthFrame" then frameParent=view.nodes.minimalTargetHealth.minimalHealthArt end
             if f:GetParent()~=frameParent then f:SetParent(frameParent);levelsChanged=true end
             o.geometryParent=p;f:SetSize(math.max(1,n.width or 2),math.max(1,n.height or 2));f:SetScale(M.Clamp(M:NodeScale(n),.05,10))
             R.Position(view,f,n,p)
@@ -930,7 +941,7 @@ function R.Apply(view,design,unchanged)
                             o.nativeCapMask=o.bar:CreateMaskTexture()
                         end
                         if not o.minimalMaxEdge then
-                            o.minimalMaxLayer=CreateFrame("Frame",nil,f)
+                            o.minimalMaxLayer=CreateFrame("Frame",nil,o.minimalHealthArt or f)
                             o.minimalMaxLayer:SetAllPoints(f)
                             o.minimalMaxLayer:EnableMouse(false)
                             o.minimalMetalBody=o.minimalMaxLayer:CreateTexture(nil,"ARTWORK")
@@ -991,6 +1002,11 @@ function R.Apply(view,design,unchanged)
                 ConfigurePortraitAnchor(view,o)
             end
             local enabled=n.enabled~=false and (view.preview or not o.module or o.module.enabled~=false)
+            if o.minimalHealthArt then
+                o.minimalHealthArt:SetShown(view.preview or n.enabled~=false)
+                o.minimalHealthArt:SetAlpha(view.preview and n.enabled==false and .4 or 1)
+                enabled=view.preview or not o.module or o.module.enabled~=false
+            end
             if o.focusPortraitOnlyHidden then enabled=false end
             if view.preview and M.moduleIDs[n.id] then enabled=true end
             if n.kind=="hitbox" and not view.preview then

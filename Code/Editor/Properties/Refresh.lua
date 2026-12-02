@@ -74,7 +74,13 @@ local function RefreshProperties(self)
             e.mainScaleHeader:SetPoint("TOPRIGHT",e.right,"TOPRIGHT",-30,-15)
         end
         e.mainScaleHeader:SetShown(showMainScale)
+        local showTargetOptions=showMainScale and M.DisplayModes.Minimal()
+        e.mainScaleHeader:SetHeight(showTargetOptions and 152 or 92)
+        e.minimalTargetHidden:SetShown(showTargetOptions)
+        e.minimalTargetHoverOnly:SetShown(showTargetOptions)
         if mainRoot then
+            e.minimalTargetHidden:SetChecked(mainRoot.minimalTargetHidden==true)
+            e.minimalTargetHoverOnly:SetChecked(mainRoot.minimalTargetHoverOnly==true)
             e.mainScaleLabel:SetText("缩放")
             e.mainScaleSlider.updating=true;e.mainScaleSlider:SetValue(M.Clamp(M:ScaleDisplayValue(mainRoot),.1,1.5));e.mainScaleSlider.updating=false
             e.mainShakeEnabled:Show()
@@ -168,7 +174,6 @@ local function RefreshProperties(self)
     e.coordYLabel:SetText("Y偏移")
     e.decorationHidden:SetChecked(n.enabled==false)
     e.minimalTargetBarHidden:SetChecked(n.enabled==false)
-    e.minimalTargetHoverOnly:SetChecked(n.minimalTargetHoverOnly==true)
     if M.LargeValueUnits.Supports(n)then
         local unit=M.LargeValueUnits.Unit(n)
         e.valueUnit:SetMedia(unit=="default"and "默认"or unit=="W"and "万（W）"or "千（K）",unit)
@@ -593,7 +598,6 @@ local function RefreshProperties(self)
             visible=row.key=="hpMaterial" or row.key=="width" or row.key=="height" or row.key=="barBackgroundColor"
                 or (M.DisplayModes.IsHealthBar(n) and row.key=="healthColors")
                 or (M.DisplayModes.TargetBarReference(n.id) and row.key=="minimalTargetBarHidden")
-                or (n.id=="minimalTargetHealth" and row.key=="minimalTargetHoverOnly")
                 or (n.id=="minimalThirdResourceFill" and (row.key=="x" or row.key=="y"))
         end
         rows[#rows+1]={row=row,visible=visible}

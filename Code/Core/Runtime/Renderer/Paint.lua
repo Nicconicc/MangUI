@@ -180,14 +180,10 @@ local function Paint(view,o,animateOnly,visibleHint)
             o.thirdProvider=s.provider;o.smoothStart=nil;o.displayRatio=nil;o.nativeReady=nil
         end
     end
-    local shown=n.enabled~=false and (not n.thirdResource or s.resourceAvailable)
+    local shown=(n.enabled~=false or o.minimalHealthArt~=nil) and (not n.thirdResource or s.resourceAvailable)
     if n.thirdResourceValue then shown=shown and s.showThirdValue end
     if n.unit=="target" and n.binding=="powerText" and s.classification=="worldboss" then shown=false end
     if n.visibleUnit then shown=shown and State(view,n.visibleUnit).exists end
-    if not view.preview and n.id=="minimalTargetPower"
-        and view.byID.minimalTargetHealth and view.byID.minimalTargetHealth.enabled==false then
-        shown=false
-    end
     for _,rule in ipairs(n.rules or {}) do shown=shown and Rule(view,rule) end
     local leaderDecoration=false
     if n.parent=="centerFire" then
@@ -210,9 +206,9 @@ local function Paint(view,o,animateOnly,visibleHint)
     if view.preview and (n.id=="wad38d9b944e" or n.id=="wad25ba7d231") then
         shown=n.enabled~=false and State(view,"target").exists
     end
-    -- Keep the optional player percentage selectable in the design preview
-    -- after hiding it in the live UI, including after reopening the editor.
-    if view.preview and (view.selected==n.id or M.DisplayModes.CanHideHealthText(n)) then shown=true end
+    -- Keep hidden elements selectable after reopening the design preview.
+    if view.preview and (view.selected==n.id or M.DisplayModes.CanHideHealthText(n)
+        or (view.scene~="noTarget" and n.id=="minimalTargetPower")) then shown=true end
     if n.id=="minimalPowerValue" and s.powerType~=0 then shown=false end
     if view.hidden and view.hidden[n.id] then shown=false end
     if n.kind=="hitbox" then shown=false end
@@ -252,7 +248,8 @@ local function Paint(view,o,animateOnly,visibleHint)
     else
         col,alpha=Appearance(view,n,s,o);o.animationColor,o.animationAlpha=col,alpha
     end
-    if view.preview and M.DisplayModes.IsValueText(n) and M.DisplayModes.CanHideHealthText(n) and n.enabled==false then
+    if view.preview and n.enabled==false and (n.id=="minimalTargetPower"
+        or (M.DisplayModes.IsValueText(n) and M.DisplayModes.CanHideHealthText(n))) then
         alpha=alpha*.40
     end
     if not animateOnly then

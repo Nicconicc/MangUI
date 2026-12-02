@@ -90,7 +90,6 @@ function D.Ensure(design)
     local function TargetBar(id,binding,label,asset,width)
         local extra={unit="target",scope="target",visibleUnit="target",point="LEFT",file=art..asset..".tga",
             alphaFill=true,smooth=true,smoothDuration=.2}
-        if binding=="health" then extra.minimalTargetHoverOnly=false end
         Add(generated,id,"bar",binding,label,0,0,width,18,20,extra)
         Add(generated,id.."Frame","texture","static",label,0,0,width,18,19,
             {unit="target",scope="target",parent=id,internal=true,file=art..asset.."Frame.tga"})
@@ -129,10 +128,15 @@ function D.Ensure(design)
         end
     end
     local targetHealth,targetValue=present.minimalTargetHealth,present.minimalTargetHealthValue
-    if targetHealth.minimalTargetHoverOnly==nil then
-        targetHealth.minimalTargetHoverOnly=false
-        if targetValue.x==2 and targetValue.y==1 then targetValue.x,targetValue.y=26,5 end
+    if main.minimalTargetHidden==nil then
+        main.minimalTargetHidden=targetHealth.enabled==false
+        if main.minimalTargetHidden then targetHealth.enabled=true end
+        main.minimalTargetHoverOnly=targetHealth.minimalTargetHoverOnly==true
+        if targetHealth.minimalTargetHoverOnly==nil and targetValue.x==2 and targetValue.y==1 then
+            targetValue.x,targetValue.y=26,5
+        end
     end
+    targetHealth.minimalTargetHoverOnly=nil
     local health,power=present.minimalHealth,present.minimalPower
     if health.healthGradient==nil then health.healthGradient=true end
     health.healthColor=health.healthColor or M.Copy(healthStart)
@@ -292,7 +296,8 @@ end
 local monitorScale=0.66000004053116
 local fontPath="Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"
 local minimalDefaults={
-    mainComposite={moveX=-38.280000829697,moveY=-133.51999673843,shakeEnabled=true},
+    mainComposite={moveX=-38.280000829697,moveY=-133.51999673843,shakeEnabled=true,
+        minimalTargetHidden=false,minimalTargetHoverOnly=false},
     playerResources={x=73,y=55,mainScaleFactor=1,hideWithoutTarget=false},
     minimalHealth={x=29,y=-114,width=240,height=18,scale=2.2000000476837,mainScaleFactor=1,
         materialName="Solid",materialPath="Interface\\Buttons\\WHITE8X8",cropX=0,cropY=0,locked=false,reverse=false,
@@ -333,7 +338,6 @@ function D.ApplyDefault(node)
         node.width,node.height=node.id=="minimalTargetHealth" and 80 or 60,preset.height
         node.scale,node.mainScaleFactor=preset.scale,preset.mainScaleFactor
         node.enabled=true
-        if node.id=="minimalTargetHealth" then node.minimalTargetHoverOnly=false end
         for _,key in ipairs({"materialName","materialPath","barBackgroundColor","healthGradient","healthColor","healthGradientEnd"}) do
             node[key]=M.Copy(preset[key])
         end

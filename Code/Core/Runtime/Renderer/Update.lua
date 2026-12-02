@@ -22,7 +22,7 @@ function R.UpdateUnitMenuBounds(view)
     Add(Button("wa24502fe64f"),"mainComposite",{"waf465575a72","wae608adf3d8"})
     local function AddMinimalMenu(button,health,power)
         if not button or not button.manguiVisibility then return end
-        local region={button=button,root=true}
+        local region={button=button,root=true,healthWidthID=health}
         regions[#regions+1]=region
         owners[health],owners[power]=region,region
     end
@@ -59,11 +59,16 @@ function R.UpdateUnitMenuBounds(view)
     for _,region in ipairs(regions) do
         local anchor=region.root and {frame=view.root} or view.nodes[region.anchorID]
         local g=region.root and {x=0,y=0,s=1} or geometry[region.anchorID]
-        if region.left and anchor and g then
+        local health=geometry[region.healthWidthID]
+        if health and not region.top then
+            region.bottom,region.top=health.y-health.h*health.s/2,health.y+health.h*health.s/2
+        end
+        if (health or region.left) and anchor and g then
             local button=region.button;local scale=math.max(.001,g.s)
-            local x=((region.left+region.right)/2-g.x)/scale
+            local centerX=health and health.x or (region.left+region.right)/2
+            local x=(centerX-g.x)/scale
             local y=((region.bottom+region.top)/2-g.y)/scale
-            local width=(region.right-region.left)/scale+8
+            local width=health and health.w*health.s/scale or (region.right-region.left)/scale+8
             local height=(region.top-region.bottom)/scale+8
             if button:GetParent()~=anchor.frame then button:SetParent(anchor.frame) end
             button:SetScale(1);button:ClearAllPoints();button:SetPoint("CENTER",anchor.frame,"CENTER",x,y)
@@ -71,7 +76,7 @@ function R.UpdateUnitMenuBounds(view)
         end
     end
     local target=view.minimalTargetMenu
-    if target then R.SyncMinimalTargetHover(view,target:IsVisible() and C.MouseOver(target)) end
+    R.SyncMinimalTargetHover(view,target and target:IsVisible() and C.MouseOver(target))
     view.menuBoundsGeneration=view.applyGeneration
 end
 local function UpdateFocusMenuBounds(view)R.UpdateUnitMenuBounds(view)end
