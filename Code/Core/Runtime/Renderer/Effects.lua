@@ -219,6 +219,8 @@ function R.ClearTargetHealthChange(view)
     elseif view.mainHealthShake then view.mainHealthShake.samples.target=nil end
     local o=view.nodes.wa385c615b2a
     if o then ClearHealthChange(o) end
+    local minimal=view.nodes.minimalTargetHealth
+    if minimal then ClearHealthChange(minimal) end
 end
 
 local function HealthChangeAllowed(view,o)

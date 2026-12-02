@@ -219,8 +219,9 @@ end
 -- Use full-UV textures for both pieces. Cropped UVs on WoW masks can
 -- sample the wrong part of the atlas and produce a square cap or a gap.
 local function MinimalSliceSize(n)
-    local u=n.id=="minimalHealth" and 32/512 or 40/512
-    local base=n.id=="minimalHealth" and 300 or 200
+    local health=M.DisplayModes.IsHealthBar(n)
+    local u=health and 32/512 or 40/512
+    local base=health and 300 or 200
     return math.min(n.width-1,base*u*n.height/24)
 end
 local function MinimalSlicePoints(t,anchor,width,height,relativePoint)
@@ -418,31 +419,33 @@ local function Border(o,n)
     e[3]:SetPoint("TOPLEFT");e[3]:SetPoint("BOTTOMLEFT");e[3]:SetWidth(w)
     e[4]:SetPoint("TOPRIGHT");e[4]:SetPoint("BOTTOMRIGHT");e[4]:SetWidth(w)
 end
-local function EnsureMinimalPlayerMenu(view,active)
+local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     if view.preview or InCombatLockdown() then return end
-    local bar=active.minimalHealth
-    local power=active.minimalPower
+    local bar=active[healthID]
+    local power=active[powerID]
     local group=active.mainComposite
     local enabled=group and group.enabled~=false and
         ((bar and bar.enabled~=false) or (power and power.enabled~=false))
-    local button=view.minimalPlayerMenu
+    local button=view[field]
     if not enabled then
         if button and button.manguiVisibility then
             UnregisterStateDriver(button,"visibility");button.manguiVisibility=nil;button:Hide()
         end
-        local standard=view.nodes.wab9dab4b3b1
-        if standard and not standard.removed then M.playerButton=standard.frame end
+        if unit=="player" then
+            local standard=view.nodes.wab9dab4b3b1
+            if standard and not standard.removed then M.playerButton=standard.frame end
+        end
         return
     end
     if not button then
         -- Keep the secure click region separate from the animated visual layers.
         button=CreateFrame("Button",nil,view.root,"SecureUnitButtonTemplate")
         button:SetFrameLevel(view.root:GetFrameLevel()+400)
-        C.Menu(button,"player")
-        view.minimalPlayerMenu=button
+        C.Menu(button,unit)
+        view[field]=button
     end
-    M.playerButton=button
-    local condition=M.db.hideWithoutTarget and "[@target,exists] show; hide" or "show"
+    if unit=="player" then M.playerButton=button end
+    local condition=(unit=="target" or M.db.hideWithoutTarget) and "[@target,exists] show; hide" or "show"
     if button.manguiVisibility~=condition then
         RegisterStateDriver(button,"visibility",condition);button.manguiVisibility=condition
     end
@@ -700,6 +703,8 @@ function R.Apply(view,design,unchanged)
         -- Logical module roots can own visuals through treeParent rather than
         -- the physical frame parent (notably the central player/target module).
         configure=configure or (moduleID and changed[moduleID])
+        local targetReference=M.DisplayModes.TargetBarReference(n.id)
+        if targetReference then configure=configure or changed.minimalHealth or changed.minimalPower end
         if n.id=="playerThirdResource" then
             configure=configure or changed.wa70b7aa5607 or changed.wa4f9903a71c
         end
@@ -711,7 +716,7 @@ function R.Apply(view,design,unchanged)
             if moduleID=="mainComposite" and n.kind~="text" and n.kind~="hitbox" then sweepChanged=true end
             o.healthCurve=nil;o.healthThresholdCurves=nil
             PrepareVisual(o)
-            if n.id=="minimalHealth" and (o.healthChange or o.nativeHealthChange) then private.ClearHealthChange(o) end
+            if M.DisplayModes.IsHealthBar(n) and (o.healthChange or o.nativeHealthChange) then private.ClearHealthChange(o) end
             o.rangeDecoration=false
             if o.texture and n.id=="wa080cd4c4fb" then
                 o.rangeDecoration=true
@@ -803,7 +808,7 @@ function R.Apply(view,design,unchanged)
                     local color=barSpec.barBackgroundColor or M.DisplayModes.defaultBackgroundColor
                     o.minimalBackground:SetVertexColor(unpack(color))
                     o.minimalBackgroundCap:SetVertexColor(unpack(color))
-                    if barSpec.id=="minimalHealth" then
+                    if M.DisplayModes.IsHealthBar(barSpec) then
                         local bar=view.nodes[barSpec.id]
                         local flash=bar.minimalRedFlash
                         if not flash then
@@ -891,7 +896,7 @@ function R.Apply(view,design,unchanged)
                             MinimalSlices(o,f,o.minimalMetalBody,o.minimalMetalCap,n,frameSpec.file)
                         end
                         o.minimalMaxEdge:SetTexture(M:TextureFile((n.file:gsub("%.tga$","MaxEdge.tga"))))
-                        o.minimalMaxEdge:SetSize(n.height*(n.id=="minimalHealth" and .59 or .49),n.height)
+                        o.minimalMaxEdge:SetSize(n.height*(M.DisplayModes.IsHealthBar(n) and .59 or .49),n.height)
                         o.fill:Hide()
                         o.material:Show()
                         MinimalSlices(o,f,o.material,o.minimalFillCap,n,n.file,nativeMaterial,o.materialMask,o.minimalFillMask)
@@ -953,7 +958,8 @@ function R.Apply(view,design,unchanged)
         if o.fontFailed then view.fontsPending=true end
         view.ordered[#view.ordered+1]=o
     end
-    EnsureMinimalPlayerMenu(view,active)
+    EnsureMinimalUnitMenu(view,active,"player","minimalPlayerMenu","minimalHealth","minimalPower")
+    EnsureMinimalUnitMenu(view,active,"target","minimalTargetMenu","minimalTargetHealth","minimalTargetPower")
     EnsureFocusMenu(view,active)
     if M.AttackProgress then M.AttackProgress.Configure(view) end
     if M.AttackVoice then M.AttackVoice.Configure(view) end

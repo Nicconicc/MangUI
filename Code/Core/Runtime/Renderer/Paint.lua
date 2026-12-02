@@ -182,7 +182,7 @@ local function Paint(view,o,animateOnly,visibleHint)
     end
     local shown=n.enabled~=false and (not n.thirdResource or s.resourceAvailable)
     if n.thirdResourceValue then shown=shown and s.showThirdValue end
-    if n.unit=="target" and n.binding=="powerText" and s.classification=="worldboss" then shown=false end
+    if n.unit=="target" and not n.modeMinimal and n.binding=="powerText" and s.classification=="worldboss" then shown=false end
     if n.visibleUnit then shown=shown and State(view,n.visibleUnit).exists end
     for _,rule in ipairs(n.rules or {}) do shown=shown and Rule(view,rule) end
     local leaderDecoration=false
@@ -209,7 +209,7 @@ local function Paint(view,o,animateOnly,visibleHint)
     -- Keep the optional player percentage selectable in the design preview
     -- after hiding it in the live UI, including after reopening the editor.
     if view.preview and (view.selected==n.id or M.DisplayModes.CanHideHealthText(n)) then shown=true end
-    if n.id=="minimalPowerValue" and s.powerType~=0 then shown=false end
+    if (n.id=="minimalPowerValue" or n.id=="minimalTargetPowerValue") and s.powerType~=0 then shown=false end
     if view.hidden and view.hidden[n.id] then shown=false end
     if n.kind=="hitbox" then shown=false end
     local nativeSparkOwner
@@ -263,7 +263,7 @@ local function Paint(view,o,animateOnly,visibleHint)
             nativePercent=C.HealthPercent(s,CurveConstants.ScaleTo100)
             useNativePercent=true
         elseif n.binding=="powerPercent" and s.powerRatio==nil
-            and (not (n.manaPercentOtherwiseValue or n.id=="minimalPowerPercent") or s.powerType==0)
+            and (not (n.manaPercentOtherwiseValue or n.id=="minimalPowerPercent" or n.id=="minimalTargetPowerPercent") or s.powerType==0)
             and UnitPowerPercent and CurveConstants and CurveConstants.ScaleTo100 then
             nativePercent=UnitPowerPercent(s.unit,s.powerType,false,CurveConstants.ScaleTo100)
             useNativePercent=true
@@ -362,7 +362,7 @@ local function Paint(view,o,animateOnly,visibleHint)
             if o.clip:IsShown() then o.clip:Hide() end
             if not o.bar:IsShown() then o.bar:Show() end
         end
-        if n.id=="minimalHealth" then private.PaintMinimalLowHealth(view,o,s,animateOnly) end
+        if M.DisplayModes.IsHealthBar(n) then private.PaintMinimalLowHealth(view,o,s,animateOnly) end
         if o.healthChangeEnabled then
             if not animateOnly then
                 if n.id=="wa385c615b2a" then SampleMainHealthShake(view,s,"target")

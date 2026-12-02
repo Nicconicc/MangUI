@@ -21,7 +21,6 @@ local moduleNames={
     targetThreat="仇恨监控",
 }
 local function ModuleName(node)
-    if node.id=="mainComposite" and M.DisplayModes.Minimal() then return "玩家框体" end
     return moduleNames[node.id]or node.label
 end
 private.ModuleName=ModuleName

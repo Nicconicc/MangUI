@@ -257,7 +257,7 @@ local function Text(n,s)
     if b=="powerText" then return V.Format(n,s.power or "") end
     if b=="healthPercent" then return s.healthRatio and string.format("%.0f%%",s.healthRatio*100) or "" end
     if b=="powerPercent" then
-        if (n.manaPercentOtherwiseValue or n.id=="minimalPowerPercent") and s.powerType~=0 then return s.power or "" end
+        if (n.manaPercentOtherwiseValue or n.id=="minimalPowerPercent" or n.id=="minimalTargetPowerPercent") and s.powerType~=0 then return s.power or "" end
         return s.powerRatio and string.format("%.0f%%",s.powerRatio*100) or ""
     end
     if b=="level" then return C.Number(s.level,0)<0 and "??" or s.level or "" end

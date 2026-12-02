@@ -244,6 +244,22 @@ function M:RepairValueTextScale()
 end
 function M:NodePosition(node,index,resolveGeometry)
     local x,y=node.x or 0,node.y or 0
+    local reference=M.DisplayModes.TargetBarReference(node.id)
+    if reference then
+        local nodes=index or self.byID or {}
+        local player=nodes[reference]
+        if player and player.parent==node.parent then
+            local playerScale=self:NodeScale(player)
+            local right=((player.x or 0)+player.width/2)*playerScale
+            local other=nodes[reference=="minimalHealth" and "minimalPower" or "minimalHealth"]
+            if other and other.parent==node.parent then
+                right=math.max(right,((other.x or 0)+other.width/2)*self:NodeScale(other))
+            end
+            local targetScale=math.max(.001,self:NodeScale(node))
+            local gap=14*(player.mainScaleFactor or 1)
+            return x+(right+gap)/targetScale,y+(player.y or 0)*playerScale/targetScale
+        end
+    end
     if node.id=="playerThirdResource" and UnitClass then
         local _,class=UnitClass("player")
         if class=="DRUID" then

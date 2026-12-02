@@ -436,7 +436,7 @@ local function PrepareVisual(o)
     o.classHealthColor=M.db and M.db.healthClassColor==true and n.kind=="bar" and n.binding=="health"
     o.customHealthStyle=n.kind=="bar" and n.binding=="health" and (n.healthColor~=nil or n.healthGradient==true)
     o.healthChangeEnabled=n.kind=="bar" and n.binding=="health" and not n.vertical
-        and (n.id=="wa4f9903a71c" or n.id=="wa385c615b2a" or n.id=="minimalHealth")
+        and (n.id=="wa4f9903a71c" or n.id=="wa385c615b2a" or M.DisplayModes.IsHealthBar(n))
     o.targetHealthThreshold=n.id=="wa385c615b2a"
     o.targetLevelColor=n.id=="wa38ad2639d2"
     o.healthThresholdActive=false

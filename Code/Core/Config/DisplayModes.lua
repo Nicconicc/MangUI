@@ -8,6 +8,7 @@ local healthEnd={139/255,174/255,115/255,1}
 D.defaultBackgroundColor={.10,.12,.16,.9}
 function D.UsesPowerColor(n)
     return n.id=="minimalPower" or n.id=="minimalPowerValue" or n.id=="minimalPowerPercent"
+        or n.id=="minimalTargetPower" or n.id=="minimalTargetPowerValue" or n.id=="minimalTargetPowerPercent"
         or n.id=="minimalThirdResourceFill"
 end
 
@@ -29,11 +30,21 @@ function D.IsValueText(n)
 end
 
 function D.CanHideHealthText(n)
-    return n and (n.id=="playerHealthPercent" or n.id=="minimalHealthValue" or n.id=="minimalHealthPercent")
+    return n and (n.id=="playerHealthPercent" or (D.IsValueText(n)
+        and (n.binding=="healthText" or n.binding=="healthPercent")))
 end
 
 function D.IsBar(node)
-    return node and (node.id=="minimalHealth" or node.id=="minimalPower" or node.id=="minimalThirdResourceFill")
+    return node and node.modeMinimal and node.kind=="bar"
+end
+
+function D.IsHealthBar(node)
+    return D.IsBar(node) and node.binding=="health"
+end
+
+function D.TargetBarReference(id)
+    if id=="minimalTargetHealth" then return "minimalHealth" end
+    if id=="minimalTargetPower" then return "minimalPower" end
 end
 
 function D.Minimal()
@@ -68,6 +79,21 @@ function D.Ensure(design)
     end
     Bar("minimalHealth","health","生命条",300,-185)
     Bar("minimalPower","power","能量条",200,-205)
+    local function TargetBar(id,binding,label,valueLabel,percentLabel,asset,width)
+        Add(generated,id,"bar",binding,label,0,0,width,18,20,
+            {unit="target",scope="target",visibleUnit="target",point="LEFT",file=art..asset..".tga",
+                alphaFill=true,smooth=true,smoothDuration=.2})
+        Add(generated,id.."Frame","texture","static",label,0,0,width,18,19,
+            {unit="target",scope="target",parent=id,internal=true,file=art..asset.."Frame.tga"})
+        Add(generated,id.."Value","text",binding.."Text",valueLabel,2,1,80,16,21,
+            {unit="target",scope="target",parent=id,point="BOTTOMLEFT",anchor="TOPLEFT",
+                text="%p",justify="LEFT",outline="OUTLINE"})
+        Add(generated,id.."Percent","text",binding.."Percent",percentLabel,-2,1,80,16,22,
+            {unit="target",scope="target",parent=id,point="BOTTOMRIGHT",anchor="TOPRIGHT",
+                text="%c%",justify="RIGHT",outline="OUTLINE"})
+    end
+    TargetBar("minimalTargetHealth","health","目标生命条","目标生命值","目标生命值百分比","minimalHealth",80)
+    TargetBar("minimalTargetPower","power","目标能量条","目标能量值","资源百分比","minimalPower",60)
     local third="minimalThirdResource"
     local thirdLabel="玩家第三资源条"
     Add(generated,third,"group","static",thirdLabel,-50,-229,2,2,18,{internal=true})
@@ -82,6 +108,13 @@ function D.Ensure(design)
     for _,node in ipairs(generated) do
         if not present[node.id] then
             if node.parent=="root" then node.mainScaleFactor=(main.scale or .6)/.6 end
+            local reference=D.TargetBarReference(node.id)
+            if reference then
+                D.ApplyDefault(node)
+                node.mainScaleFactor=present[reference].mainScaleFactor or node.mainScaleFactor
+            elseif D.TargetBarReference(node.parent) and node.kind=="text" then
+                D.ApplyDefault(node)
+            end
             design.nodes[#design.nodes+1]=node
             present[node.id]=node
         end
@@ -197,6 +230,8 @@ function D.InactiveProfile(db)
     local saved=db.inactiveDesign
     incoming.design=SharedDesign(db.design,saved.design)
     incoming.moduleDefaults=SharedDesign(db.moduleDefaults,saved.moduleDefaults or db.moduleDefaults)
+    D.Ensure(incoming.design)
+    D.Ensure(incoming.moduleDefaults)
     return incoming
 end
 
@@ -277,6 +312,27 @@ local minimalDefaults={
 }
 
 function D.ApplyDefault(node)
+    local reference=D.TargetBarReference(node.id)
+    if reference then
+        local preset=minimalDefaults[reference]
+        node.x,node.y=0,0
+        node.width,node.height=node.id=="minimalTargetHealth" and 80 or 60,preset.height
+        node.scale,node.mainScaleFactor=preset.scale,preset.mainScaleFactor
+        for _,key in ipairs({"materialName","materialPath","barBackgroundColor","healthGradient","healthColor","healthGradientEnd"}) do
+            node[key]=M.Copy(preset[key])
+        end
+        return node
+    end
+    local textReference=D.TargetBarReference(node.parent)
+    if textReference and node.kind=="text" then
+        local percent=node.binding=="healthPercent" or node.binding=="powerPercent"
+        local preset=minimalDefaults[textReference..(percent and "Percent" or "Value")]
+        node.x,node.y=percent and -2 or 2,1
+        node.fontName,node.fontPath,node.fontSize=preset.fontName,preset.fontPath,preset.fontSize
+        node.scale=1/minimalDefaults[textReference].scale
+        node.enabled=preset.enabled~=false
+        return node
+    end
     local preset=minimalDefaults[node.id]
     if preset then
         for key,value in pairs(preset) do node[key]=M.Copy(value) end
@@ -297,7 +353,11 @@ end
 function D.InitProfiles(db)
     local other=D.Other(db.displayMode)
     local inactive=db.inactiveDesign
-    if type(inactive)=="table" and type(inactive.design)=="table" and type(inactive.design.nodes)=="table" then return end
+    if type(inactive)=="table" and type(inactive.design)=="table" and type(inactive.design.nodes)=="table" then
+        D.Ensure(inactive.design)
+        if inactive.moduleDefaults then D.Ensure(inactive.moduleDefaults) end
+        return
+    end
     inactive=M.Copy(D.Profile(db))
     local layouts=db.modeLayouts
     local layout=type(layouts)=="table" and layouts[other]

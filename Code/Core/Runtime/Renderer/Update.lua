@@ -20,10 +20,14 @@ function R.UpdateUnitMenuBounds(view)
     local function Button(id)return view.nodes[id] and view.nodes[id].frame end
     Add(Button("wab9dab4b3b1"),"mainComposite",{"wa70b7aa5607","waf0a666c0b7"})
     Add(Button("wa24502fe64f"),"mainComposite",{"waf465575a72","wae608adf3d8"})
-    if view.minimalPlayerMenu and view.minimalPlayerMenu.manguiVisibility then
-        local region={button=view.minimalPlayerMenu,root=true}
-        regions[#regions+1]=region;owners.minimalHealth=region;owners.minimalPower=region
+    local function AddMinimalMenu(button,health,power)
+        if not button or not button.manguiVisibility then return end
+        local region={button=button,root=true}
+        regions[#regions+1]=region
+        owners[health],owners[power]=region,region
     end
+    AddMinimalMenu(view.minimalPlayerMenu,"minimalHealth","minimalPower")
+    AddMinimalMenu(view.minimalTargetMenu,"minimalTargetHealth","minimalTargetPower")
     Add(Button("petHitbox"),"petComposite",{"petComposite"})
     Add(Button("totHitbox"),"totComposite",{"totComposite"})
     Add(view.focusMenu,"focusComposite",{"focusComposite"})

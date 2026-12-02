@@ -589,7 +589,7 @@ local function RefreshProperties(self)
             and ((n.compound~="playerSkillMonitor" and n.compound~="receivedBuffs" and not iconMonitor) or not e.skillEntry)end
         if M.DisplayModes.IsBar(n) then
             visible=row.key=="hpMaterial" or row.key=="width" or row.key=="height" or row.key=="barBackgroundColor"
-                or (n.id=="minimalHealth" and row.key=="healthColors")
+                or (M.DisplayModes.IsHealthBar(n) and row.key=="healthColors")
                 or (n.id=="minimalThirdResourceFill" and (row.key=="x" or row.key=="y"))
         end
         rows[#rows+1]={row=row,visible=visible}

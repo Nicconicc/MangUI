@@ -44,7 +44,7 @@ function R.FocusCast(index)
 end
 function R.Range(n,field,index)
     if n and M.DisplayModes.IsBar(n) then
-        if field=="width" then return 64,1200 end
+        if field=="width" then return n.id=="minimalTargetPower" and 60 or 64,1200 end
         if field=="height" then return 8,64 end
     end
     if not n then return end
@@ -89,7 +89,8 @@ end
 local compoundLimits={partyFrames={"partyPlayerX","partySpacing"},chatButtons={"buttonSpacing","fontYOffset"},
     targetDistance={"distanceX","distanceY"},focusCast={"x","y"}}
 local nodeLimits={playerResources={"resourceSpacing"},bossHPPercent={"x","y"},bossCast={"y"},
-    minimalHealth={"width","height"},minimalPower={"width","height"}}
+    minimalHealth={"width","height"},minimalPower={"width","height"},
+    minimalTargetHealth={"width","height"},minimalTargetPower={"width","height"}}
 function R.ClampAll(index)
     -- Rim position/size changes must preserve contact for all four strips.
     M.MainBarLayout.ClampAll(index)
