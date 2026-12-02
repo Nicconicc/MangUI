@@ -2762,7 +2762,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i,combat)
     local isAura=auraTypes[slot.entry.type]~=nil
     local isEquipment=slot.entry.type=="equipment"
     local equipmentCooling=not view.preview and isEquipment and slot.itemCooldownEnd~=nil and slot.itemCooldownEnd>now
-    if not TracksStacks(slot.entry)then M.CustomMonitor.SetText(slot.count,"")end
+    if entry.type~="custom" and not TracksStacks(entry)then M.CustomMonitor.SetText(slot.count,"")end
     local readableAura=not view.preview and slot.nativeHost and isAura
         and slot.active and (not slot.expires or slot.expires>now)
         and not (slot.auraStackRestricted and StackGlowThreshold(slot.entry))
@@ -2797,6 +2797,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i,combat)
         end
         M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false);textureAlpha=1
         M.CustomMonitor.SetText(slot.text,result.text or S.FormatCountdown(result.expirationTime and result.expirationTime-now))
+        M.CustomMonitor.SetText(slot.count,not view.preview and result.count~=nil and tostring(result.count) or "")
         M.CustomMonitor.Glow(slot,result.show and result.glow)
         M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",1)
     elseif view.preview then
@@ -3133,7 +3134,9 @@ function S.Paint(view,o,animateOnly)
         local entry=slot.entry
         local allowed=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
             and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
-        local visible=allowed and (view.preview or entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)
+        local custom=entry.type=="custom"
+        local triggerRequired=custom or entry.onlyWhenTriggered==true
+        local visible=allowed and (view.preview or not triggerRequired or slot.triggerVisible==true or equipmentCooling)
         local providerGate=allowed and slot.nativeTriggerOnly
         local nativeGate=allowed and not providerGate and not visible and slot.SetAlphaFromBoolean and type(slot.triggerPresence)=="boolean"
         local usableGate=allowed and not view.preview and entry.type=="usable" and entry.onlyWhenTriggered
@@ -3145,7 +3148,8 @@ function S.Paint(view,o,animateOnly)
             slot.rowVisible=inRow
         end
         -- Native aura children must keep receiving activation on hidden slots.
-        if not slot:IsShown() then slot:Show()end
+        local shown=not custom or visible
+        if slot:IsShown()~=shown then slot:SetShown(shown)end
         if usableGate then
             M.CustomMonitor.SetVisual(slot,"SetAlpha",slot.usableAlpha)
         elseif nativeGate then
