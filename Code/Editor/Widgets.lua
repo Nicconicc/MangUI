@@ -214,7 +214,13 @@ function W.MediaSelect(parent,label,width,kind,fn)
     f:HookScript("OnSizeChanged",function(self)M:FitLocaleText(text,math.max(1,self:GetWidth()-32),9)end)
     return f
 end
-function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
+local function CursorInside(frame,x,y)
+    if not frame or not frame:IsVisible()then return false end
+    local scale=frame:GetEffectiveScale()
+    local left,right,bottom,top=frame:GetLeft(),frame:GetRight(),frame:GetBottom(),frame:GetTop()
+    return left and right and bottom and top and x>=left*scale and x<=right*scale and y>=bottom*scale and y<=top*scale
+end
+function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName,options)
     local p=CreateFrame("Frame",nil,M.editor.window,"BackdropTemplate")
     p.controlPanelTextSize=M:ControlPanelFontSize(anchor)
     p.localeTransient=true
@@ -225,13 +231,27 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
     local rowHeight=24
     local height=math.min(#items*rowHeight+25,390,UIParent:GetHeight()*2/5)
     local scrolling=#items*rowHeight>height-25
-    local width=math.max(188,anchor:GetWidth());local contentWidth=width-(scrolling and 42 or 28)
+    local width=math.max(options and options.width or 188,anchor:GetWidth());local contentWidth=width-(scrolling and 42 or 28)
     p:SetSize(width,height);p:SetPoint("TOPLEFT",anchor,"BOTTOMLEFT",0,0)
     -- Share the menu's parent so window-stack level changes move both together.
     -- A UIParent dismiss button with a fixed level can end up above the rows.
-    local dismiss=CreateFrame("Button",nil,p:GetParent());dismiss:SetAllPoints(UIParent)
-    dismiss:SetFrameStrata("TOOLTIP");dismiss:SetFrameLevel(p:GetFrameLevel()-1);dismiss:RegisterForClicks("LeftButtonUp","RightButtonUp")
-    dismiss:SetScript("OnClick",function()p:Hide()end)
+    local dismiss
+    if options and options.hover then
+        local outside=0
+        p:SetScript("OnUpdate",function(self,elapsed)
+            if not anchor:IsVisible()then self:Hide();return end
+            local x,y=GetCursorPosition()
+            if CursorInside(anchor,x,y) or CursorInside(self,x,y)then outside=0
+            else
+                outside=outside+elapsed
+                if outside>.18 then self:Hide()end
+            end
+        end)
+    else
+        dismiss=CreateFrame("Button",nil,p:GetParent());dismiss:SetAllPoints(UIParent)
+        dismiss:SetFrameStrata("TOOLTIP");dismiss:SetFrameLevel(p:GetFrameLevel()-1);dismiss:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        dismiss:SetScript("OnClick",function()p:Hide()end)
+    end
     local scroll=CreateFrame("ScrollFrame",nil,p)
     scroll:SetPoint("TOPLEFT",14,-13);scroll:SetPoint("BOTTOMRIGHT",scrolling and -28 or -14,12)
     local body=CreateFrame("Frame",nil,scroll);body:SetSize(contentWidth,math.max(1,#items*rowHeight));scroll:SetScrollChild(body)
@@ -273,9 +293,15 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
             local bar=row:CreateTexture(nil,"ARTWORK");bar:SetHeight(16)
             bar:SetPoint("LEFT",check,"RIGHT",1,0);bar:SetPoint("RIGHT",-1,0);bar:SetTexture(M:TextureFile(path))
         end
+        local labelAnchor=check
+        if item.icon then
+            labelAnchor=row:CreateTexture(nil,"ARTWORK")
+            labelAnchor:SetSize(20,20);labelAnchor:SetPoint("LEFT",check,"RIGHT",3,0)
+            labelAnchor:SetTexture(M:TextureFile(item.icon))
+        end
         local text=row:CreateFontString(nil,"OVERLAY","GameFontWhite")
         M:BindText(text)
-        text:SetPoint("LEFT",check,"RIGHT",kind=="statusbar"and 3 or 1,0)
+        text:SetPoint("LEFT",labelAnchor,"RIGHT",kind=="statusbar"and 3 or 1,0)
         text:SetPoint("RIGHT",row,"RIGHT",-2,0);M:SetLocaleLineHeight(text,rowHeight)
         text:SetJustifyH("LEFT");text:SetJustifyV("MIDDLE");text:SetWordWrap(false)
         local font,size=text:GetFont()
@@ -283,12 +309,12 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
             text.localePreviewFont=path;text.localePreviewSize=size;text.localePreviewFlags=""
         else text:SetFont(M:ResolveFontPath(font),size,"OUTLINE")end
         text:SetText(item.name)
-        M:FitLocaleText(text,math.max(1,contentWidth-24),9)
+        M:FitLocaleText(text,math.max(1,contentWidth-(item.icon and 47 or 24)),9)
         W.SetControlTooltip(row,item.name,item.tooltip or "选择此选项。")
         row:SetScript("OnClick",function()p:Hide();onSelect(item)end)
     end
     anchor.menu=p
-    W.SetEditorKeyboard(p,true,true)
+    if not (options and options.hover) then W.SetEditorKeyboard(p,true,true)end
     p:SetScript("OnKeyDown",function(self,key)
         if InCombatLockdown()then if key=="ESCAPE"then self:Hide()end;return end
         W.SetEditorKeyboard(self,nil,key~="ESCAPE")
@@ -296,7 +322,8 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName)
     end)
     p:SetScript("OnHide",function()
         M:ReleaseLocaleScope(p)
-        dismiss:Hide();W.SetEditorKeyboard(p,false,true);if anchor.menu==p then anchor.menu=nil end
+        if dismiss then dismiss:Hide()end
+        W.SetEditorKeyboard(p,false,true);if anchor.menu==p then anchor.menu=nil end
     end)
     return p
 end
@@ -625,17 +652,12 @@ local function RenderIconTooltip(icon)
     icon.monitorTooltipRenderedInfo=info
 end
 local function ShowIconTooltip(icon)
+    if icon.menu then return end
     local ok,err=pcall(RenderIconTooltip,icon)
     if not ok then TooltipFailure("display",err)end
 end
 -- Input icons also live on drag-enabled rows in a scroll child. Coordinate
 -- checks let their tooltips work when a row receives native mouse motion.
-local function CursorInside(frame,x,y)
-    if not frame or not frame:IsVisible()then return false end
-    local scale=frame:GetEffectiveScale()
-    local left,right,bottom,top=frame:GetLeft(),frame:GetRight(),frame:GetBottom(),frame:GetTop()
-    return left and right and bottom and top and x>=left*scale and x<=right*scale and y>=bottom*scale and y<=top*scale
-end
 local function MonitorHit()
     local editor=M.editor
     if not editor or not editor.window:IsVisible()or not editor.propScroll then return nil,"editor hidden"end

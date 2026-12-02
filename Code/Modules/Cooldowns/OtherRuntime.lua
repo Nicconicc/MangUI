@@ -619,8 +619,15 @@ function O.RefreshSkillEntries(o,now)
             Equipment(slot,playerAuras,now,weaponAuras or {})
             M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(slot.item.icon or 134400))
         elseif entry and entry.type=="stance" then
-            local form=stanceID~=nil and (slot.spellID==stanceID or (stanceName and stanceName==slot.auraMatchName))
+            local form=stanceID~=nil and (slot.spellID==stanceID or (slot.selectedFamily and slot.selectedFamily[stanceID])
+                or (stanceName and stanceName==slot.auraMatchName))
             local aura=playerAuras and (playerAuras.byID[slot.spellID] or playerAuras.byName[slot.auraMatchName])
+            if playerAuras and slot.selectedFamily and not aura then
+                for id in pairs(slot.selectedFamily)do
+                    aura=playerAuras.byID[id]
+                    if aura then break end
+                end
+            end
             slot.active=not not (form or aura)
             local icon=form and stanceIcon or aura and aura.icon
             if Readable(icon) and icon then M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon))end

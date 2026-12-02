@@ -10618,3 +10618,33 @@ for _,labels in ipairs(markerLabels)do
     for i,locale in ipairs(markerLocales)do M.localeTables[locale][labels[1]]=labels[i+1] end
     M.localeTables.esMX[labels[1]]=labels[5]
 end
+
+M.localeTables.enUS["按输入内容自动匹配法术。"]="Match the spell automatically from the input."
+M.localeTables.enUS["选择此法术并跟随同一法术的等级。"]="Select this spell and follow its learned ranks."
+
+M.localeTables.zhTW["按输入内容自动匹配法术。"]="依輸入內容自動比對法術。"
+M.localeTables.zhTW["选择此法术并跟随同一法术的等级。"]="選擇此法術並跟隨同一法術的等級。"
+
+M.localeTables.koKR["按输入内容自动匹配法术。"]="입력한 내용으로 주문을 자동으로 찾습니다."
+M.localeTables.koKR["选择此法术并跟随同一法术的等级。"]="이 주문을 선택하고 배운 등급을 따라갑니다."
+
+M.localeTables.deDE["按输入内容自动匹配法术。"]="Den Zauber anhand der Eingabe automatisch zuordnen."
+M.localeTables.deDE["选择此法术并跟随同一法术的等级。"]="Diesen Zauber auswählen und seinen erlernten Rängen folgen."
+
+M.localeTables.frFR["按输入内容自动匹配法术。"]="Associer automatiquement le sort à partir de la saisie."
+M.localeTables.frFR["选择此法术并跟随同一法术的等级。"]="Sélectionner ce sort et suivre ses rangs appris."
+
+M.localeTables.itIT["按输入内容自动匹配法术。"]="Abbina automaticamente la magia al testo inserito."
+M.localeTables.itIT["选择此法术并跟随同一法术的等级。"]="Seleziona questa magia e segui i gradi appresi."
+
+M.localeTables.esES["按输入内容自动匹配法术。"]="Buscar el hechizo automáticamente según el texto introducido."
+M.localeTables.esES["选择此法术并跟随同一法术的等级。"]="Seleccionar este hechizo y seguir sus rangos aprendidos."
+
+M.localeTables.ptBR["按输入内容自动匹配法术。"]="Associar o feitiço automaticamente de acordo com o texto inserido."
+M.localeTables.ptBR["选择此法术并跟随同一法术的等级。"]="Selecionar este feitiço e acompanhar os graus aprendidos."
+
+M.localeTables.ruRU["按输入内容自动匹配法术。"]="Автоматически подбирать заклинание по введённым данным."
+M.localeTables.ruRU["选择此法术并跟随同一法术的等级。"]="Выбрать это заклинание и отслеживать его изученные ранги."
+
+M.localeTables.esMX["按输入内容自动匹配法术。"]="Buscar el hechizo automáticamente según el texto introducido."
+M.localeTables.esMX["选择此法术并跟随同一法术的等级。"]="Seleccionar este hechizo y seguir sus rangos aprendidos."

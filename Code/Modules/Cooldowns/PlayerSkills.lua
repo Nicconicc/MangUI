@@ -15,7 +15,7 @@ local function SkillChecked(group,key)
     if key=="skillRangeRed" or key=="hideWithoutTarget" then return group[key]==true end
     return group[key]~=false
 end
-local extraEntryFields={triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true,combatVisibility=true,bossVisibility=true}
+local extraEntryFields={selectedSpellID=true,selectedSpellLine=true,triggerGlow=true,maxStackGlow=true,triggerGlowColor=true,maxStackGlowColor=true,maxStacks=true,slot=true,blizzardCategory=true,onlyWhenTriggered=true,auraBeforeCooldown=true,combatVisibility=true,bossVisibility=true}
 local soundFields={soundEnabled=true,soundWhen=true,sound=true,soundPath=true,soundID=true}
 local whiteGlow={1,1,1,1}
 local validBlizzardCategories={Essential=true,Utility=true,TrackedBuff=true}
@@ -130,6 +130,11 @@ function S.IconOffset(group,index,count)
     if direction=="LEFT"then return -(index-1)*pitch end
     return (direction=="CENTER"and -(count-1)*pitch/2 or 0)+(index-1)*pitch
 end
+function S.ValidSpellChoice(entry)
+    local id,line=entry.selectedSpellID,entry.selectedSpellLine
+    if id~=nil and (type(id)~="number" or id<=0 or id>2147483647 or id%1~=0)then return false end
+    return line==nil or (id~=nil and type(line)=="string" and #line<=256)
+end
 function S.ValidEntries(entries)
     if type(entries)~="table" then return false end
     for key,entry in pairs(entries) do
@@ -154,6 +159,7 @@ function S.ValidEntries(entries)
         if type(entry.value)~="string" or #entry.value>384 then return false end
         if entry.effect~=nil and (type(entry.effect)~="string" or #entry.effect>384)then return false end
         if entry.blizzardCategory~=nil and not validBlizzardCategories[entry.blizzardCategory]then return false end
+        if not S.ValidSpellChoice(entry) then return false end
         local cooldownID=entry.blizzardCooldownID
         if cooldownID~=nil and (type(cooldownID)~="number" or cooldownID<=0 or cooldownID>2147483647 or cooldownID%1~=0)then return false end
         if entry.showShortcut~=nil and type(entry.showShortcut)~="boolean" then return false end
@@ -998,7 +1004,7 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows)
     local forever=slot.nativeHost~=nil
     if forever then frame:SetFrameLevel(slot.baseIconFrame:GetFrameLevel()+2)end
     frame.monitorIcon=frame:CreateTexture(nil,"ARTWORK");frame.monitorIcon:SetAllPoints();frame.monitorIcon:SetDesaturated(reversed)
-    if reversed and forever and not slot.nativeBackdrop then
+    if reversed and forever and not slot.nativeBackdrop and not slot.entry.onlyWhenTriggered then
         -- The provider owns visibility. An opaque, dimmed icon covers the
         -- colored base even when the client forbids reading aura visibility.
         frame.monitorIcon:SetVertexColor(.5,.5,.5,1)
@@ -1012,6 +1018,14 @@ local function StyleNativeAura(slot,frame,reversed,nativeGlows)
     frame.monitorCount:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1);frame:SetApplicationCount(frame.monitorCount,{})
     local presence=AuraVisibilityMarker(frame)
     local tracker={marker=presence,auraFrame=frame}
+    if forever and slot.entry.onlyWhenTriggered then
+        local key=presence:CreateFontString(nil,"OVERLAY")
+        key:SetPoint("CENTER",frame,"BOTTOM",2,2)
+        key:SetFont(M:EffectiveFontPath(M.MYRIAD),countdownFontSize,"OUTLINE")
+        key:SetTextColor(1,1,1,.7)
+        key:SetText(slot.shortcut:GetText())
+        tracker.shortcut=key
+    end
     nativeGlows[#nativeGlows+1]=tracker
     local swipe
     if frame.SetDurationCooldown then
@@ -1051,7 +1065,7 @@ local function NativeAura(slot,aura,reversed)
     local container=CreateFrame("AuraContainer",nil,parent,"CustomAuraContainerTemplate")
     container:SetEnabled(false);container:SetUnit(aura.unit);container:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
     slot.nativeFrames={};slot.nativeGlows={};slot.nativeAuras=container
-    if slot.nativeHost then
+    if slot.nativeHost and not slot.entry.onlyWhenTriggered then
         local backdrop=S.CreateAuraBackdrop(slot.nativeHost,container)
         if backdrop then
             slot.nativeBackdrop=backdrop:CreateTexture(nil,"ARTWORK");slot.nativeBackdrop:SetAllPoints()
@@ -1075,18 +1089,21 @@ end
 local nativeVariantFields={"nativeAuras","nativeHost","nativeBackdrop","nativeFrames","nativeGlows","nativeAuraType","nativeAuraFilter","baseIconGate"}
 local function SelectNativeAura(slot,aura)
     local reversed=slot.entry.reverseDisplay==true
-    if slot.nativeAuras and slot.nativeReversed==reversed then return end
+    -- Each Forever variant has fixed artwork. Once combat starts its AuraButton
+    -- and all attached regions can become forbidden, including font strings.
+    local variant=(reversed and 1 or 0)+(M.Compat.interface==16001 and slot.entry.onlyWhenTriggered and 2 or 0)
+    if slot.nativeAuras and slot.nativeVariant==variant then return end
     slot.nativeVariants=slot.nativeVariants or {}
     if slot.nativeAuras then
         slot.nativeAuras:SetEnabled(false)
         if slot.nativeHost then slot.nativeHost:Hide() end
         local saved={}
         for _,key in ipairs(nativeVariantFields)do saved[key]=slot[key] end
-        slot.nativeVariants[slot.nativeReversed]=saved
+        slot.nativeVariants[slot.nativeVariant]=saved
     end
-    local saved=slot.nativeVariants[reversed]
+    local saved=slot.nativeVariants[variant]
     for _,key in ipairs(nativeVariantFields)do slot[key]=saved and saved[key] or nil end
-    slot.nativeReversed=reversed
+    slot.nativeVariant=variant
     M.MasqueIcons.Reparent(slot.texture,slot.baseIconGate or slot.baseIconFrame)
     if not slot.nativeAuras then
         NativeAura(slot,aura,reversed)
@@ -1151,16 +1168,27 @@ local function Icon(view,o,i)
     o.skillIcons[i]=slot;return slot
 end
 local Shortcut
-local learnedSpells
+local learnedSpells,spellChoices
 function S.LearnedSpell(name)
     if not name then return end
     if not learnedSpells then
         learnedSpells={}
-        local function Add(id)
+        spellChoices={}
+        local function Add(id,lineName,lineKey,subtext)
             id=Number(id)
             if not id or id<=0 then return end
             local spell,_,icon=M.PetBuffs.SpellInfo(id)
-            if spell then learnedSpells[spell]={id,icon} end
+            if spell then
+                learnedSpells[spell]={id,icon}
+                if not subtext then subtext=Safe(C_Spell and C_Spell.GetSpellSubtext or GetSpellSubtext,id)end
+                if not subtext and GetSpellInfo then local _,rankText=Safe(GetSpellInfo,id);subtext=rankText end
+                subtext=Readable(subtext) and type(subtext)=="string" and subtext or nil
+                local rank=subtext and tonumber(subtext:match("(%d+)%s*$"))
+                local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,id))
+                local list=spellChoices[spell] or {}
+                spellChoices[spell]=list
+                list[id]={id=id,icon=icon,source=lineName,line=lineKey,rank=rank,base=base and base>0 and base or id}
+            end
         end
         local book=C_SpellBook
         local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
@@ -1170,17 +1198,24 @@ function S.LearnedSpell(name)
                 if line and (not line.offSpecID or line.offSpecID==0) then
                     for index=line.itemIndexOffset+1,line.itemIndexOffset+line.numSpellBookItems do
                         local kind,action,id=Safe(book.GetSpellBookItemType,index,bank)
-                        if Enum.SpellBookItemType and kind==Enum.SpellBookItemType.Spell then Add(id or action) end
+                        if Enum.SpellBookItemType and kind==Enum.SpellBookItemType.Spell then
+                            local _,subtext=Safe(book.GetSpellBookItemName,index,bank)
+                            local lineKey=line.skillLineID or line.name
+                            Add(id or action,line.name,lineKey and ("book:"..lineKey),subtext)
+                        end
                     end
                 end
             end
         elseif GetSpellBookItemInfo then
             for tab=1,Number(Safe(GetNumSpellTabs)) or 0 do
-                local _,_,offset,count,_,offSpec=Safe(GetSpellTabInfo,tab)
+                local tabName,_,offset,count,_,offSpec=Safe(GetSpellTabInfo,tab)
                 if offset and count and (not offSpec or offSpec==0)then
                     for index=offset+1,offset+count do
                         local kind,id=Safe(GetSpellBookItemInfo,index,BOOKTYPE_SPELL or "spell")
-                        if kind=="SPELL" then Add(id) end
+                        if kind=="SPELL" then
+                            local _,subtext=Safe(GetSpellBookItemName,index,BOOKTYPE_SPELL or "spell")
+                            Add(id,tabName,tabName and ("tab:"..tabName),subtext)
+                        end
                     end
                 end
             end
@@ -1191,6 +1226,56 @@ function S.LearnedSpell(name)
     local _,id,icon=M.PetBuffs.SpellInfo(name)
     return id,icon
 end
+function S.CanSelectSpell(entry)
+    return entry and (entry.type=="cooldown" or entry.type=="usable" or entry.type=="stance"
+        or auraTypes[entry.type]~=nil or effectTypes[entry.type]~=nil)
+end
+
+function S.SelectedSpell(entry)
+    local selected=S.CanSelectSpell(entry) and entry.selectedSpellID
+    if not selected then return end
+    local name,_,icon=M.PetBuffs.SpellInfo(selected)
+    if not name then return selected,icon end
+    S.LearnedSpell(name)
+    local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,selected)) or selected
+    if base<=0 then base=selected end
+    local best,family=nil,{[selected]=true,[base]=true}
+    for _,candidate in pairs(spellChoices[name] or {})do
+        if candidate.base==base or (entry.selectedSpellLine and candidate.rank and candidate.line==entry.selectedSpellLine)then
+            family[candidate.id]=true
+            if not best or (candidate.rank or 0)>(best.rank or 0)
+                or ((candidate.rank or 0)==(best.rank or 0) and candidate.id==selected)then
+                best=candidate
+            end
+        end
+    end
+    return best and best.id or selected,best and best.icon or icon,family
+end
+
+function S.SpellChoices(value)
+    local name,id,icon=M.PetBuffs.SpellInfo(value)
+    id=tonumber(value) or id
+    name=name or (not tonumber(value) and value)
+    if not name or name=="" then return {} end
+    S.LearnedSpell(name)
+    local list=spellChoices[name] or {}
+    local groups={}
+    for _,candidate in pairs(list)do
+        local key=candidate.rank and candidate.line or candidate.base
+        local best=groups[key]
+        if not best or (candidate.rank or 0)>(best.rank or 0)
+            or ((candidate.rank or 0)==(best.rank or 0) and candidate.id<best.id)then groups[key]=candidate end
+    end
+    local choices={}
+    for _,candidate in pairs(groups)do choices[#choices+1]=candidate end
+    if id and id>0 and not list[id]then
+        local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,id))
+        if not (base and groups[base]) then choices[#choices+1]={id=id,icon=icon} end
+    end
+    table.sort(choices,function(a,b)return a.id<b.id end)
+    return choices,name
+end
+
 local function Resolve(slot,entry)
     local name,id,icon
     local received=slot.masqueGroup=="receivedBuffs"
@@ -1208,17 +1293,34 @@ local function Resolve(slot,entry)
     end
     id=tonumber(entry.value) or id or Safe(C_Spell and C_Spell.GetSpellIDForSpellIdentifier,entry.value)
     if not Readable(id) then id=nil end
-    if name and (entry.type=="cooldown" or entry.type=="usable" or effectTypes[entry.type]~=nil or auraTypes[entry.type])then
+    local selected,selectedIcon,family=S.SelectedSpell(entry)
+    if selected then
+        id,icon=selected,selectedIcon
+        name=M.PetBuffs.SpellInfo(selected) or name
+    elseif name and (entry.type=="cooldown" or entry.type=="usable" or effectTypes[entry.type]~=nil or auraTypes[entry.type])then
         local current,currentIcon=S.LearnedSpell(name)
         if received then icon=icon or currentIcon
         else id,icon=current or id,currentIcon or icon end
     end
-    if slot.auraInput~=entry.value or slot.auraEntryType~=entry.type or (slot.spellID and slot.spellID~=id) then
+    if slot.auraInput~=entry.value or slot.auraEntryType~=entry.type or slot.selectedSpellID~=entry.selectedSpellID
+        or (slot.spellID and slot.spellID~=id) then
         slot.observedAuraIDs=nil;slot.debuffObservedDuration=nil;slot.debuffFinish=nil;slot.debuffCast=nil
     end
-    slot.auraInput,slot.auraEntryType=entry.value,entry.type
+    slot.auraInput,slot.auraEntryType,slot.selectedSpellID=entry.value,entry.type,entry.selectedSpellID
     slot.entry=entry;slot.spellID=id;slot.spellName=name or entry.value
-    slot.auraMatchName=name or (not tonumber(entry.value) and entry.value)
+    slot.auraMatchName=not selected and (name or (not tonumber(entry.value) and entry.value)) or nil
+    slot.selectedFamily=nil
+    if selected then
+        family=family or {[selected]=true}
+        local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,selected))
+        if override and override>0 then family[override]=true end
+        slot.selectedFamily=M.Copy(family)
+        local lookup=C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID
+        for spell in pairs(family)do
+            local aura=Number(Safe(lookup,spell))
+            if aura and aura>0 then slot.selectedFamily[aura]=true end
+        end
+    end
     M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon or 134400));slot.customFallbackIcon=icon or 134400
     if slot.nativeBackdrop then slot.nativeBackdrop:SetTexture(M:TextureFile(slot.customFallbackIcon))end
     slot.needsInfo=entry.type~="custom"and(not id or not icon);slot.nextInfo=GetTime()+1
@@ -1232,6 +1334,9 @@ local function BindAura(slot,enabled)
     end
     slot.resettingSoundTimer=true
     SelectNativeAura(slot,aura)
+    for _,watch in ipairs(slot.nativeGlows)do
+        if watch.shortcut then Safe(watch.shortcut.SetText,watch.shortcut,slot.shortcut:GetText())end
+    end
     if slot.masqueGroup=="receivedBuffs" then
         for _,tracker in ipairs(slot.nativeGlows)do
             if tracker.timer then M.CustomMonitor.SetVisual(tracker.timer,"SetDrawSwipe",slot.showCooldownSwipe)end
@@ -1247,14 +1352,16 @@ local function BindAura(slot,enabled)
         slot.nativeAuras:SetAuraGroupFilterString("monitor",filter)
         slot.nativeAuraFilter=filter
     end
-    local ids={[slot.spellID]=true}
+    local ids=slot.selectedFamily and M.Copy(slot.selectedFamily) or {[slot.spellID]=true}
     local raid=M.RaidBuffMonitor
-    if raid and raid.ExpandBuffRanks then
+    if not slot.selectedFamily and raid and raid.ExpandBuffRanks then
         local spell={name=slot.auraMatchName,value=slot.entry.value,id=slot.spellID}
         raid.ExpandBuffRanks(spell)
         for id in pairs(spell.ids or {})do ids[id]=true end
     end
-    for id in pairs(slot.observedAuraIDs or {})do ids[id]=true end
+    if not slot.selectedFamily then
+        for id in pairs(slot.observedAuraIDs or {})do ids[id]=true end
+    end
     slot.boundAuraIDs,slot.nativeAuraDirty=ids,nil
     slot.nativeAuras:SetAuraGroupCandidateFilters("monitor",{includeSpellIDs=ids})
     for _,tracker in ipairs(slot.nativeGlows or {})do Safe(BindNativeAuraGlow,slot,tracker)end
@@ -1391,6 +1498,10 @@ local function SameEffectBinding(first,second)
     return true
 end
 local function TargetDebuffEffect(slot,name,id)
+    if slot.selectedFamily then
+        if NativeAurasAvailable()then return {unit="target",filter="HARMFUL|PLAYER",timedOnly=true,ids=slot.selectedFamily} end
+        return
+    end
     if slot.cooldownDebuffName~=name then
         slot.cooldownDebuffName,slot.cooldownDebuffIDs=name,{}
     end
@@ -1483,6 +1594,10 @@ local function ResolveEffect(slot,preview)
             local effectID=numeric or Number(resolved)
             if effectID and effectID>0 then ids[effectID]=true end
             name=effectName or (not numeric and entry.effect)
+            if slot.selectedFamily then
+                if not numeric then ids=M.Copy(slot.selectedFamily)end
+                name=nil
+            end
             if name then
                 local known=S.LearnedSpell(name)
                 if known then ids[known]=true end
@@ -1514,7 +1629,7 @@ local function ResolveEffect(slot,preview)
         end
     end
     if not preview and entry.type=="cooldown" and entry.auraBeforeCooldown~=false then
-        local name=slot.auraMatchName
+        local name=slot.auraMatchName or (slot.selectedFamily and slot.spellName)
         if name and name~="" then
             slot.auraBeforeCooldownName=name
             slot.effect=TargetDebuffEffect(slot,name,id)
@@ -1553,6 +1668,7 @@ end
 -- Only use this for MangUI-owned gates. Forward protected visibility to
 -- the client and invalidate the last plain alpha whenever that happens.
 local function SetGateAlpha(gate,alpha,present)
+    if gate.IsForbidden and gate:IsForbidden() then return end
     if type(present)=="boolean" then
         if Readable(present) then
             alpha=present and 0 or 1
@@ -1818,25 +1934,35 @@ Shortcut=function(slot,group)
     local binding
     if group.skillShowShortcut~=false then
         local cache=ActionBindings()
-        if cache then binding=cache[slot.spellID] or cache[slot.effectSpell] or cache[slot.spellName] end
+        if cache then binding=cache[slot.spellID] or cache[slot.effectSpell] or (not slot.selectedFamily and cache[slot.spellName]) end
     end
     slot.shortcut:SetFont(M:EffectiveFontPath(M.MYRIAD),countdownFontSize,"OUTLINE")
     slot.shortcut:SetTextColor(1,1,1,.7)
     slot.shortcut:SetText(binding and binding.key:gsub("|","||") or "")
     slot.shortcut:SetShown(binding~=nil)
+    if slot.nativeGlows and not InCombatLockdown() then
+        for _,watch in ipairs(slot.nativeGlows)do
+            if watch.shortcut then Safe(watch.shortcut.SetText,watch.shortcut,slot.shortcut:GetText())end
+        end
+    end
 end
 end
 
 local function IsSpellActionUsable(id)
     local slots=SpellActionSlots(id)
     local query=C_ActionBar and C_ActionBar.IsUsableAction or IsUsableAction
+    local restricted
     for _,slot in ipairs(slots or {})do
         if Number(slot) then
             local usable=Safe(query,slot)
-            if Readable(usable) and usable==true then return true end
+            if Readable(usable) then
+                if usable==true or usable==1 then return true end
+            elseif type(usable)=="boolean" then
+                restricted=usable
+            end
         end
     end
-    return false
+    return false,restricted
 end
 local function SetSwipe(timer,start,duration,rate)
     if timer.monitorStart==start and timer.monitorDuration==duration and timer.monitorRate==rate then return end
@@ -1897,11 +2023,17 @@ local function ScanAuras(o,kind)
             slot.active=false;slot.expires=nil;slot.stacks=nil;slot.auraDuration=nil;slot.auraStackRestricted=nil
             if NeedsAuraScan(o,slot) then
                 local index,key=byName,slot.auraMatchName
-                if not key then index,key=byID,slot.spellID or tonumber(entry.value) end
-                if key then
-                    local slots=index[key]
-                    if not slots then slots={};index[key]=slots end
-                    slots[#slots+1]=slot
+                if slot.selectedFamily then
+                    for id in pairs(slot.selectedFamily)do
+                        byID[id]=byID[id] or {}
+                        byID[id][#byID[id]+1]=slot
+                    end
+                else
+                    if not key then index,key=byID,slot.spellID or tonumber(entry.value) end
+                    if key then
+                        index[key]=index[key] or {}
+                        index[key][#index[key]+1]=slot
+                    end
                 end
             end
         end
@@ -1996,6 +2128,7 @@ local function CooldownAuraCandidates(snapshots,kind,name)
         snapshots[kind]={list=list}
         return list
     end
+    if not name then return snapshot.list end
     if not snapshot.byName then
         local byName={}
         for _,aura in ipairs(snapshot.list)do
@@ -2033,17 +2166,22 @@ local function FindCooldownAura(slot,now,snapshots)
             return now+remaining,Number(Safe(function()return duration:GetTotalDuration()end))
         end
     end
-    local direct=Safe(api and api.GetAuraDataBySpellName,"target",name,"HARMFUL|PLAYER")
+    local direct=not slot.selectedFamily and Safe(api and api.GetAuraDataBySpellName,"target",name,"HARMFUL|PLAYER")
     if not Readable(direct) or type(direct)~="table"
         or (canaccesstable and not canaccesstable(direct))then direct=nil end
+    local lookupName
+    if not slot.selectedFamily then lookupName=name end
     -- Prefer the current target when the same spell is active on both units.
     for _,kind in ipairs(cooldownAuraOrder)do
         local category=auraTypes[kind]
-        local auras=CooldownAuraCandidates(snapshots,kind,name)
+        local auras=CooldownAuraCandidates(snapshots,kind,lookupName)
         local best,latest,total
         local function Consider(aura)
             local auraName=aura.name
-            if not Readable(auraName) or auraName~=name then return end
+            if slot.selectedFamily then
+                local id=Number(aura.spellId) or Number(aura.spellID)
+                if not id or not slot.selectedFamily[id]then return end
+            elseif not Readable(auraName) or auraName~=name then return end
             local expires,duration
             if kind=="debuff" then
                 expires,duration=TargetExpiration(aura)
@@ -2146,6 +2284,15 @@ end
 local function UpdateSpellColor(slot,group)
     local spell=SpellIconID(slot)
     local usable,noPower=Safe(C_Spell and C_Spell.IsSpellUsable or IsUsableSpell,spell)
+    if slot.entry.type=="usable" then
+        local ready=Readable(usable) and (usable==true or usable==1)
+        if spell and not ready and not (Readable(noPower) and (noPower==true or noPower==1)) then
+            local actionReady,restricted=IsSpellActionUsable(spell)
+            if actionReady then usable=true
+            elseif type(usable)=="nil" then usable=restricted end
+        end
+        slot.spellUsable=usable
+    end
     local r,g,b=1,1,1
     local outOfRange=false
     if spell and group.skillRangeRed==true and M.Compat.Bool(Safe(UnitExists,"target")) then
@@ -2235,7 +2382,7 @@ local function PaintEffect(slot,now,reversed)
         M.CustomMonitor.SetText(slot.text,slot.blizzardTimer)
     end
     if active then
-        M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)
+        if slot.entry.type~="usable" then M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",reversed)end
         return true,timed or slot.blizzardTimer~=nil
     end
     if nativeTimed then return false,true end
@@ -2409,7 +2556,7 @@ local function ReadTargetDebuffForSound(slot,now)
     if api.GetUnitAuraBySpellID then
         local active,expires=Match(Safe(api.GetUnitAuraBySpellID,"target",slot.spellID))
         if active then return active,expires end
-        for id in pairs(slot.boundAuraIDs or {})do
+        for id in pairs(slot.selectedFamily or slot.boundAuraIDs or {})do
             if id~=slot.spellID then
                 active,expires=Match(Safe(api.GetUnitAuraBySpellID,"target",id))
                 if active then return active,expires end
@@ -2443,7 +2590,7 @@ local function TargetDebuffSoundEvent(o,update)
         if not Readable(aura) or type(aura)~="table"
             or (canaccesstable and not canaccesstable(aura))then return end
         local id=Number(aura.spellId) or Number(aura.spellID)
-        if not (id and (id==slot.spellID or (slot.boundAuraIDs and slot.boundAuraIDs[id])))
+        if not (id and (id==slot.spellID or (slot.selectedFamily and slot.selectedFamily[id]) or (slot.boundAuraIDs and slot.boundAuraIDs[id])))
             and not (slot.auraMatchName and Readable(aura.name) and aura.name==slot.auraMatchName)then return end
         if not Readable(aura.isHarmful) or aura.isHarmful~=true then return end
         local instance=Number(aura.auraInstanceID)
@@ -2568,8 +2715,39 @@ local function LayoutSkillRow(o,entries,group,direction,count)
 end
 
 local noNativeFrames={}
-local function PaintSkillIcon(view,o,slot,group,now,i)
-    slot.triggerPresence=nil
+local readyAlphaCurves={}
+local function TriggeredSpellAlpha(slot,now,proc)
+    local ready=slot.spellUsable
+    local selectAlpha=C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean
+    if type(ready)=="nil" then ready=proc end
+    local knownReady=Readable(ready)
+    if knownReady and ready~=true and ready~=1 then return 0 end
+
+    local alpha=1
+    if slot.cooldownDesaturates then
+        if slot.duration then
+            local cooling=Safe(slot.duration.IsActive,slot.duration)
+            if Readable(cooling) and type(cooling)=="boolean" then
+                if cooling then return 0 end
+            elseif selectAlpha and type(cooling)=="boolean" then
+                alpha=selectAlpha(cooling,0,1)
+            else
+                local remaining=Number(Safe(slot.duration.GetRemainingDuration,slot.duration))
+                if remaining and remaining>0 then return 0 end
+                if not remaining and slot.duration.EvaluateRemainingDuration then
+                    local curve=DisplayCurve(readyAlphaCurves,false,1,0)
+                    if curve then alpha=slot.duration:EvaluateRemainingDuration(curve,1)end
+                end
+            end
+        elseif slot.active and slot.expires and slot.expires>now then return 0 end
+    end
+    if knownReady then return alpha end
+    if selectAlpha and type(ready)=="boolean" then return selectAlpha(ready,alpha,0)end
+    return 0
+end
+
+local function PaintSkillIcon(view,o,slot,group,now,i,combat)
+    slot.triggerPresence,slot.usableAlpha=nil,nil
     local textureAlpha=1
     local useCooldownNumbers=false
     local protectedAuraPresence
@@ -2577,6 +2755,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
     local entry=slot.entry
     local isSpell=IsSpellIcon(entry)
     local isSpellCooldown=entry.type=="cooldown"
+    local isUsable=entry.type=="usable"
     local reversed=entry.reverseDisplay==true
     -- On Forever, a readable match can draw the complete faded icon even
     -- when the native button's inherited visibility is inaccessible.
@@ -2589,9 +2768,15 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         and not (slot.auraStackRestricted and StackGlowThreshold(slot.entry))
     local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
         and slot.nativeSpellID==slot.spellID and not readableAura
+    -- Forever can draw filtered AuraButtons while denying all visibility reads.
+    -- Leave their parent in the row and suppress the separate inactive artwork.
+    local nativeOnly=not not (combat and useNative and slot.nativeHost and entry.onlyWhenTriggered)
+    slot.nativeTriggerOnly=nativeOnly
     if slot.nativeHost then
+        SetGateAlpha(slot.shortcutFrame,(useNative and entry.onlyWhenTriggered) and 0 or 1)
+        if isAura then SetGateAlpha(slot.gcd,nativeOnly and 0 or 1)end
         M.CustomMonitor.SetVisual(slot.nativeHost,"SetAlpha",useNative and 1 or 0)
-        if not isSpell then SetGateAlpha(slot.baseIconFrame,useNative and slot.nativeBackdrop and 0 or 1)end
+        if not isSpell then SetGateAlpha(slot.baseIconFrame,(nativeOnly or (useNative and slot.nativeBackdrop)) and 0 or 1)end
     end
     for _,frame in ipairs(slot.nativeFrames or noNativeFrames)do
         if useNative then
@@ -2668,26 +2853,29 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         local hasTextTimer
         effectVisible,hasTextTimer,protectedAuraPresence=PaintEffect(slot,now,reversed)
         if hasTextTimer then useCooldownNumbers=false end
-        if effectVisible then textureAlpha=1;spellFaded=reversed
+        if effectVisible and not isUsable then textureAlpha=1;spellFaded=reversed
         elseif slot.blizzardDesaturated~=nil then
             spellFaded=slot.blizzardDesaturated~=reversed
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
             textureAlpha=1
         end
         local triggered=entry.type~="blizzard" and effectVisible
-        if not isSpellCooldown and entry.type~="blizzard" then
+        if isUsable then
+            slot.usableAlpha=TriggeredSpellAlpha(slot,now,slot.effectGlow==true or effectVisible)
+            triggered=Readable(slot.usableAlpha) and slot.usableAlpha==1
+        elseif not isSpellCooldown and entry.type~="blizzard" then
             triggered=triggered or slot.effectGlow==true or (slot.active and slot.expires and slot.expires>now)
                 or (slot.duration and spellFaded~=nil and spellFaded~=reversed)
         end
-        if triggered then
+        if triggered and not isUsable then
             spellFaded=reversed
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",spellFaded)
-        elseif not isSpellCooldown and entry.type~="blizzard" and slot.duration and not reversed then
+        elseif not isUsable and not isSpellCooldown and entry.type~="blizzard" and slot.duration and not reversed then
             -- The cooldown sweep can run without desaturating a manual icon.
             M.CustomMonitor.SetVisual(slot.texture,"SetDesaturated",false)
         end
         PaintSpellColor(slot,reversed,spellFaded,triggered)
-        if reversed or isSpellCooldown then
+        if reversed or isSpellCooldown or isUsable then
             local fadedOpacity=reversed and reversedOpacity or .5
             if spellFaded~=nil then
                 textureAlpha=spellFaded and fadedOpacity or 1
@@ -2714,17 +2902,21 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
             proc=proc or slot.effectGlow==true or slot.blizzardAuraActive==true
                 or ((isAura or entry.type=="stance" or entry.type=="equipment") and active)
         end
+        local usableGlow=isUsable and trigger and (not Readable(slot.usableAlpha) or slot.usableAlpha==1)
+        if isUsable then proc=usableGlow end
         local full=threshold and numeric and numeric>=threshold
         local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
-        PaintTriggerGlow(slot,not useNative and (proc or full) or false,trigger and isSpell and not isSpellCooldown,now,color)
+        PaintTriggerGlow(slot,not useNative and (proc or full) or false,
+            trigger and isSpell and not isSpellCooldown and not isUsable,now,color)
+        if usableGlow then M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",slot.usableAlpha)end
         PaintRestrictedStackGlow(slot,count,threshold,now)
         local useNativeEffect=isSpell and slot.effect and not slot.effectNeedsBind and not effectVisible
-        PaintNativeGlow(slot.effectNativeGlow,trigger and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
+        PaintNativeGlow(slot.effectNativeGlow,trigger and not isUsable and not proc and not full and useNativeEffect,now,entry.triggerGlowColor)
         local display=slot.effectNativeStack
         if display and display.glow then
             PaintNativeGlow(display,threshold and useNativeEffect and display.threshold==threshold,now,entry.maxStackGlowColor)
         end
-        if not view.preview and (entry.soundEnabled or entry.onlyWhenTriggered) then
+        if not view.preview and (entry.soundEnabled or (entry.onlyWhenTriggered and not nativeOnly and not isUsable)) then
             local soundActive,expires,nativeTimer=active,active and slot.expires or nil
             local auraUnknown,triggerPresence
             if effectVisible then
@@ -2785,7 +2977,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
             else slot.debuffFinish=nil end
             local tracking=slot.skillSound
             slot.triggerVisible=soundActive==true or (soundActive==nil and tracking and tracking.active and not tracking.ended)
-            if entry.onlyWhenTriggered and soundActive~=true then
+            if entry.onlyWhenTriggered and not isUsable and soundActive~=true then
                 -- A secret value can drive rendering, but cannot drive layout or sound.
                 -- Reserve its position while the client controls the opacity.
                 if type(triggerPresence)~="boolean" and slot.duration then
@@ -2796,6 +2988,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
                 if type(triggerPresence)=="boolean" then slot.triggerVisible=false end
             end
         elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
+        if isUsable then slot.triggerVisible=Readable(slot.usableAlpha) and slot.usableAlpha==1 end
     end
     if not view.preview then
         S.UpdateSkillSwipe(slot,group,now,effectVisible)
@@ -2935,14 +3128,17 @@ function S.Paint(view,o,animateOnly)
         local equipmentCooling
         if refreshVisuals or not slot.idleSpellVisual or slot.bindingRevision~=S.bindingRevision
             or slot.shortcutEffectSpell~=slot.effectSpell then
-            equipmentCooling=PaintSkillIcon(view,o,slot,group,now,i)
+            equipmentCooling=PaintSkillIcon(view,o,slot,group,now,i,combat)
         end
         local entry=slot.entry
         local allowed=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
             and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
         local visible=allowed and (view.preview or entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)
-        local nativeGate=allowed and not visible and slot.SetAlphaFromBoolean and type(slot.triggerPresence)=="boolean"
-        local inRow=not not (visible or nativeGate)
+        local providerGate=allowed and slot.nativeTriggerOnly
+        local nativeGate=allowed and not providerGate and not visible and slot.SetAlphaFromBoolean and type(slot.triggerPresence)=="boolean"
+        local usableGate=allowed and not view.preview and entry.type=="usable" and entry.onlyWhenTriggered
+            and not Readable(slot.usableAlpha)
+        local inRow=not not (visible or nativeGate or providerGate or usableGate)
         if inRow then visibleCount=visibleCount+1 end
         if slot.rowVisible~=inRow then
             layoutChanged=true
@@ -2950,11 +3146,13 @@ function S.Paint(view,o,animateOnly)
         end
         -- Native aura children must keep receiving activation on hidden slots.
         if not slot:IsShown() then slot:Show()end
-        if nativeGate then
+        if usableGate then
+            M.CustomMonitor.SetVisual(slot,"SetAlpha",slot.usableAlpha)
+        elseif nativeGate then
             if slot.monitorVisualValues then slot.monitorVisualValues.SetAlpha=nil end
             slot:SetAlphaFromBoolean(slot.triggerPresence,1,0)
-        else M.CustomMonitor.SetVisual(slot,"SetAlpha",visible and 1 or 0)end
-        M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and not not visible)
+        else M.CustomMonitor.SetVisual(slot,"SetAlpha",(visible or providerGate) and 1 or 0)end
+        M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and not providerGate and not not visible)
     end
     if layoutChanged or o.rowCount~=visibleCount then
         LayoutSkillRow(o,entries,group,direction,visibleCount)
@@ -3021,7 +3219,7 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
                 end
             end
             if entry and (entry.type=="cooldown" or (entry.type=="blizzard" and entry.blizzardCategory~="TrackedBuff")
-                or (entry.type=="usable" and entry.onlyWhenTriggered))
+                or (entry.type=="usable" and entry.soundEnabled and entry.onlyWhenTriggered))
                 and (entry.onlyWhenTriggered or (entry.soundEnabled and (entry.type=="cooldown" or entry.soundWhen=="finish")))
                 and (slot.spellID==spellID or (base and slot.spellID==base) or SpellIconID(slot)==spellID) then
                 local state=slot.skillSound
@@ -3082,9 +3280,9 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
         S.InvalidateMonitor(o,"cooldown",activation)
     elseif event=="SPELL_UPDATE_COOLDOWN" or event=="SPELL_UPDATE_CHARGES" or event=="SPELL_UPDATE_USES" or event=="UNIT_SPELLCAST_SUCCEEDED" then
         S.InvalidateMonitor(o,"gcd")
-        S.InvalidateMonitor(o,"cooldown")
+        S.InvalidateMonitor(o,"cooldown",event=="UNIT_SPELLCAST_SUCCEEDED" and o.skillKinds and o.skillKinds.usable)
     else
-        learnedSpells=nil
+        learnedSpells,spellChoices=nil,nil
         for _,slot in ipairs(o.skillIcons or {})do slot.needsInfo=true;slot.nextInfo=0;slot.effectDirty=true end
         S.ResetMonitorRefresh(o)
     end
@@ -3322,18 +3520,53 @@ function S.BuildControls(e,parent,Row)
             name,id,texture=M.RaidBuffMonitor.ResolveName(value)
             if value~="" and not id then M.RaidBuffMonitor.RequestBuffName(value)end
         else name,id,texture=M.PetBuffs.SpellInfo(value);id=tonumber(value) or id end
+        if entry and value==entry.value then
+            local selected,selectedIcon=S.SelectedSpell(entry)
+            if selected then name,id,texture=M.PetBuffs.SpellInfo(selected),selected,selectedIcon end
+        end
         icon.texture:SetTexture(M:TextureFile(texture or 134400))
-        W.SetIconTooltip(icon,name and {name=name,id=id,icon=texture,slot=entry and entry.slot} or nil,
+        W.SetIconTooltip(icon,not icon.menu and name and {name=name,id=id,icon=texture,slot=entry and entry.slot} or nil,
             entry and entry.type=="equipment" and "item" or "spell")
         placeholder:SetShown(edit:GetText()=="")
     end
-    edit:HookScript("OnTextChanged",RefreshIcon)
+    icon:SetScript("OnEnter",function()
+        local owner,entry=panel.owner,panel.entry
+        if not S.CanSelectSpell(entry) or not M:CanEdit() or icon.menu then return end
+        local value=S.Input(W.InputValue(edit))
+        local candidates,name=S.SpellChoices(value)
+        if #candidates==0 then return end
+        if GameTooltip:IsOwned(icon)then GameTooltip:Hide()end
+        local items={{name=M:T("默认"),path=0,tooltip="按输入内容自动匹配法术。"}}
+        for _,candidate in ipairs(candidates)do
+            local source=candidate.source and (" · "..candidate.source) or ""
+            items[#items+1]={name=name..source.." · ID "..candidate.id,path=candidate.id,
+                icon=candidate.icon,spellLine=candidate.rank and candidate.line or nil,
+                tooltip="选择此法术并跟随同一法术的等级。"}
+        end
+        local activeID=(value==entry.value and S.SelectedSpell(entry)) or 0
+        W.MediaMenu(icon,items,"choice",activeID,function(item)
+            Flush()
+            if Editable(owner,entry) and panel.entry==entry and entry.value==value then
+                entry.selectedSpellID=item.path>0 and item.path or nil
+                entry.selectedSpellLine=item.spellLine
+                M:Commit()
+            end
+        end,nil,{hover=true,width=325})
+    end)
+    edit:HookScript("OnTextChanged",function()
+        if icon.menu then icon.menu:Hide()end
+        RefreshIcon()
+    end)
     edit:SetScript("OnEditFocusGained",function(self)self.owner,self.entry=panel.owner,panel.entry end)
     edit:SetScript("OnEditFocusLost",function(self)
         local owner,entry=self.owner,self.entry;self.owner,self.entry=nil,nil
         if Editable(owner,entry) and not IsBlizzardImport(entry)then
             local value=S.Input(W.InputValue(self))
-            if value~=entry.value then entry.value=value;entry.blizzardCooldownID=nil;M:Commit()end
+            if value~=entry.value then
+                entry.value=value
+                entry.blizzardCooldownID,entry.selectedSpellID,entry.selectedSpellLine=nil,nil,nil
+                M:Commit()
+            end
         end
     end)
     edit:SetScript("OnEnterPressed",function(self)self:ClearFocus()end)
@@ -3428,7 +3661,7 @@ function S.BuildControls(e,parent,Row)
     end)
     panel:SetScript("OnHide",function()
         Flush()
-        for _,button in ipairs({kind,unit,filter,equipment,when,sound})do if button.menu then button.menu:Hide()end end
+        for _,button in ipairs({kind,unit,filter,equipment,when,sound,icon})do if button.menu then button.menu:Hide()end end
     end)
     function panel:RefreshSettings(owner)
         local width=e.props:GetWidth()

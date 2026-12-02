@@ -8,11 +8,12 @@ function I.ValidEntries(entries)
     for key,entry in pairs(entries)do
         if type(key)~="number"or key%1~=0 or key<1 or key>#entries or type(entry)~="table"then return false end
         if type(entry.value)~="string"or #entry.value>384 then return false end
+        if not S.ValidSpellChoice(entry)then return false end
         for field,value in pairs(entry)do
             local fixedBuff=field=="type" and value=="buff"
             local source=field=="onlyMine" and type(value)=="boolean"
             local soundTiming=field=="soundWhen" and (value=="start" or value=="finish")
-            if field~="value" and not fixedBuff and not source and not soundTiming
+            if field~="value" and field~="selectedSpellID" and field~="selectedSpellLine" and not fixedBuff and not source and not soundTiming
                 and not O.AuraOption(field,value) then return false end
         end
     end
