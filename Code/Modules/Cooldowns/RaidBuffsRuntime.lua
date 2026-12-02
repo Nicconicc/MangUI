@@ -55,7 +55,8 @@ local function Bind(slot)
             -- Chain native gates so either healthy alternative suppresses the
             -- reminder without comparing protected presence or duration values.
             local gate=CreateFrame("Frame",nil,slot.lastGate or slot.base);gate:SetAllPoints();gate:EnableMouse(false)
-            local native={frame=frame,gate=gate}
+            local presence=CreateFrame("Frame",nil,frame);presence:SetAllPoints();presence:EnableMouse(false)
+            local native={frame=frame,gate=gate,presence=presence}
             slot.lastGate=gate;M.MasqueIcons.Reparent(slot.texture,gate)
             slot.timerGate:SetParent(gate)
             if slot.optionGlow then slot.optionGlow:SetParent(gate)end
@@ -361,16 +362,17 @@ local function PaintNative(slot,threshold)
     local curve=ExpiryCurve(slot,threshold)
     for _,native in ipairs(slot.nativeFrames)do
         local frame=native.frame
-        if frame.IsForbidden and frame:IsForbidden()then return false end
-        local present=frame:IsShown()
+        local present=Safe(native.presence.IsVisible,native.presence)
+        if type(present)~="boolean" then return false end
         local alpha=0
-        local duration=curve and frame.GetAuraDuration and Safe(frame.GetAuraDuration,frame)
+        local duration=curve and not M.Compat.Bool(Safe(frame.IsForbidden,frame)) and Safe(frame.GetAuraDuration,frame)
         if duration and duration.EvaluateRemainingDuration then alpha=duration:EvaluateRemainingDuration(curve,0)end
         if native.gate.SetAlphaFromBoolean then native.gate:SetAlphaFromBoolean(present,alpha,1)
         elseif Readable(present)then native.gate:SetAlpha(present and alpha or 1)
         else return false end
         if native.time then
-            M.CustomMonitor.SetText(slot.time,native.time:GetText())
+            local time=Safe(native.time.GetText,native.time)
+            M.CustomMonitor.SetText(slot.time,type(time)=="nil" and "" or time)
             if slot.timerGate.SetAlphaFromBoolean then slot.timerGate:SetAlphaFromBoolean(present,1,0)
             elseif Readable(present)then slot.timerGate:SetAlpha(present and 1 or 0)end
         end

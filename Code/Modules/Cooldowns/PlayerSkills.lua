@@ -2430,6 +2430,7 @@ local function NativeSoundTimer(marker,timer,now,auraFrame)
             if visible then return true,nil,timer end
             return false
         end
+        if type(visible)=="boolean" then return nil,nil,nil,visible end
     end
     if expires then return false end
 end
@@ -2568,6 +2569,7 @@ end
 
 local noNativeFrames={}
 local function PaintSkillIcon(view,o,slot,group,now,i)
+    slot.triggerPresence=nil
     local textureAlpha=1
     local useCooldownNumbers=false
     local protectedAuraPresence
@@ -2724,16 +2726,18 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         end
         if not view.preview and (entry.soundEnabled or entry.onlyWhenTriggered) then
             local soundActive,expires,nativeTimer=active,active and slot.expires or nil
-            local auraUnknown
+            local auraUnknown,triggerPresence
             if effectVisible then
                 soundActive,expires=true,slot.effectExpires
             elseif useNativeEffect then
-                local nativeActive,finish,timer=NativeSoundTimer(slot.effectPresence,slot.effectNativeSwipe,now)
+                local nativeActive,finish,timer,presence=NativeSoundTimer(slot.effectPresence,slot.effectNativeSwipe,now)
+                triggerPresence=presence
                 if nativeActive then soundActive,expires,nativeTimer=true,finish,timer
                 else auraUnknown=nativeActive==nil and slot.effectPresence~=nil end
             elseif useNative and not active then
                 for _,watch in ipairs(slot.nativeGlows or noNativeFrames)do
-                    local nativeActive,finish,timer=NativeSoundTimer(watch.marker,watch.timer,now,watch.auraFrame)
+                    local nativeActive,finish,timer,presence=NativeSoundTimer(watch.marker,watch.timer,now,watch.auraFrame)
+                    if type(presence)=="boolean" then triggerPresence=presence end
                     if nativeActive then soundActive,expires,nativeTimer=true,finish,timer;break end
                     if nativeActive==nil then auraUnknown=true end
                 end
@@ -2781,6 +2785,16 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
             else slot.debuffFinish=nil end
             local tracking=slot.skillSound
             slot.triggerVisible=soundActive==true or (soundActive==nil and tracking and tracking.active and not tracking.ended)
+            if entry.onlyWhenTriggered and soundActive~=true then
+                -- A secret value can drive rendering, but cannot drive layout or sound.
+                -- Reserve its position while the client controls the opacity.
+                if type(triggerPresence)~="boolean" and slot.duration then
+                    local running=Safe(slot.duration.IsActive,slot.duration)
+                    if type(running)=="boolean" and not Readable(running) then triggerPresence=running end
+                end
+                slot.triggerPresence=triggerPresence
+                if type(triggerPresence)=="boolean" then slot.triggerVisible=false end
+            end
         elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
     end
     if not view.preview then
@@ -2924,18 +2938,23 @@ function S.Paint(view,o,animateOnly)
             equipmentCooling=PaintSkillIcon(view,o,slot,group,now,i)
         end
         local entry=slot.entry
-        local visible=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
-            and (entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)
+        local allowed=view.preview or ((entry.type~="blizzard" or slot.effectKnown)
             and MatchesVisibility(entry.combatVisibility,combat) and MatchesVisibility(entry.bossVisibility,boss))
-        if visible then visibleCount=visibleCount+1 end
-        if slot.rowVisible~=visible then
+        local visible=allowed and (view.preview or entry.onlyWhenTriggered~=true or slot.triggerVisible==true or equipmentCooling)
+        local nativeGate=allowed and not visible and slot.SetAlphaFromBoolean and type(slot.triggerPresence)=="boolean"
+        local inRow=not not (visible or nativeGate)
+        if inRow then visibleCount=visibleCount+1 end
+        if slot.rowVisible~=inRow then
             layoutChanged=true
-            slot.rowVisible=visible
-            -- Native aura children must keep receiving activation on hidden slots.
-            if not slot:IsShown() then slot:Show()end
-            M.CustomMonitor.SetVisual(slot,"SetAlpha",visible and 1 or 0)
-            M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and visible)
+            slot.rowVisible=inRow
         end
+        -- Native aura children must keep receiving activation on hidden slots.
+        if not slot:IsShown() then slot:Show()end
+        if nativeGate then
+            if slot.monitorVisualValues then slot.monitorVisualValues.SetAlpha=nil end
+            slot:SetAlphaFromBoolean(slot.triggerPresence,1,0)
+        else M.CustomMonitor.SetVisual(slot,"SetAlpha",visible and 1 or 0)end
+        M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and not not visible)
     end
     if layoutChanged or o.rowCount~=visibleCount then
         LayoutSkillRow(o,entries,group,direction,visibleCount)
