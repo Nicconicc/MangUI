@@ -1310,7 +1310,12 @@ local function Resolve(slot,entry)
     slot.entry=entry;slot.spellID=id;slot.spellName=name or entry.value
     slot.auraMatchName=not selected and (name or (not tonumber(entry.value) and entry.value)) or nil
     slot.selectedFamily=nil
-    if selected then
+    if entry.nativeTargetDebuffIDs then
+        slot.selectedFamily=entry.nativeTargetDebuffIDs
+        slot.spellID=tonumber(entry.value)
+        slot.auraMatchName=nil
+        icon=entry.nativeTargetDebuffIcon or icon
+    elseif selected then
         family=family or {[selected]=true}
         local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,selected))
         if override and override>0 then family[override]=true end
@@ -1693,9 +1698,22 @@ function S.Configure(view,o)
     local draft=o.skillEditorPreview and M.editor and M.editor.skillEntry
     o.entries=S.Entries(group,draft);o.usesNativeAuras=not view.preview and NativeAurasAvailable()
     for i,entry in ipairs(o.entries)do
+        local first,ids=M.CustomMonitor.TargetDebuffs(entry)
+        if first and not view.preview then
+            local runtimeEntry=M.Copy(entry)
+            runtimeEntry.type="debuff"
+            runtimeEntry.value=tostring(first)
+            runtimeEntry.onlyMine=false
+            local _,_,fallbackIcon=M.PetBuffs.SpellInfo(entry.value)
+            runtimeEntry.nativeTargetDebuffIcon=fallbackIcon
+            runtimeEntry.selectedSpellID=nil
+            runtimeEntry.nativeTargetDebuffIDs=ids
+            entry=runtimeEntry
+            o.entries[i]=entry
+        end
         o.skillKinds[entry.type]=true
         local slot=Icon(view,o,i);Resolve(slot,entry);slot.duration=nil;slot.expires=nil;slot.active=false;slot.stacks=nil
-        slot.auraStackRestricted=nil
+        slot.auraStackRestricted=nil;slot.auraPresenceKnown=nil
         slot.directDebuffSound,slot.directDebuffEnd=nil,nil
         if slot.debuffCast and slot.debuffCast.entry~=entry then slot.debuffCast=nil end
         if slot.debuffFinish and slot.debuffFinish.entry~=entry then slot.debuffFinish=nil end
@@ -2008,7 +2026,7 @@ local function ReadGCD(slot,cache)
 end
 
 local function NeedsAuraScan(o,slot)
-    if slot.entry.soundEnabled then return true end
+    if slot.entry.soundEnabled or slot.entry.onlyWhenTriggered then return true end
     if slot.auraMatchName then return true end
     if not o.usesNativeAuras or not slot.nativeSpellID then return true end
     return M.Compat.interface==16001 and not slot.nativeBackdrop
@@ -2016,11 +2034,13 @@ end
 local emptyAuraSlots={}
 local function ScanAuras(o,kind)
     local auraType=auraTypes[kind]
-    local byID, byName = {}, {}
+    local byID, byName, triggerSlots = {}, {}, {}
     for _,slot in ipairs(o.skillIcons)do
         local entry=slot.entry
         if entry and entry.type==kind then
             slot.active=false;slot.expires=nil;slot.stacks=nil;slot.auraDuration=nil;slot.auraStackRestricted=nil
+            slot.auraPresenceKnown=nil
+            if entry.onlyWhenTriggered then triggerSlots[#triggerSlots+1]=slot end
             if NeedsAuraScan(o,slot) then
                 local index,key=byName,slot.auraMatchName
                 if slot.selectedFamily then
@@ -2046,7 +2066,12 @@ local function ScanAuras(o,kind)
     local filter=AuraFilter(auraType,false)
     local snapshot=M.Compat.AuraSnapshot(auraType.unit,filter)
     if kind=="debuff" and snapshot.complete==false then o.targetDebuffRestricted=true end
+    local identitiesReadable,castersReadable=snapshot.complete~=false,snapshot.complete~=false
     for _,aura in ipairs(snapshot)do
+        local idReadable=Readable(aura.spellId) and Readable(aura.spellID)
+        local nameReadable=Readable(aura.name)
+        identitiesReadable=identitiesReadable and idReadable and nameReadable
+        castersReadable=castersReadable and Readable(aura.sourceUnit)
         if kind=="debuff" and (not Readable(aura.spellId) or not Readable(aura.name) or not Readable(aura.sourceUnit))then
             o.targetDebuffRestricted=true
         end
@@ -2088,6 +2113,9 @@ local function ScanAuras(o,kind)
                 end
             end
         end
+    end
+    for _,slot in ipairs(triggerSlots)do
+        slot.auraPresenceKnown=slot.active or (identitiesReadable and (slot.entry.onlyMine==false or castersReadable))
     end
 end
 local function FindEffectAura(effect,now)
@@ -2747,7 +2775,7 @@ local function TriggeredSpellAlpha(slot,now,proc)
 end
 
 local function PaintSkillIcon(view,o,slot,group,now,i,combat)
-    slot.triggerPresence,slot.usableAlpha=nil,nil
+    slot.triggerPresence,slot.usableAlpha,slot.nativeTriggerVisible=nil,nil,nil
     local textureAlpha=1
     local useCooldownNumbers=false
     local protectedAuraPresence
@@ -2768,10 +2796,25 @@ local function PaintSkillIcon(view,o,slot,group,now,i,combat)
         and not (slot.auraStackRestricted and StackGlowThreshold(slot.entry))
     local useNative=not view.preview and o.usesNativeAuras and isAura and slot.spellID~=nil
         and slot.nativeSpellID==slot.spellID and not readableAura
-    -- Forever can draw filtered AuraButtons while denying all visibility reads.
-    -- Leave their parent in the row and suppress the separate inactive artwork.
+    -- Let the native provider draw restricted auras, but exclude slots with
+    -- a readable inactive state from the row.
     local nativeOnly=not not (combat and useNative and slot.nativeHost and entry.onlyWhenTriggered)
     slot.nativeTriggerOnly=nativeOnly
+    if nativeOnly then
+        local active=slot.active and (not slot.expires or slot.expires>now)
+        if slot.auraPresenceKnown then
+            slot.nativeTriggerVisible=not not active
+        else
+            local known=true
+            -- Every drawable native aura has an initialized visibility marker.
+            for _,watch in ipairs(slot.nativeGlows or noNativeFrames)do
+                local shown=Safe(watch.marker.IsVisible,watch.marker)
+                if not Readable(shown) or type(shown)~="boolean" then known=false
+                elseif shown then slot.nativeTriggerVisible=true;break end
+            end
+            if slot.nativeTriggerVisible==nil and known then slot.nativeTriggerVisible=false end
+        end
+    end
     if slot.nativeHost then
         SetGateAlpha(slot.shortcutFrame,(useNative and entry.onlyWhenTriggered) and 0 or 1)
         if isAura then SetGateAlpha(slot.gcd,nativeOnly and 0 or 1)end
@@ -2990,6 +3033,10 @@ local function PaintSkillIcon(view,o,slot,group,now,i,combat)
             end
         elseif not view.preview then slot.skillSound,slot.soundAura=nil,nil end
         if isUsable then slot.triggerVisible=Readable(slot.usableAlpha) and slot.usableAlpha==1 end
+        if not view.preview and isAura and entry.onlyWhenTriggered and slot.auraPresenceKnown then
+            slot.triggerVisible=active==true
+            slot.triggerPresence=nil
+        end
     end
     if not view.preview then
         S.UpdateSkillSwipe(slot,group,now,effectVisible)
@@ -3137,8 +3184,10 @@ function S.Paint(view,o,animateOnly)
         local custom=entry.type=="custom"
         local triggerRequired=custom or entry.onlyWhenTriggered==true
         local visible=allowed and (view.preview or not triggerRequired or slot.triggerVisible==true or equipmentCooling)
-        local providerGate=allowed and slot.nativeTriggerOnly
-        local nativeGate=allowed and not providerGate and not visible and slot.SetAlphaFromBoolean and type(slot.triggerPresence)=="boolean"
+        if slot.nativeTriggerOnly and slot.nativeTriggerVisible==false then visible=false end
+        local providerGate=allowed and slot.nativeTriggerOnly and slot.nativeTriggerVisible~=false
+        local nativeGate=allowed and not providerGate and not visible and slot.SetAlphaFromBoolean
+            and type(slot.triggerPresence)=="boolean" and not Readable(slot.triggerPresence)
         local usableGate=allowed and not view.preview and entry.type=="usable" and entry.onlyWhenTriggered
             and not Readable(slot.usableAlpha)
         local inRow=not not (visible or nativeGate or providerGate or usableGate)

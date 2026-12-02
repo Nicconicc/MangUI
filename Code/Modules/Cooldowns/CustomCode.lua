@@ -84,6 +84,22 @@ local function Environment()
     end
     return env
 end
+-- A literal TargetDebuffs declaration delegates matching and drawing to the aura renderer.
+-- Only this complete expression is declarative. Ordinary callbacks still use the sandbox.
+function C.TargetDebuffs(entry)
+    local source=entry.customCode
+    if entry.type~="custom" or type(source)~="string" then return end
+    local args=source:match("^%s*function%s*%(%s*%)%s*return%s+TargetDebuffs%s*%(([%d,%s]+)%)%s*end%s*$")
+    if not args then return end
+    local ids,first={},nil
+    for token in (args..","):gmatch("([^,]*),") do
+        local id=tonumber(token:match("^%s*(%d+)%s*$") or "")
+        if not id or id<1 or id>2147483647 then return end
+        ids[id]=true
+        first=first or id
+    end
+    return first,ids
+end
 function C.Syntax(entry)
     if not C.Valid(entry)then return nil,"代码或刷新设置超出允许范围。"end
     local events,err=C.Events(entry.customEvents);if not events then return nil,err end
@@ -138,6 +154,7 @@ local function Run(record,event,...)
 end
 function C.Test(entry)
     local record,err=C.Compile(entry);if not record then return false,err end
+    if C.TargetDebuffs(entry) then return true,"TargetDebuffs: OK (native aura display)" end
     local ok,result=Run(record,"INIT");if not ok then return false,result end
     ok,result=Run(record,"TEST");if not ok then return false,result end
     return true,"测试完成：show="..tostring(result.show).."；测试数据未写入正式监控。"
