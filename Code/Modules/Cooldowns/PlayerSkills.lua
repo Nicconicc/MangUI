@@ -1114,12 +1114,14 @@ local function SelectNativeAura(slot,aura)
 end
 local function Icon(view,o,i)
     local slot=o.skillIcons[i];if slot then return slot end
-    slot=CreateFrame("Frame",nil,o.frame);slot:SetSize(40,40);slot:EnableMouse(true)
+    local timerTemplate=M.Compat.interface==16001 and C_XMLUtil and C_XMLUtil.GetTemplateInfo
+        and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate) and auraLayoutTemplate or nil
+    local rowTemplate=o.usesNativeAuras and o.spec.parent~="receivedBuffs" and timerTemplate or nil
+    slot=CreateFrame("Frame",nil,o.frame,rowTemplate);slot:SetSize(40,40);slot:EnableMouse(true)
+    slot.nativeRowLayout=rowTemplate~=nil
     slot.masqueGroup=o.spec.parent=="receivedBuffs" and "receivedBuffs" or "playerSkillMonitor"
     slot.baseIconFrame=CreateFrame("Frame",nil,slot);slot.baseIconFrame:SetAllPoints();slot.baseIconFrame:EnableMouse(false)
     slot.texture=slot.baseIconFrame:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
-    local timerTemplate=M.Compat.interface==16001 and C_XMLUtil and C_XMLUtil.GetTemplateInfo
-        and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate) and auraLayoutTemplate or nil
     slot.timerGate=CreateFrame("Frame",nil,slot,timerTemplate)
     slot.timerGate:SetSize(40,40);slot.timerGate:SetPoint("TOPLEFT",slot,"TOPLEFT")
     slot.timerGateAnchor=slot
@@ -2722,11 +2724,56 @@ local function MatchesVisibility(rule,active)
     return rule==nil or (rule=="only" and active) or (rule=="hide" and not active)
 end
 
-local function LayoutSkillRow(o,entries,group,direction,count)
+local function LayoutNativeSkillRow(o,entries,group,direction,count,pitch)
+    local scale=S.IconSize(group)/40
+    local step=pitch/scale
+    local spacing=step-40
+    local left=direction=="LEFT"
+    local near,far,sign="TOPLEFT","TOPRIGHT",1
+    if left then near,far,sign="TOPRIGHT","TOPLEFT",-1 end
+    local previous,offset=o.frame,(S.IconOffset(group,1,count)/scale)-20*sign
+    local point,y="CENTER",20-7/scale
+    -- Rebuild from the row origin so switching direction or changing which
+    -- provider owns an icon cannot leave an old anchor in the chain.
+    for i=1,#entries do o.skillIcons[i]:ClearAllPoints();o.skillIcons[i].rowX=nil end
+    for i=1,#entries do
+        local slot=o.skillIcons[i]
+        if slot.rowVisible then
+            slot:SetPoint(near,previous,point,offset,y)
+            local aura=slot.rowAura
+            if aura then
+                if slot.rowLayoutAura~=aura or slot.rowLayoutPoint~=near or slot.rowLayoutPitch~=step then
+                    aura:ClearAllPoints()
+                    aura:SetPoint(near,slot,near)
+                    aura:SetFlowLayoutAnchorPoint(near)
+                    aura:SetFlowLayoutGrowthDirection(left and AnchorUtil.FlowDirection.Left or AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
+                    -- The engine gives an empty container a width of one UI
+                    -- unit. Subtract that minimum for both states so only a
+                    -- displayed AuraButton advances the next icon by a pitch.
+                    local width=step+1
+                    aura:SetFlowLayoutMaximumLineSize(width+.001)
+                    aura:SetAuraGroupLayout("monitor",{elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=40})
+                    slot.rowLayoutAura,slot.rowLayoutPoint,slot.rowLayoutPitch=aura,near,step
+                end
+                previous,offset=aura,-sign
+            else
+                previous,offset=slot,spacing*sign
+            end
+            point,y=far,0
+        end
+    end
+end
+
+local function LayoutSkillRow(o,entries,group,direction,count,nativeLayout,pitch)
     o.rowDirection=direction
     o.rowCount=count
-    local width=count>0 and S.IconSize(group)+(count-1)*S.IconPitch(group) or 1
+    o.rowPitch=pitch
+    local width=count>0 and S.IconSize(group)+(count-1)*pitch or 1
     if o.rowWidth~=width then o.frame:SetSize(width,66);o.rowWidth=width end
+    if nativeLayout then
+        LayoutNativeSkillRow(o,entries,group,direction,count,pitch)
+        return
+    end
     local visibleIndex=0
     for i=1,#entries do
         local slot=o.skillIcons[i]
@@ -3169,7 +3216,9 @@ function S.Paint(view,o,animateOnly)
     local boss=view.skillBossEncounter
     if not view.preview and boss==nil then boss=M.Compat.Bool(Safe(IsEncounterInProgress))end
     local direction=S.Direction(group)
-    local layoutChanged=o.rowDirection~=direction
+    local pitch=S.IconPitch(group)
+    local layoutChanged=o.rowDirection~=direction or o.rowPitch~=pitch
+    local nativeLayout=false
     local visibleCount=0
     for i=1,#entries do
         local slot=o.skillIcons[i]
@@ -3192,9 +3241,11 @@ function S.Paint(view,o,animateOnly)
             and not Readable(slot.usableAlpha)
         local inRow=not not (visible or nativeGate or providerGate or usableGate)
         if inRow then visibleCount=visibleCount+1 end
-        if slot.rowVisible~=inRow then
+        local rowAura=providerGate and slot.nativeTriggerVisible==nil and slot.nativeRowLayout and slot.nativeAuras or nil
+        if rowAura then nativeLayout=true end
+        if slot.rowVisible~=inRow or slot.rowAura~=rowAura then
             layoutChanged=true
-            slot.rowVisible=inRow
+            slot.rowVisible,slot.rowAura=inRow,rowAura
         end
         -- Native aura children must keep receiving activation on hidden slots.
         local shown=not custom or visible
@@ -3208,7 +3259,7 @@ function S.Paint(view,o,animateOnly)
         M.CustomMonitor.SetVisual(slot,"EnableMouse",not view.preview and not providerGate and not not visible)
     end
     if layoutChanged or o.rowCount~=visibleCount then
-        LayoutSkillRow(o,entries,group,direction,visibleCount)
+        LayoutSkillRow(o,entries,group,direction,visibleCount,nativeLayout,pitch)
     end
 end
 local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
