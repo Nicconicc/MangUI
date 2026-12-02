@@ -944,7 +944,8 @@ function R.Apply(view,design,unchanged)
                             if targetReference then
                                 metalParent=CreateFrame("Frame",nil,metalParent)
                                 metalParent:EnableMouse(false);metalParent:SetClipsChildren(true)
-                                o.minimalMetalProgress=metalParent
+                                metalParent:SetPoint("LEFT",f,"LEFT")
+                                o.minimalMetalTrim=metalParent
                             end
                             o.minimalMetalBody=metalParent:CreateTexture(nil,"ARTWORK")
                             o.minimalMetalCap=metalParent:CreateTexture(nil,"ARTWORK")
@@ -955,9 +956,12 @@ function R.Apply(view,design,unchanged)
                         local frameSpec=byID[n.id.."Frame"]
                         if frameSpec then
                             MinimalSlices(o,f,o.minimalMetalBody,o.minimalMetalCap,n,frameSpec.file)
-                            if o.minimalMetalProgress then
-                                -- The progress frame clips the opaque part of the full strip.
-                                o.minimalMetalBody:SetWidth(o.minimalMetalBody:GetWidth()/.40)
+                            if o.minimalMetalTrim then
+                                local halfWidth=n.width/2
+                                local stripWidth=math.max(.001,halfWidth-o.minimalMetalCap:GetWidth())
+                                -- Only the leading part of the full strip contains metal artwork.
+                                o.minimalMetalBody:SetWidth(stripWidth/.40)
+                                o.minimalMetalTrim:SetSize(halfWidth,n.height)
                             end
                         end
                         o.minimalMaxEdge:SetTexture(M:TextureFile((n.file:gsub("%.tga$","MaxEdge.tga"))))
