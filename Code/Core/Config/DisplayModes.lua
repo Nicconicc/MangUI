@@ -5,6 +5,7 @@ local art="Interface\\AddOns\\MangUI\\Assets\\Player\\Minimal\\"
 
 local healthStart={43/255,94/255,81/255,1}
 local healthEnd={139/255,174/255,115/255,1}
+local targetBuffScale=1.2
 D.defaultBackgroundColor={.10,.12,.16,.9}
 function D.UsesPowerColor(n)
     return n.id=="minimalPower" or n.id=="minimalPowerValue" or n.id=="minimalPowerPercent"
@@ -107,7 +108,7 @@ function D.Ensure(design)
         {unit="target",scope="target",parent="minimalTargetHealth",point="BOTTOMRIGHT",anchor="TOPRIGHT",
             text="%c%",justify="RIGHT",outline="OUTLINE"})
     Add(generated,"minimalTargetBuffs","group","static","目标Buff",0,36,2,2,193,
-        {unit="target",scope="target",point="LEFT",scale=1.5,scaleReference=1.5,
+        {unit="target",scope="target",point="LEFT",scale=targetBuffScale,scaleReference=targetBuffScale,
             buffCount=24,buffPerRow=12,hideUntimedBuffs=true})
     Add(generated,"minimalTargetBuffIcons","auras","static","目标Buff",0,0,26,26,195,
         {unit="target",scope="target",parent="minimalTargetBuffs",internal=true,
@@ -141,6 +142,9 @@ function D.Ensure(design)
             present[node.id]=node
         end
     end
+    local buffs=present.minimalTargetBuffs
+    buffs.scaleReference=targetBuffScale
+    buffs.scale=M.Clamp(buffs.scale or targetBuffScale,targetBuffScale*.5,targetBuffScale*1.5)
     local targetHealth,targetValue=present.minimalTargetHealth,present.minimalTargetHealthValue
     if main.minimalTargetHidden==nil then
         main.minimalTargetHidden=targetHealth.enabled==false
@@ -313,7 +317,8 @@ local minimalDefaults={
     mainComposite={moveX=-38.280000829697,moveY=-133.51999673843,shakeEnabled=true,
         minimalTargetHidden=false,minimalTargetHoverOnly=false},
     playerResources={x=73,y=55,mainScaleFactor=1,hideWithoutTarget=false},
-    minimalTargetBuffs={x=0,y=36,scale=1.5,enabled=true,buffCount=24,buffPerRow=12,hideUntimedBuffs=true},
+    minimalTargetBuffs={x=0,y=36,scale=targetBuffScale,scaleReference=targetBuffScale,
+        enabled=true,buffCount=24,buffPerRow=12,hideUntimedBuffs=true},
     minimalHealth={x=29,y=-114,width=240,height=18,scale=2.2000000476837,mainScaleFactor=1,
         materialName="Solid",materialPath="Interface\\Buttons\\WHITE8X8",cropX=0,cropY=0,locked=false,reverse=false,
         healthGradient=false,healthColor={0.8901960849762,0.92549020051956,1,1},

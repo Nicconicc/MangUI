@@ -52,6 +52,7 @@ function R.Range(n,field,index)
         if field=="height" then return 8,64 end
     end
     if not n then return end
+    if n.id=="minimalTargetBuffs" and field=="scale" then return .5,1.5 end
     index=index or M.byID
     if n.compound=="partyFrames" then
         if field=="partyPlayerX" then return -150,150 end
