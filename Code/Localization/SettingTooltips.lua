@@ -1,7 +1,7 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local descriptions = {
-    ["仅鼠标悬浮时显示"] = {
+    ["仅鼠标悬浮时显示（目标框体）"] = {
         "鼠标移到目标条所在区域时，显示已启用的目标条、生命文字和增益。",
         "Show enabled target bars, health text, and buffs while hovering over the target bars.",
         "Zeigt aktive Zielbalken, Gesundheitstexte und Stärkungen beim Überfahren der Zielbalken.",

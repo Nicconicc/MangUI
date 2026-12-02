@@ -561,7 +561,7 @@ local function BuildProperties(e)
     end)
     e.minimalTargetHidden:SetPoint("TOPLEFT",e.mainShakeEnabled,"BOTTOMLEFT",0,-6)
     W.SetControlTooltip(e.minimalTargetHidden,"隐藏目标框体","极简目标整组隐藏")
-    e.minimalTargetHoverOnly=W.Check(e.mainScaleHeader,"仅鼠标悬浮时显示",function(checked)
+    e.minimalTargetHoverOnly=W.Check(e.mainScaleHeader,"仅鼠标悬浮时显示（目标框体）",function(checked)
         Change("minimalTargetHoverOnly",checked==true)
         if not M:CanEdit() then M:RefreshProperties() end
     end)

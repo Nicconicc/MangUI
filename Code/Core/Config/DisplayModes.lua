@@ -107,7 +107,7 @@ function D.Ensure(design)
     Add(generated,"minimalTargetHealthPercent","text","healthPercent","目标生命值百分比",-2,1,80,16,22,
         {unit="target",scope="target",parent="minimalTargetHealth",point="BOTTOMRIGHT",anchor="TOPRIGHT",
             text="%c%",justify="RIGHT",outline="OUTLINE"})
-    Add(generated,"minimalTargetBuffs","group","static","目标Buff",0,36,2,2,193,
+    Add(generated,"minimalTargetBuffs","group","static","目标Buff",10,34,2,2,193,
         {unit="target",scope="target",point="LEFT",scale=targetBuffScale,scaleReference=targetBuffScale,
             buffCount=24,buffPerRow=12,hideUntimedBuffs=true})
     Add(generated,"minimalTargetBuffIcons","auras","static","目标Buff",0,0,26,26,195,
@@ -317,20 +317,24 @@ local minimalDefaults={
     mainComposite={moveX=-38.280000829697,moveY=-133.51999673843,shakeEnabled=true,
         minimalTargetHidden=false,minimalTargetHoverOnly=false},
     playerResources={x=73,y=55,mainScaleFactor=1,hideWithoutTarget=false},
-    minimalTargetBuffs={x=0,y=36,scale=targetBuffScale,scaleReference=targetBuffScale,
+    minimalTargetBuffs={x=10,y=34,scale=targetBuffScale,scaleReference=targetBuffScale,
         enabled=true,buffCount=24,buffPerRow=12,hideUntimedBuffs=true},
     minimalHealth={x=29,y=-114,width=240,height=18,scale=2.2000000476837,mainScaleFactor=1,
         materialName="Solid",materialPath="Interface\\Buttons\\WHITE8X8",cropX=0,cropY=0,locked=false,reverse=false,
-        healthGradient=false,healthColor={0.8901960849762,0.92549020051956,1,1},
+        healthGradient=true,healthColor={0.8235294222831726,1,0.2784313857555389,1},
         healthGradientEnd={0.30196079611778,0.68235296010971,0.33333334326744,1},
         barBackgroundColor={0.098039217293262,0.10588235408068,0.16078431904316,0.81249928474426}},
-    minimalPower={x=-5,y=-146,width=180,height=18,scale=1.8999999761581,mainScaleFactor=1,
+    minimalPower={x=-4,y=-147,width=180,height=18,scale=1.8999999761581,mainScaleFactor=1,
         materialName="Wglass",materialPath="Interface\\AddOns\\MangUI\\Assets\\Library\\PartyFrames\\Wglass.tga",
         barBackgroundColor={0.10196078568697,0.12156862765551,0.16078431904316,0.8072909116745}},
     minimalHealthValue={x=-45,y=-220,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1},
-    minimalHealthPercent={x=-386,y=-222,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1,enabled=false},
+    minimalHealthPercent={x=-348,y=-248,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1,enabled=true},
     minimalPowerValue={x=-236,y=-285,fontName="Myriad",fontPath=fontPath,fontSize=23.333333333333,mainScaleFactor=1},
     minimalPowerPercent={x=-290,y=-280,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1},
+    minimalTargetHealth={height=16,healthColor={0.8392156958580017,1,0.3294117748737335,1}},
+    minimalTargetPower={x=12,y=2},
+    minimalTargetHealthValue={x=56,y=6},
+    minimalTargetHealthPercent={x=85,y=-27},
     wa8d650f8d3a={x=0,y=-820.83333333333},
     petComposite={x=-1098.3428571429,y=-1547.6071428571},
     totComposite={x=1015.2952380952,y=-1538.0571428571},
@@ -352,6 +356,7 @@ local minimalDefaults={
 
 function D.ApplyDefault(node)
     local reference=D.TargetBarReference(node.id)
+    local textReference=D.TargetBarReference(node.parent)
     if reference then
         local preset=minimalDefaults[reference]
         node.x,node.y=0,0
@@ -361,17 +366,13 @@ function D.ApplyDefault(node)
         for _,key in ipairs({"materialName","materialPath","barBackgroundColor","healthGradient","healthColor","healthGradientEnd"}) do
             node[key]=M.Copy(preset[key])
         end
-        return node
-    end
-    local textReference=D.TargetBarReference(node.parent)
-    if textReference and node.kind=="text" then
+    elseif textReference and node.kind=="text" then
         local percent=node.binding=="healthPercent" or node.binding=="powerPercent"
         local preset=minimalDefaults[textReference..(percent and "Percent" or "Value")]
         node.x,node.y=percent and -2 or 26,percent and 1 or 5
         node.fontName,node.fontPath,node.fontSize=preset.fontName,preset.fontPath,preset.fontSize
         node.scale=1/minimalDefaults[textReference].scale
         node.enabled=true
-        return node
     end
     local preset=minimalDefaults[node.id]
     if preset then
