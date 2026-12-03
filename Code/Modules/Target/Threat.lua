@@ -50,7 +50,6 @@ function T.State(preview,group)
     if not group or group.instanceOnly~=false then
         local inside,kind=Call(IsInInstance)
         if not inside or (kind~="party" and kind~="raid") then return end
-        if kind=="party" and GetInstanceInfo and select(5,Call(GetInstanceInfo))~=5 then return end
     end
     if not (Call(UnitAffectingCombat,"player") or Call(InCombatLockdown)) or not Call(UnitExists,"target") then return end
     local _,status,scaled,raw=Call(UnitDetailedThreatSituation,"player","target")
