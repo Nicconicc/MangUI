@@ -3728,6 +3728,18 @@ function S.BuildControls(e,parent,Row)
         if not self.updating then Update(function(entry)entry.maxStacks=value end)end
     end)
     local playSound=EntryCheck("播放声音","soundEnabled",-261)
+    local function ShareCustomSkill(mode)
+        Flush()
+        local owner,entry=panel.owner,panel.entry
+        if Editable(owner,entry) and entry.type=="custom" then
+            M:ShowConfigStringDialog(mode,nil,{owner=owner,entry=entry})
+        end
+    end
+    local customExport=W.Button(panel,"导出配置",150,function()ShareCustomSkill("export")end)
+    local customImport=W.Button(panel,"导入配置",150,function()ShareCustomSkill("import")end)
+    W.SetControlTooltip(customExport,"导出配置",function()return M:SettingTooltip("导出自定义图标配置")end)
+    W.SetControlTooltip(customImport,"导入配置",function()return M:SettingTooltip("导入自定义图标配置")end)
+    customImport:SetPoint("LEFT",customExport,"RIGHT",8,0)
     local function VisibilityCheck(label,key)
         return W.VisibilityCheck(panel,label,function()
             return panel.entry and panel.entry[key]
@@ -3861,6 +3873,13 @@ function S.BuildControls(e,parent,Row)
                 soundInput:SetText(entry[selectedSound=="id" and "soundID" or "soundPath"] or "")
             end
         end
-        return (extended and 548 or (soundEnabled and 496 or 399))-offset
+        local height=(extended and 548 or (soundEnabled and 496 or 399))-offset
+        local shareCustom=entry.type=="custom" and not fixedAura
+        customExport:SetShown(shareCustom);customImport:SetShown(shareCustom)
+        if shareCustom then
+            customExport:SetPoint("TOPLEFT",0,5-height)
+            height=height+34
+        end
+        return height
     end
 end

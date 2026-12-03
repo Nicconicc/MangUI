@@ -163,6 +163,51 @@ function H.Decode(prefix,input)
     end)
     return ok and result or nil
 end
+local customSkillPrefix="!MUCS1:"
+local invalidConfig="配置字符串无效或已损坏，请检查是否完整复制。"
+local function CustomSkillIndex(context)
+    local owner,entry=context.owner,context.entry
+    if not owner or (owner.id~="playerSkillMonitor" and owner.id~="playerSkillMonitor2")
+        or M.byID[owner.id]~=owner or not entry or entry.type~="custom" then return end
+    return S.EntryIndex(owner,entry)
+end
+local function CleanCustomSkill(entry)
+    if type(entry)~="table" or entry.type~="custom" or not S.ValidEntries({entry}) then return end
+    local clean={}
+    for key,value in pairs(entry)do
+        if type(value)=="table" then clean[key]={value[1],value[2],value[3],value[4]}
+        else clean[key]=value end
+    end
+    M.CustomMonitor.Defaults(clean)
+    if M.CustomMonitor.Syntax(clean) then return clean end
+end
+function H.ExportCustomSkill(context)
+    if not CustomSkillIndex(context) then return end
+    local entry=CleanCustomSkill(context.entry)
+    if entry then return H.Encode(customSkillPrefix,{format=1,entry=entry}) end
+end
+function H.ApplyCustomSkill(input,context)
+    if not M:CanEdit() then return false,"战斗中暂不能修改布局，脱战后即可编辑。" end
+    local index=CustomSkillIndex(context)
+    local owner,previous=context.owner,context.entry
+    if not index or M.selection~=owner.id or M.editor.skillEntry~=previous then
+        return false,M:SettingTooltip("自定义图标已切换")
+    end
+    local config=H.Decode(customSkillPrefix,input)
+    local entry=type(config)=="table" and config.format==1 and CleanCustomSkill(config.entry)
+    if not entry then return false,invalidConfig end
+    owner.monitors[index]=entry
+    M.editor.skillEntry=entry
+    local ok,err=pcall(M.Commit,M)
+    if not ok then
+        owner.monitors[index]=previous
+        M.editor.skillEntry=previous
+        M:SavePlayerSkillMonitorClass()
+        M:Report("Import custom skill",err)
+        return false,M:SettingTooltip("自定义图标导入失败")
+    end
+    return true
+end
 local function Clean(config)
     if type(config)=="table"and config.module=="raidBuffs"then return M.RaidBuffMonitor.CleanSharing(config)end
     if type(config)~="table"then return end
