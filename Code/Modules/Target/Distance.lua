@@ -142,15 +142,18 @@ function D.SpellInRange(value)
     end
     if type(name)=="string" and name~="" then return RangeBoolean(Call(IsSpellInRange,name,"target")) end
 end
-local function ForeverBattlegroundEnemy()
-    if M.Compat.interface~=16001 or RangeBoolean(Call(UnitIsPlayer,"target"))~=true
-        or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
+local function ForeverEnemyInstance()
+    if M.Compat.interface~=16001 or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
     local _,kind=Call(IsInInstance)
-    return kind=="pvp"
+    if kind=="pvp" and RangeBoolean(Call(UnitIsPlayer,"target"))~=true then return end
+    return kind
+end
+local function ForeverBattlegroundEnemy()
+    return ForeverEnemyInstance()=="pvp"
 end
 local actionWatcher
 local actionRanges={}
-local actionInput,actionSlots
+local actionInput,actionSlots,rangeSpell,rangeBase,rangeOverride
 local function ActionSpell(slot)
     local kind,id,subtype=Call(GetActionInfo,slot)
     if not M.Compat.Readable(kind) then return end
@@ -160,21 +163,33 @@ local function ActionSpell(slot)
         if subtype~="item" then return Number(Call(GetMacroSpell,Number(id))) end
     end
 end
+local function SameSpellRange(first,second)
+    local getInfo=C_Spell and C_Spell.GetSpellInfo
+    local a,b=Call(getInfo,first),Call(getInfo,second)
+    if not M.Compat.Readable(a) or not M.Compat.Readable(b) or type(a)~="table" or type(b)~="table"
+        or (canaccesstable and (not canaccesstable(a) or not canaccesstable(b))) then return false end
+    local low,high=Number(a.minRange),Number(a.maxRange)
+    return low~=nil and high~=nil and low==Number(b.minRange) and high==Number(b.maxRange)
+end
 local function FindActionSlots(text)
-    local id=tonumber(text)
-    local name
-    if not id then name,id=M.PetBuffs.SpellInfo(text);name=name or text end
-    local base=Number(Call(C_Spell and C_Spell.GetBaseSpell,id))
+    local saved=tonumber(text)
+    local name,id=M.PetBuffs.SpellInfo(saved or text)
+    name=name or (not saved and text or nil)
+    local learned=M.PlayerSkillMonitor.LearnedSpell(name)
+    -- Ranked spells on Forever can have different IDs from the saved input.
+    id=learned and (not saved or learned==saved or SameSpellRange(saved,learned)) and learned or saved or id
+    local base=Number(Call(C_Spell and C_Spell.GetBaseSpell,id)) or id
     local override=Number(Call(C_Spell and C_Spell.GetOverrideSpell,id))
-    if base and base~=id and Number(Call(C_Spell and C_Spell.GetOverrideSpell,base))~=id then base=nil end
-    local slots,seen={},{}
+    local slots,ranked,seen={},{},{}
     local function Add(slot)
         if not Number(slot) or seen[slot] then return end
         seen[slot]=true
         local spell=ActionSpell(slot)
-        if spell and (spell==id or spell==override or spell==base
-            or (name and M.PetBuffs.SpellInfo(spell)==name)) then
+        if not spell then return end
+        if spell==id or spell==override or spell==base then
             slots[#slots+1]=slot
+        elseif name and M.PetBuffs.SpellInfo(spell)==name and (not saved or SameSpellRange(saved,spell)) then
+            ranked[#ranked+1]=slot
         end
     end
     local find=C_ActionBar and C_ActionBar.FindSpellActionButtons
@@ -190,27 +205,41 @@ local function FindActionSlots(text)
     if name or #slots==0 then
         for slot=1,180 do Add(slot) end
     end
-    return slots
+    for _,slot in ipairs(ranked) do slots[#slots+1]=slot end
+    return slots,id,base,override
 end
-local function ActionInRange(value)
+local function CurrentTargetSpellInRange(value)
     local text=D.SpellInput(value)
     if text=="" then return end
-    if actionInput~=text then actionInput=text;actionSlots=FindActionSlots(text) end
+    if actionInput~=text then
+        actionInput=text
+        actionSlots,rangeSpell,rangeBase,rangeOverride=FindActionSlots(text)
+    end
+    local viewerRange=rangeSpell and M.PlayerSkillMonitor.BlizzardSpellInRange(rangeSpell,rangeBase)
+    if viewerRange==false then return false end
     for _,slot in ipairs(actionSlots) do
         local record=actionRanges[slot]
         if record and record.spell==ActionSpell(slot) then return record.within end
     end
     for _,slot in ipairs(actionSlots) do
-        -- Omit the unit so the action API checks its current target just as the bar does.
         local result=RangeBoolean(Call(IsActionInRange,slot))
+        if result==nil then result=RangeBoolean(Call(IsActionInRange,slot,"target")) end
         if result~=nil then return result end
+    end
+    if viewerRange==true then return true end
+    if rangeSpell then
+        local spell=rangeOverride or rangeSpell
+        local within=RangeBoolean(Call(C_Spell and C_Spell.IsSpellInRange,spell))
+        if within==nil then within=D.SpellInRange(tostring(spell)) end
+        return within
     end
 end
 function D.WatchActionRange()
     if actionWatcher or M.Compat.interface~=16001 then return end
     actionWatcher=CreateFrame("Frame")
     for _,event in ipairs({"ACTION_RANGE_CHECK_UPDATE","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD",
-        "ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","UPDATE_BONUS_ACTIONBAR","UPDATE_OVERRIDE_ACTIONBAR","SPELLS_CHANGED"}) do
+        "ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","UPDATE_BONUS_ACTIONBAR","UPDATE_OVERRIDE_ACTIONBAR",
+        "SPELLS_CHANGED","LEARNED_SPELL_IN_TAB"}) do
         pcall(actionWatcher.RegisterEvent,actionWatcher,event)
     end
     actionWatcher:SetScript("OnEvent",function(_,event,slot,isInRange,checksRange)
@@ -231,7 +260,7 @@ function D.WatchActionRange()
         local view=M.live
         if view then
             view.nextDecorationRange=nil;view.distanceRangeDue=nil
-            local display=view.nodes.targetDistanceDisplay
+            local display=view.nodes and view.nodes.targetDistanceDisplay
             if display then display.nextDistanceUpdate=nil end
         end
     end)
@@ -239,15 +268,22 @@ end
 local function RangeBounds()
     local lib=LibStub and LibStub("LibRangeCheck-3.0",true)
     if not lib then return end
-    if not ForeverBattlegroundEnemy() then return Call(lib.GetRange,lib,"target",true,false,0) end
-    -- GetRange keys its cache by GUID, which Forever can withhold in PvP.
-    -- Reuse its learned hostile spell list but query the current target directly.
+    local kind=ForeverEnemyInstance()
+    if kind~="pvp" then
+        local minimum,maximum=Call(lib.GetRange,lib,"target",true,false,0)
+        if (kind~="party" and kind~="raid") or Number(minimum) or Number(maximum) then return minimum,maximum end
+    end
+    -- If the library cannot query the target, use its learned hostile spell
+    -- ranges directly. A restricted or unavailable result supplies no bound.
     local minimum,maximum
     for _,probe in ipairs(lib.harmNoItemsRC or {}) do
         local spell=probe.info and probe.info:match("^spell:(%d+):")
         local range=Number(probe.range)
         if spell and range and range>0 and not probe.minRange then
             local within=D.SpellInRange(spell)
+            if within==nil and kind~="pvp" then
+                within=RangeBoolean(Call(C_Spell and C_Spell.IsSpellInRange,tonumber(spell)))
+            end
             if within==true then maximum=not maximum and range or math.min(maximum,range)
             elseif within==false then minimum=not minimum and range or math.max(minimum,range) end
         end
@@ -262,21 +298,26 @@ local function ExactDistance()
 end
 function D.OutOfRange(group)
     if RangeBoolean(Call(UnitExists,"target"))~=true or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
+    local kind=ForeverEnemyInstance()
+    local battleground=kind=="pvp"
+    local pveInstance=kind=="party" or kind=="raid"
     local reaction=Number(Call(UnitReaction,"target","player"))
-    if reaction and reaction>=5 then return false end
+    if not battleground and reaction and reaction>=5 then return false end
     local _,token=Call(UnitClass,"player");if type(token)~="string" then return false end
     if group["rangeManual"..token]~=true then
         local spell=group["rangeSpell"..token]
-        if ForeverBattlegroundEnemy() then
-            local within=ActionInRange(spell)
+        if battleground then
+            local within=CurrentTargetSpellInRange(spell)
             if within~=nil then return not within end
         end
         -- Unknown spells/invalid targets are not evidence of being out of range.
         -- Cooldowns, resources and line of sight do not participate in this check.
-        return D.SpellInRange(spell)==false
+        local within=D.SpellInRange(spell)
+        if within==nil and pveInstance then within=CurrentTargetSpellInRange(spell) end
+        return within==false
     end
     local threshold=D.Threshold(group,token);if not threshold then return false end
-    if ForeverBattlegroundEnemy() then
+    if battleground or pveInstance then
         local distance=ExactDistance()
         if distance then return distance>threshold end
     end
