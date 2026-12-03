@@ -29,8 +29,17 @@ local sealEchoes={
     [1328198]={"Echo of Light","光明回响","光明迴響"},
     [1328206]={"Echo of Wisdom","智慧回响","智慧迴響"},
 }
-local sealEchoIDs={}
-for id in pairs(sealEchoes)do sealEchoIDs[id]=true end
+local sealEchoIDs,sealEchoAliases={},{}
+for id,aliases in pairs(sealEchoes)do
+    sealEchoIDs[id]=true
+    for _,alias in ipairs(aliases)do sealEchoAliases[alias:lower()]=id end
+end
+local function ExplicitSealEcho(value)
+    if M.Compat.interface~=16001 or type(value)~="string" then return end
+    local id=tonumber(value)
+    if id then return sealEchoIDs[id] and id end
+    return sealEchoAliases[value:lower()]
+end
 local function IsCombined(entry)return entry.type=="blizzard" or effectTypes[entry.type]~=nil end
 local function AuraFilter(aura,onlyMine)
     local filter=aura.filter:gsub("|PLAYER","")
@@ -1266,6 +1275,7 @@ function S.CanSelectSpell(entry)
 end
 
 function S.SelectedSpell(entry)
+    if entry and ExplicitSealEcho(entry.value) then return end
     local selected=S.CanSelectSpell(entry) and entry.selectedSpellID
     if not selected then return end
     local name,_,icon=M.PetBuffs.SpellInfo(selected)
@@ -1287,15 +1297,24 @@ function S.SelectedSpell(entry)
 end
 
 local function MonitorSpellInfo(value)
+    local echoID=ExplicitSealEcho(value)
+    if echoID then
+        local localized,_,icon=M.PetBuffs.SpellInfo(echoID)
+        return localized or sealEchoes[echoID][1],echoID,icon
+    end
     local name,id,icon=M.PetBuffs.SpellInfo(value)
     if id or M.Compat.interface~=16001 or type(value)~="string" or value=="" or tonumber(value) then return name,id,icon end
     local lower=value:lower()
-    for echo,aliases in pairs(sealEchoes)do
+    local match,matchName,matchIcon
+    for echo in pairs(sealEchoes)do
         local localized,_,echoIcon=M.PetBuffs.SpellInfo(echo)
-        if (localized and localized:lower()==lower) or aliases[1]:lower()==lower or aliases[2]==value or aliases[3]==value then
-            return localized or value,echo,echoIcon
+        if localized and localized:lower()==lower then
+            -- Ambiguous names must not bind two distinct effects at once.
+            if match then return name,id,icon end
+            match,matchName,matchIcon=echo,localized,echoIcon
         end
     end
+    if match then return matchName,match,matchIcon end
     local learned,learnedIcon=S.LearnedSpell(value)
     if learned then return value,learned,learnedIcon end
     if M.RaidBuffMonitor and M.RaidBuffMonitor.ResolveName then
@@ -1309,6 +1328,7 @@ function S.SpellChoices(value)
     id=tonumber(value) or id
     name=name or (not tonumber(value) and value)
     if not name or name=="" then return {} end
+    if M.Compat.interface==16001 and sealEchoIDs[id] then return {{id=id,icon=icon}},name end
     S.LearnedSpell(name)
     local list=spellChoices[name] or {}
     local groups={}
@@ -1345,11 +1365,13 @@ local function Resolve(slot,entry)
     end
     id=tonumber(entry.value) or id or Safe(C_Spell and C_Spell.GetSpellIDForSpellIdentifier,entry.value)
     if not Readable(id) then id=nil end
-    local selected,selectedIcon,family=S.SelectedSpell(entry)
+    local exactEcho=M.Compat.interface==16001 and auraTypes[entry.type] and sealEchoIDs[id]
+    local selected,selectedIcon,family
+    if not exactEcho then selected,selectedIcon,family=S.SelectedSpell(entry)end
     if selected then
         id,icon=selected,selectedIcon
         name=M.PetBuffs.SpellInfo(selected) or name
-    elseif name and (entry.type=="cooldown" or entry.type=="usable" or effectTypes[entry.type]~=nil or auraTypes[entry.type])then
+    elseif not exactEcho and name and (entry.type=="cooldown" or entry.type=="usable" or effectTypes[entry.type]~=nil or auraTypes[entry.type])then
         local current,currentIcon=S.LearnedSpell(name)
         if received then icon=icon or currentIcon
         else id,icon=current or id,currentIcon or icon end
@@ -1367,6 +1389,9 @@ local function Resolve(slot,entry)
         slot.spellID=tonumber(entry.value)
         slot.auraMatchName=nil
         icon=entry.nativeAuraIcon or icon
+    elseif exactEcho then
+        slot.selectedFamily={[id]=true}
+        slot.auraMatchName=nil
     elseif selected then
         family=family or {[selected]=true}
         local override=Number(Safe(C_Spell and C_Spell.GetOverrideSpell or FindSpellOverrideByID,selected))
