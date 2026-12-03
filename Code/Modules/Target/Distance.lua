@@ -147,13 +147,14 @@ local function ForeverInstanceKind()
     local _,kind=Call(IsInInstance)
     if M.Compat.Readable(kind) then return kind end
 end
-local function ForeverBattlegroundEnemy()
-    return ForeverInstanceKind()=="pvp" and RangeBoolean(Call(UnitIsPlayer,"target"))==true
-        and RangeBoolean(Call(UnitCanAttack,"player","target"))==true
-end
-local function ForeverPveInstance()
+local function ForeverEnemyInstance()
+    if RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return end
     local kind=ForeverInstanceKind()
-    return kind=="party" or kind=="raid"
+    if kind=="pvp" and RangeBoolean(Call(UnitIsPlayer,"target"))~=true then return end
+    return kind
+end
+local function ForeverBattlegroundEnemy()
+    return ForeverEnemyInstance()=="pvp"
 end
 local actionWatcher
 local actionRanges={}
@@ -272,20 +273,38 @@ end
 local function RangeBounds()
     local lib=LibStub and LibStub("LibRangeCheck-3.0",true)
     if not lib then return end
-    if not ForeverBattlegroundEnemy() then return Call(lib.GetRange,lib,"target",true,false,0) end
-    -- GetRange keys its cache by GUID, which Forever can withhold in PvP.
-    -- Reuse its learned hostile spell list but query the current target directly.
-    local minimum,maximum
-    for _,probe in ipairs(lib.harmNoItemsRC or {}) do
+    local kind=ForeverInstanceKind()
+    local battleground=kind=="pvp" and ForeverBattlegroundEnemy()
+    local dungeonOrRaid=kind=="party" or kind=="raid"
+    local normalMin,normalMax
+    if not battleground then
+        normalMin,normalMax=Call(lib.GetRange,lib,"target",true,false,0)
+        if not dungeonOrRaid then return normalMin,normalMax end
+        normalMin,normalMax=Number(normalMin),Number(normalMax)
+        if normalMin and (normalMin>=40 or (normalMax and normalMax<=40 and normalMax>=normalMin)) then
+            return normalMin,normalMax
+        end
+    end
+    -- If the library cannot query the target, use its learned hostile spell
+    -- ranges directly. A restricted or unavailable result supplies no bound.
+    local hostile=battleground or RangeBoolean(Call(UnitCanAttack,"player","target"))==true
+    local friendly=not hostile and (RangeBoolean(Call(UnitCanAssist,"player","target"))==true
+        or RangeBoolean(Call(UnitIsFriend,"player","target"))==true)
+    local probes=hostile and lib.harmNoItemsRC or (friendly and lib.friendNoItemsRC)
+    local minimum,maximum=normalMin,normalMax
+    for _,probe in ipairs(probes or {}) do
         local spell=probe.info and probe.info:match("^spell:(%d+):")
         local range=Number(probe.range)
         if spell and range and range>0 and not probe.minRange then
             local within=D.SpellInRange(spell)
+            if within==nil and dungeonOrRaid then
+                within=RangeBoolean(Call(C_Spell and C_Spell.IsSpellInRange,tonumber(spell)))
+            end
             if within==true then maximum=not maximum and range or math.min(maximum,range)
             elseif within==false then minimum=not minimum and range or math.max(minimum,range) end
         end
     end
-    if maximum and minimum and maximum<=minimum then return end
+    if maximum and minimum and maximum<=minimum then return normalMin,normalMax end
     if maximum or minimum then return minimum or 0,maximum end
 end
 local function ExactDistance()
@@ -295,8 +314,9 @@ local function ExactDistance()
 end
 function D.OutOfRange(group)
     if RangeBoolean(Call(UnitExists,"target"))~=true or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
-    if ForeverPveInstance() then return false end
-    local battleground=ForeverBattlegroundEnemy()
+    local kind=ForeverEnemyInstance()
+    local battleground=kind=="pvp"
+    local pveInstance=kind=="party" or kind=="raid"
     local reaction=Number(Call(UnitReaction,"target","player"))
     if not battleground and reaction and reaction>=5 then return false end
     local _,token=Call(UnitClass,"player");if type(token)~="string" then return false end
@@ -308,10 +328,12 @@ function D.OutOfRange(group)
         end
         -- Unknown spells/invalid targets are not evidence of being out of range.
         -- Cooldowns, resources and line of sight do not participate in this check.
-        return D.SpellInRange(spell)==false
+        local within=D.SpellInRange(spell)
+        if within==nil and pveInstance then within=CurrentTargetSpellInRange(spell) end
+        return within==false
     end
     local threshold=D.Threshold(group,token);if not threshold then return false end
-    if battleground then
+    if battleground or pveInstance then
         local distance=ExactDistance()
         if distance then return distance>threshold end
     end
@@ -454,12 +476,10 @@ function D.Paint(view,o,animateOnly)
     o.frame:Show()
 end
 function D.Event(view,event)
-    local refreshTarget=event=="PLAYER_TARGET_CHANGED"
-        or ((event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED") and ForeverPveInstance())
-    if refreshTarget or event=="NAME_PLATE_UNIT_ADDED" or event=="NAME_PLATE_UNIT_REMOVED" then
-        local immediate=refreshTarget or not (view and view.raidEncounter)
+    if event=="PLAYER_TARGET_CHANGED" or event=="NAME_PLATE_UNIT_ADDED" or event=="NAME_PLATE_UNIT_REMOVED" then
+        local immediate=event=="PLAYER_TARGET_CHANGED" or not (view and view.raidEncounter)
         if view and immediate then view.nextDecorationRange=nil end
-        if view and refreshTarget then view.distanceRangeDue=nil end
+        if view and event=="PLAYER_TARGET_CHANGED" then view.distanceRangeDue=nil end
         if M.Renderer and M.Renderer.UpdateDecorationRange then M.Renderer.UpdateDecorationRange(view,immediate) end
         local o=view and view.nodes and view.nodes.targetDistanceDisplay
         if o then
@@ -468,7 +488,7 @@ function D.Event(view,event)
         end
         local number=view and view.nodes and view.nodes.targetDistanceNumber
         if number then
-            if refreshTarget then D.ResetNumber(number)end
+            if event=="PLAYER_TARGET_CHANGED"then D.ResetNumber(number)end
             if immediate then number.nextNumberUpdate=nil end
             D.PaintNumber(view,number,false)
         end
@@ -485,21 +505,22 @@ function D.NumberState(group)
     if group.enabled==false or group.showDistanceNumber==false then return end
     if RangeBoolean(Call(UnitExists,"target"))~=true then return end
     if RangeBoolean(Call(UnitIsUnit,"player","target"))==true then return end
-    if ForeverPveInstance() and (RangeBoolean(Call(UnitIsPlayer,"target"))~=true
-        or RangeBoolean(Call(InCombatLockdown))==true or RangeBoolean(Call(UnitAffectingCombat,"player"))==true) then return end
     if group.hideFriendlyDistanceNumber==true then
         local reaction=Number(Call(UnitReaction,"target","player"))
         if RangeBoolean(Call(UnitIsFriend,"player","target"))==true or (reaction and reaction>=5)then return end
     end
     local exact=ExactDistance()
     if exact then return FormatDistance(exact) end
+    local kind=ForeverInstanceKind()
+    local unknown=(kind=="party" or kind=="raid") and "—" or nil
     local minimum,maximum=RangeBounds()
     minimum,maximum=Number(minimum),Number(maximum)
-    if not minimum or minimum<0 then return end
+    if not minimum or minimum<0 then return unknown end
     -- The lower bound is exclusive. Only a proven >40 result gets this label.
     if minimum>=40 then return "＞40" end
     if maximum and maximum>=minimum and maximum<=40 then return FormatDistance(maximum),true end
     -- Unknown or a bound spanning 40 yards must not be reported as >40.
+    return unknown
 end
 -- The settings preview uses a fixed comparison row. Live and unlocked
 -- placement continue to use the saved numeric node/module coordinates.
