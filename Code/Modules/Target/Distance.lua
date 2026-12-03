@@ -142,14 +142,18 @@ function D.SpellInRange(value)
     end
     if type(name)=="string" and name~="" then return RangeBoolean(Call(IsSpellInRange,name,"target")) end
 end
-local function ForeverEnemyInstance()
-    if M.Compat.interface~=16001 or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
+local function ForeverInstanceKind()
+    if M.Compat.interface~=16001 then return end
     local _,kind=Call(IsInInstance)
-    if kind=="pvp" and RangeBoolean(Call(UnitIsPlayer,"target"))~=true then return end
-    return kind
+    if M.Compat.Readable(kind) then return kind end
 end
 local function ForeverBattlegroundEnemy()
-    return ForeverEnemyInstance()=="pvp"
+    return ForeverInstanceKind()=="pvp" and RangeBoolean(Call(UnitIsPlayer,"target"))==true
+        and RangeBoolean(Call(UnitCanAttack,"player","target"))==true
+end
+local function ForeverPveInstance()
+    local kind=ForeverInstanceKind()
+    return kind=="party" or kind=="raid"
 end
 local actionWatcher
 local actionRanges={}
@@ -268,22 +272,15 @@ end
 local function RangeBounds()
     local lib=LibStub and LibStub("LibRangeCheck-3.0",true)
     if not lib then return end
-    local kind=ForeverEnemyInstance()
-    if kind~="pvp" then
-        local minimum,maximum=Call(lib.GetRange,lib,"target",true,false,0)
-        if (kind~="party" and kind~="raid") or Number(minimum) or Number(maximum) then return minimum,maximum end
-    end
-    -- If the library cannot query the target, use its learned hostile spell
-    -- ranges directly. A restricted or unavailable result supplies no bound.
+    if not ForeverBattlegroundEnemy() then return Call(lib.GetRange,lib,"target",true,false,0) end
+    -- GetRange keys its cache by GUID, which Forever can withhold in PvP.
+    -- Reuse its learned hostile spell list but query the current target directly.
     local minimum,maximum
     for _,probe in ipairs(lib.harmNoItemsRC or {}) do
         local spell=probe.info and probe.info:match("^spell:(%d+):")
         local range=Number(probe.range)
         if spell and range and range>0 and not probe.minRange then
             local within=D.SpellInRange(spell)
-            if within==nil and kind~="pvp" then
-                within=RangeBoolean(Call(C_Spell and C_Spell.IsSpellInRange,tonumber(spell)))
-            end
             if within==true then maximum=not maximum and range or math.min(maximum,range)
             elseif within==false then minimum=not minimum and range or math.max(minimum,range) end
         end
@@ -298,9 +295,8 @@ local function ExactDistance()
 end
 function D.OutOfRange(group)
     if RangeBoolean(Call(UnitExists,"target"))~=true or RangeBoolean(Call(UnitCanAttack,"player","target"))~=true then return false end
-    local kind=ForeverEnemyInstance()
-    local battleground=kind=="pvp"
-    local pveInstance=kind=="party" or kind=="raid"
+    if ForeverPveInstance() then return false end
+    local battleground=ForeverBattlegroundEnemy()
     local reaction=Number(Call(UnitReaction,"target","player"))
     if not battleground and reaction and reaction>=5 then return false end
     local _,token=Call(UnitClass,"player");if type(token)~="string" then return false end
@@ -312,12 +308,10 @@ function D.OutOfRange(group)
         end
         -- Unknown spells/invalid targets are not evidence of being out of range.
         -- Cooldowns, resources and line of sight do not participate in this check.
-        local within=D.SpellInRange(spell)
-        if within==nil and pveInstance then within=CurrentTargetSpellInRange(spell) end
-        return within==false
+        return D.SpellInRange(spell)==false
     end
     local threshold=D.Threshold(group,token);if not threshold then return false end
-    if battleground or pveInstance then
+    if battleground then
         local distance=ExactDistance()
         if distance then return distance>threshold end
     end
@@ -460,10 +454,12 @@ function D.Paint(view,o,animateOnly)
     o.frame:Show()
 end
 function D.Event(view,event)
-    if event=="PLAYER_TARGET_CHANGED" or event=="NAME_PLATE_UNIT_ADDED" or event=="NAME_PLATE_UNIT_REMOVED" then
-        local immediate=event=="PLAYER_TARGET_CHANGED" or not (view and view.raidEncounter)
+    local refreshTarget=event=="PLAYER_TARGET_CHANGED"
+        or ((event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED") and ForeverPveInstance())
+    if refreshTarget or event=="NAME_PLATE_UNIT_ADDED" or event=="NAME_PLATE_UNIT_REMOVED" then
+        local immediate=refreshTarget or not (view and view.raidEncounter)
         if view and immediate then view.nextDecorationRange=nil end
-        if view and event=="PLAYER_TARGET_CHANGED" then view.distanceRangeDue=nil end
+        if view and refreshTarget then view.distanceRangeDue=nil end
         if M.Renderer and M.Renderer.UpdateDecorationRange then M.Renderer.UpdateDecorationRange(view,immediate) end
         local o=view and view.nodes and view.nodes.targetDistanceDisplay
         if o then
@@ -472,7 +468,7 @@ function D.Event(view,event)
         end
         local number=view and view.nodes and view.nodes.targetDistanceNumber
         if number then
-            if event=="PLAYER_TARGET_CHANGED"then D.ResetNumber(number)end
+            if refreshTarget then D.ResetNumber(number)end
             if immediate then number.nextNumberUpdate=nil end
             D.PaintNumber(view,number,false)
         end
@@ -489,6 +485,8 @@ function D.NumberState(group)
     if group.enabled==false or group.showDistanceNumber==false then return end
     if RangeBoolean(Call(UnitExists,"target"))~=true then return end
     if RangeBoolean(Call(UnitIsUnit,"player","target"))==true then return end
+    if ForeverPveInstance() and (RangeBoolean(Call(UnitIsPlayer,"target"))~=true
+        or RangeBoolean(Call(InCombatLockdown))==true or RangeBoolean(Call(UnitAffectingCombat,"player"))==true) then return end
     if group.hideFriendlyDistanceNumber==true then
         local reaction=Number(Call(UnitReaction,"target","player"))
         if RangeBoolean(Call(UnitIsFriend,"player","target"))==true or (reaction and reaction>=5)then return end
