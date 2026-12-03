@@ -159,6 +159,7 @@ end
 local actionWatcher
 local actionRanges={}
 local actionInput,actionSlots,rangeSpell,rangeBase,rangeOverride
+local hostileRangedActions
 local function ActionSpell(slot)
     local kind,id,subtype=Call(GetActionInfo,slot)
     if not M.Compat.Readable(kind) then return end
@@ -167,6 +168,34 @@ local function ActionSpell(slot)
         if subtype=="spell" then return Number(id) end
         if subtype~="item" then return Number(Call(GetMacroSpell,Number(id))) end
     end
+end
+local function ActionRangeResult(slot)
+    local check=C_ActionBar and C_ActionBar.IsActionInRange or IsActionInRange
+    local within=RangeBoolean(Call(check,slot))
+    if within==nil then within=RangeBoolean(Call(check,slot,"target")) end
+    return within
+end
+local function HostileRangedActions()
+    if hostileRangedActions then return hostileRangedActions end
+    local actions={}
+    local isHarmful=C_ActionBar and C_ActionBar.IsHarmfulAction or IsHarmfulAction
+    local spellInfo=C_Spell and C_Spell.GetSpellInfo
+    for slot=1,180 do
+        local kind,spell=Call(GetActionInfo,slot)
+        spell=Number(spell)
+        if M.Compat.Readable(kind) and kind=="spell" and spell and RangeBoolean(Call(isHarmful,slot,false))==true then
+            local info=Call(spellInfo,spell)
+            if M.Compat.Readable(info) and type(info)=="table" and (not canaccesstable or canaccesstable(info)) then
+                local minimum,maximum=Number(info.minRange),Number(info.maxRange)
+                if minimum and maximum and minimum>=0 and maximum>minimum then
+                    actions[#actions+1]={slot=slot,spell=spell,minimum=minimum,maximum=maximum}
+                end
+            end
+        end
+    end
+    table.sort(actions,function(a,b)return a.minimum<b.minimum end)
+    hostileRangedActions=actions
+    return actions
 end
 local function SameSpellRange(first,second)
     local getInfo=C_Spell and C_Spell.GetSpellInfo
@@ -227,8 +256,7 @@ local function CurrentTargetSpellInRange(value)
         if record and record.spell==ActionSpell(slot) then return record.within end
     end
     for _,slot in ipairs(actionSlots) do
-        local result=RangeBoolean(Call(IsActionInRange,slot))
-        if result==nil then result=RangeBoolean(Call(IsActionInRange,slot,"target")) end
+        local result=ActionRangeResult(slot)
         if result~=nil then return result end
     end
     if viewerRange==true then return true end
@@ -257,9 +285,9 @@ function D.WatchActionRange()
             actionRanges[slot]=spell and within~=nil and {spell=spell,within=within} or nil
         elseif event=="PLAYER_TARGET_CHANGED" or event=="PLAYER_ENTERING_WORLD" then
             actionRanges={}
-            if event=="PLAYER_ENTERING_WORLD" then actionInput=nil end
+            if event=="PLAYER_ENTERING_WORLD" then actionInput=nil;hostileRangedActions=nil end
         else
-            actionInput=nil
+            actionInput=nil;hostileRangedActions=nil
             if event=="ACTIONBAR_SLOT_CHANGED" and Number(slot) and slot>0 then actionRanges[slot]=nil end
         end
         local view=M.live
@@ -295,13 +323,37 @@ local function RangeBounds()
     for _,probe in ipairs(probes or {}) do
         local spell=probe.info and probe.info:match("^spell:(%d+):")
         local range=Number(probe.range)
-        if spell and range and range>0 and not probe.minRange then
+        if spell and range and range>0 and (dungeonOrRaid or not probe.minRange) then
             local within=D.SpellInRange(spell)
             if within==nil and dungeonOrRaid then
                 within=RangeBoolean(Call(C_Spell and C_Spell.IsSpellInRange,tonumber(spell)))
             end
             if within==true then maximum=not maximum and range or math.min(maximum,range)
-            elseif within==false then minimum=not minimum and range or math.max(minimum,range) end
+            elseif within==false and (not probe.minRange or (minimum and minimum>=probe.minRange)) then
+                minimum=not minimum and range or math.max(minimum,range)
+            end
+        end
+    end
+    if dungeonOrRaid and hostile then
+        local itemCheck=C_Item and C_Item.IsItemInRange or IsItemInRange
+        for _,probe in ipairs(lib.harmRC or {}) do
+            local item=probe.info and tonumber(probe.info:match("^item:(%d+)$"))
+            if item then
+                local within=RangeBoolean(Call(itemCheck,item,"target"))
+                if within==true then maximum=maximum and math.min(maximum,probe.range) or probe.range
+                elseif within==false then minimum=math.max(minimum or 0,probe.range) end
+            end
+        end
+        for _,action in ipairs(HostileRangedActions()) do
+            local within=ActionRangeResult(action.slot)
+            local eventRange=actionRanges[action.slot]
+            if within==nil and eventRange and eventRange.spell==action.spell then within=eventRange.within end
+            if within==true then
+                maximum=maximum and math.min(maximum,action.maximum) or action.maximum
+            elseif within==false and (action.minimum==0 or (minimum and minimum>=action.minimum)) then
+                -- A minimum-range action can also fail when the target is too close.
+                minimum=math.max(minimum or 0,action.maximum)
+            end
         end
     end
     if maximum and minimum and maximum<=minimum then return normalMin,normalMax end
@@ -519,7 +571,9 @@ function D.NumberState(group)
     -- The lower bound is exclusive. Only a proven >40 result gets this label.
     if minimum>=40 then return "＞40" end
     if maximum and maximum>=minimum and maximum<=40 then return FormatDistance(maximum),true end
-    -- Unknown or a bound spanning 40 yards must not be reported as >40.
+    -- In Forever instances, retain a measured lower bound even without a
+    -- usable upper bound. Never report >40 unless the lower bound proves it.
+    if unknown and minimum>=1 then return "＞"..math.floor(minimum) end
     return unknown
 end
 -- The settings preview uses a fixed comparison row. Live and unlocked
