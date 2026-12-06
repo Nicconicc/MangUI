@@ -21,6 +21,9 @@ local whiteGlow={1,1,1,1}
 local validBlizzardCategories={Essential=true,Utility=true,TrackedBuff=true}
 local effectTypes={buffCooldown="buff",debuffCooldown="debuff"}
 local unsealedWrathID=1310735
+-- These casts apply an aura to the player directly. Track the observed cast
+-- when the client withholds the aura, without inferring procs from other casts.
+local selfCastAuraDurations={[12328]=30} -- Death Wish
 local sealEchoes={
     [1311704]={"Echo of Righteousness","正义回响","正義迴響"},
     [1311703]={"Echo of Command","命令回响","命令迴響"},
@@ -1101,7 +1104,8 @@ local function NativeAura(slot,aura,reversed)
     local container=CreateFrame("AuraContainer",nil,parent,"CustomAuraContainerTemplate")
     container:SetEnabled(false);container:SetUnit(aura.unit);container:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
     slot.nativeFrames={};slot.nativeGlows={};slot.nativeAuras=container
-    if slot.nativeHost and not slot.entry.onlyWhenTriggered then
+    local keepBaseIcon=slot.nativeRowLayout and aura.unit=="player"
+    if slot.nativeHost and not keepBaseIcon and not slot.entry.onlyWhenTriggered then
         local backdrop=S.CreateAuraBackdrop(slot.nativeHost,container)
         if backdrop then
             slot.nativeBackdrop=backdrop:CreateTexture(nil,"ARTWORK");slot.nativeBackdrop:SetAllPoints()
@@ -1129,6 +1133,7 @@ local function SelectNativeAura(slot,aura)
     -- and all attached regions can become forbidden, including font strings.
     local variant=(reversed and 1 or 0)+(M.Compat.interface==16001 and slot.entry.onlyWhenTriggered and 2 or 0)
         +(slot.minimumAuraStacks==1 and 4 or 0)
+        +(slot.nativeRowLayout and aura.unit=="player" and not slot.entry.onlyWhenTriggered and 8 or 0)
     if slot.nativeAuras and slot.nativeVariant==variant then return end
     slot.nativeVariants=slot.nativeVariants or {}
     if slot.nativeAuras then
@@ -1379,6 +1384,7 @@ local function Resolve(slot,entry)
     if slot.auraInput~=entry.value or slot.auraEntryType~=entry.type or slot.selectedSpellID~=entry.selectedSpellID
         or (slot.spellID and slot.spellID~=id) then
         slot.observedAuraIDs=nil;slot.debuffObservedDuration=nil;slot.debuffFinish=nil;slot.debuffCast=nil
+        slot.selfCastAuraEnd,slot.selfCastAuraInstance=nil,nil
     end
     slot.auraInput,slot.auraEntryType,slot.selectedSpellID=entry.value,entry.type,entry.selectedSpellID
     slot.entry=entry;slot.spellID=id;slot.spellName=name or entry.value
@@ -1405,6 +1411,8 @@ local function Resolve(slot,entry)
     end
     slot.minimumAuraStacks=M.Compat.interface==16001
         and (entry.nativeAuraIDs==sealEchoIDs or sealEchoIDs[slot.spellID]) and 1 or nil
+    slot.selfCastAuraDuration=M.Compat.interface==16001 and (entry.type=="buff" or entry.type=="playerDebuff")
+        and selfCastAuraDurations[slot.spellID] or nil
     M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon or 134400));slot.customFallbackIcon=icon or 134400
     if slot.nativeBackdrop then slot.nativeBackdrop:SetTexture(M:TextureFile(slot.customFallbackIcon))end
     slot.needsInfo=entry.type~="custom"and(not id or not icon);slot.nextInfo=GetTime()+1
@@ -1448,6 +1456,8 @@ local function BindAura(slot,enabled)
     end
     if not slot.selectedFamily then
         for id in pairs(slot.observedAuraIDs or {})do ids[id]=true end
+        local mapped=Number(Safe(C_UnitAuras and C_UnitAuras.GetCooldownAuraBySpellID,slot.spellID))
+        if mapped and mapped>0 then ids[mapped]=true end
     end
     slot.boundAuraIDs,slot.nativeAuraDirty=ids,nil
     slot.nativeAuras:SetAuraGroupCandidateFilters("monitor",{includeSpellIDs=ids})
@@ -2128,12 +2138,57 @@ local function ReadGCD(slot,cache)
 end
 
 local function NeedsAuraScan(o,slot)
+    if slot.selfCastAuraDuration then return true end
     if slot.entry.soundEnabled or slot.entry.onlyWhenTriggered then return true end
     if slot.auraMatchName then return true end
     if not o.usesNativeAuras or not slot.nativeSpellID then return true end
     return M.Compat.interface==16001 and not slot.nativeBackdrop
 end
 local emptyAuraSlots={}
+local function ApplySkillAura(slot,aura,kind)
+    slot.active=true
+    local stacks,expires=Number(aura.applications),Number(aura.expirationTime)
+    if stacks and (not slot.stacks or stacks>slot.stacks)then slot.stacks=stacks end
+    if not Readable(aura.applications)then slot.auraStackRestricted=true end
+    if slot.selfCastAuraDuration then slot.selfCastAuraInstance=Number(aura.auraInstanceID) or slot.selfCastAuraInstance end
+    if expires and expires>0 and (not slot.expires or expires>slot.expires)then
+        slot.expires=expires;slot.auraDuration=Number(aura.duration)
+        if kind=="debuff" and slot.auraDuration and slot.auraDuration>0 then
+            slot.debuffObservedDuration=slot.auraDuration
+        end
+    end
+    local icon=aura.icon
+    if Readable(icon) and icon then M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon))end
+end
+local function ReadPlayerSkillAura(slot,kind)
+    local query=C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    if not query or not slot.spellID then return end
+    for id in pairs(slot.boundAuraIDs or slot.selectedFamily or {[slot.spellID]=true})do
+        local aura=Safe(query,id)
+        if Readable(aura) and type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
+            local harmful=kind=="playerDebuff"
+            local matches=harmful and aura.isHarmful
+            if not harmful then matches=aura.isHelpful end
+            -- Death Wish has both a benefit and a drawback. Track the exact
+            -- self effect in either of the player's aura categories.
+            local selfEffect=slot.selfCastAuraDuration and id==slot.spellID
+            if (selfEffect or (Readable(matches) and matches==true))
+                and (selfEffect or slot.entry.onlyMine==false or AuraSourceIsPlayer(aura)) then
+                ApplySkillAura(slot,aura,kind)
+                return true
+            end
+        end
+    end
+end
+local function ApplySelfCastAura(slot,now)
+    local finish=slot.selfCastAuraEnd
+    if not finish then return end
+    if finish<=now or M.Compat.Bool(Safe(UnitIsDeadOrGhost,"player")) then
+        slot.selfCastAuraEnd,slot.selfCastAuraInstance=nil,nil
+        return
+    end
+    slot.active,slot.expires,slot.auraDuration=true,finish,slot.selfCastAuraDuration
+end
 local function ScanAuras(o,kind)
     local auraType=auraTypes[kind]
     local byID, byName, triggerSlots = {}, {}, {}
@@ -2164,7 +2219,18 @@ local function ScanAuras(o,kind)
     local secrecy=Safe(C_Secrets and C_Secrets.ShouldAurasBeSecret,auraType.unit)
     local restricted=not Readable(secrecy) or secrecy==true
     if kind=="debuff" then o.targetDebuffRestricted=restricted end
-    if o.usesNativeAuras and restricted then return end
+    if restricted and (o.usesNativeAuras or M.Compat.interface==16001) then
+        if auraType.unit=="player" and M.Compat.interface==16001 then
+            local now=GetTime()
+            for _,slot in ipairs(o.skillIcons)do
+                if slot.entry and slot.entry.type==kind then
+                    if not ReadPlayerSkillAura(slot,kind) then ApplySelfCastAura(slot,now)end
+                    if slot.active then slot.auraPresenceKnown=true end
+                end
+            end
+        end
+        return
+    end
     local filter=AuraFilter(auraType,false)
     local snapshot=M.Compat.AuraSnapshot(auraType.unit,filter)
     if kind=="debuff" and snapshot.complete==false then o.targetDebuffRestricted=true end
@@ -2182,24 +2248,15 @@ local function ScanAuras(o,kind)
         local numbered=id and byID[id]
         if named or numbered then
             local own=AuraSourceIsPlayer(aura)
-            local stacks,expires=Number(aura.applications),Number(aura.expirationTime)
             for i=1,2 do
                 local slots
                 if i==1 then slots=named else slots=numbered end
                 for _,slot in ipairs(slots or emptyAuraSlots) do
                     if slot.entry.onlyMine==false or own then
-                        slot.active=true
+                        ApplySkillAura(slot,aura,kind)
                         if id and o.usesNativeAuras and not (slot.boundAuraIDs and slot.boundAuraIDs[id]) then
                             slot.observedAuraIDs=slot.observedAuraIDs or {}
                             slot.observedAuraIDs[id]=true;slot.nativeAuraDirty=true
-                        end
-                        if stacks and (not slot.stacks or stacks>slot.stacks)then slot.stacks=stacks end
-                        if not Readable(aura.applications)then slot.auraStackRestricted=true end
-                        if expires and expires>0 and (not slot.expires or expires>slot.expires)then
-                            slot.expires=expires;slot.auraDuration=Number(aura.duration)
-                            if kind=="debuff" and slot.auraDuration and slot.auraDuration>0 then
-                                slot.debuffObservedDuration=slot.auraDuration
-                            end
                         end
                         local icon=Readable(aura.icon) and aura.icon
                         if id and not slot.spellID and Readable(aura.name) and aura.name==slot.auraMatchName
@@ -2215,7 +2272,21 @@ local function ScanAuras(o,kind)
                                 slot.needsInfo=true;slot.nextInfo=0
                             end
                         end
-                        if icon then M.CustomMonitor.SetVisual(slot.texture,"SetTexture",M:TextureFile(icon))end
+                    end
+                end
+            end
+        end
+    end
+    if auraType.unit=="player" and M.Compat.interface==16001 then
+        local now=GetTime()
+        for _,slot in ipairs(o.skillIcons)do
+            if slot.entry and slot.entry.type==kind and not slot.active then
+                local incomplete=not identitiesReadable or (slot.entry.onlyMine~=false and not castersReadable)
+                if incomplete or slot.selfCastAuraDuration then
+                    local known=ReadPlayerSkillAura(slot,kind)
+                    if not known and slot.selfCastAuraDuration then
+                        local spellRestricted=Safe(C_Secrets and C_Secrets.ShouldSpellAuraBeSecret,slot.spellID)
+                        if incomplete or not Readable(spellRestricted) or spellRestricted==true then ApplySelfCastAura(slot,now)end
                     end
                 end
             end
@@ -3401,7 +3472,7 @@ function S.Paint(view,o,animateOnly)
         LayoutSkillRow(o,entries,group,direction,visibleCount,nativeLayout,pitch)
     end
 end
-local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
+local events={PLAYER_TARGET_CHANGED=true,UNIT_AURA=true,PLAYER_REGEN_DISABLED=true,SPELL_UPDATE_COOLDOWN=true,SPELL_UPDATE_CHARGES=true,SPELL_UPDATE_USES=true,
     SPELL_UPDATE_USABLE=true,ACTIONBAR_UPDATE_USABLE=true,ACTIONBAR_SLOT_CHANGED=true,
     ENCOUNTER_START=true,ENCOUNTER_END=true,
     UPDATE_BINDINGS=true,UPDATE_MACROS=true,ACTIONBAR_PAGE_CHANGED=true,UPDATE_BONUS_ACTIONBAR=true,
@@ -3444,12 +3515,18 @@ function S.Event(view,event,unit,castGUID,spellID)
     end
 end
 function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
-    if event=="UNIT_SPELLCAST_SUCCEEDED" and Number(spellID) and o.frame:IsShown() then
+    if event=="UNIT_SPELLCAST_SUCCEEDED" and Number(spellID) then
         local now=GetTime()
         local base=Number(Safe(C_Spell and C_Spell.GetBaseSpell,spellID))
+        local shown=o.frame:IsShown()
         for _,slot in ipairs(o.skillIcons)do
             local entry=slot.entry
-            if M.Compat.interface==16001 and entry and entry.type=="debuff"
+            if entry and slot.selfCastAuraDuration and (slot.spellID==spellID or slot.spellID==base) then
+                slot.selfCastAuraEnd=now+slot.selfCastAuraDuration
+                slot.selfCastAuraInstance=nil
+                S.InvalidateMonitor(o,entry.type,true)
+            end
+            if shown and M.Compat.interface==16001 and entry and entry.type=="debuff"
                 and entry.soundEnabled
                 and M.Compat.Bool(Safe(UnitExists,"target")) then
                 local castName=Safe(M.PetBuffs.SpellInfo,spellID)
@@ -3461,7 +3538,7 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
                     S.InvalidateMonitor(o,"debuff",true)
                 end
             end
-            if entry and (entry.type=="cooldown" or (entry.type=="blizzard" and entry.blizzardCategory~="TrackedBuff")
+            if shown and entry and (entry.type=="cooldown" or (entry.type=="blizzard" and entry.blizzardCategory~="TrackedBuff")
                 or (entry.type=="usable" and entry.soundEnabled and entry.onlyWhenTriggered))
                 and (entry.onlyWhenTriggered or (entry.soundEnabled and (entry.type=="cooldown" or entry.soundWhen=="finish")))
                 and (slot.spellID==spellID or (base and slot.spellID==base) or SpellIconID(slot)==spellID) then
@@ -3490,6 +3567,8 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
         -- Shortcut labels update via bindingRevision. Paging may change
         -- action usability, but it must not tear down a live aura timer.
         S.InvalidateMonitor(o,"cooldown",true)
+    elseif event=="PLAYER_REGEN_DISABLED" then
+        for _,kind in ipairs(auraKinds)do S.InvalidateMonitor(o,kind,true)end
     elseif event=="UNIT_AURA" then
         if unit=="target" and o.skillKinds and o.skillKinds.debuff and o.frame:IsShown()then
             TargetDebuffSoundEvent(o,castGUID)
@@ -3497,7 +3576,23 @@ function S.RefreshEvents(o,event,unit,castGUID,spellID,activation)
         for _,kind in ipairs(auraKinds)do
             if auraTypes[kind].unit==unit then S.InvalidateMonitor(o,kind)end
         end
-        if unit=="player" then S.InvalidateMonitor(o,"special")end
+        if unit=="player" then
+            local removed
+            if Readable(castGUID) and type(castGUID)=="table" and (not canaccesstable or canaccesstable(castGUID))then
+                removed=castGUID.removedAuraInstanceIDs
+            end
+            if Readable(removed) and type(removed)=="table" and (not canaccesstable or canaccesstable(removed))then
+                for _,instance in ipairs(removed)do
+                    instance=Number(instance)
+                    for _,slot in ipairs(o.skillIcons)do
+                        if instance and slot.selfCastAuraInstance==instance then
+                            slot.selfCastAuraEnd,slot.selfCastAuraInstance=nil,nil
+                        end
+                    end
+                end
+            end
+            S.InvalidateMonitor(o,"special")
+        end
         S.InvalidateMonitor(o,"cooldown")
     elseif event=="PLAYER_EQUIPMENT_CHANGED" or event=="UPDATE_SHAPESHIFT_FORM" or event=="UPDATE_SHAPESHIFT_FORMS" then
         S.InvalidateMonitor(o,"special",true)
