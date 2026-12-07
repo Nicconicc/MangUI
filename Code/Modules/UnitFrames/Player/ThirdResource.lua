@@ -21,6 +21,17 @@ local function TargetArt(index,node,name)
     node.mirror=not(source and source.mirror==true);node.mirrorY=source and source.mirrorY==true or false
     return source
 end
+-- The spark moves with the value while the mask stays on the full bar.
+function P.MaskSpark(parent,texture,fill,mask)
+    if not mask then
+        mask=parent:CreateMaskTexture()
+        texture:AddMaskTexture(mask)
+    end
+    mask:SetTexture(M:TextureFile(fill.spec.file),"CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(fill.frame)
+    M.RendererInternals.TextureCoords(mask,fill.spec)
+    return mask
+end
 -- A third bar is independent of the unit's primary power and discrete points.
 -- Future client/spec implementations register their own power source here.
 function P.Register(id,provider)

@@ -1037,6 +1037,12 @@ function R.Apply(view,design,unchanged)
         if o.fontFailed then view.fontsPending=true end
         view.ordered[#view.ordered+1]=o
     end
+    if active.playerThirdResourceSpark and active.playerThirdResourceFill
+        and (paintSet.playerThirdResourceSpark or paintSet.playerThirdResourceFill) then
+        local spark=view.nodes.playerThirdResourceSpark
+        spark.thirdResourceMask=M.ThirdResource.MaskSpark(spark.frame,spark.texture,
+            view.nodes.playerThirdResourceFill,spark.thirdResourceMask)
+    end
     EnsureMinimalUnitMenu(view,active,"player","minimalPlayerMenu","minimalHealth","minimalPower")
     EnsureMinimalUnitMenu(view,active,"target","minimalTargetMenu","minimalTargetHealth","minimalTargetPower")
     EnsureFocusMenu(view,active)

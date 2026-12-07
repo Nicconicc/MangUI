@@ -402,6 +402,7 @@ function S.InitCharacterStore()
         frame:SetScript("OnEvent",function()
             if not M.db then return end
             M:SavePlayerSkillMonitorClass()
+            M.MonitorSharing.SaveCharacterMonitors()
             MangUIUFDB=S.AccountSnapshot(M.db)
         end)
     end
@@ -712,6 +713,7 @@ function S.AccountSnapshot(db)
         end
         result[d.owner]=nil;result[d.revision]=nil
     end
+    M.MonitorSharing.RestoreAccountMonitorGroups(result)
     return result
 end
 function S.CleanCharacterSharing(config,id)

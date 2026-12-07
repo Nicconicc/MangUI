@@ -150,6 +150,9 @@ function M:RefreshCombatTargetTooltip(unitTooltip)
 end
 
 function M:StartLive()
+    if not self.MonitorSharing.CharacterMonitorsBound() and self.MonitorSharing.BindCharacterMonitors()then
+        self:Index()
+    end
     if not self.live then
         self.live=R.New(UIParent,false);self.live.root:SetFrameStrata("LOW")
         self.live.root:ClearAllPoints();self.live.root:SetPoint("CENTER",UIParent,"CENTER")

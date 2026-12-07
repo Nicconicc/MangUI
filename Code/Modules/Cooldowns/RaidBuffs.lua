@@ -48,13 +48,12 @@ function I.AvailableClasses()
     for _,info in ipairs(I.classes)do if family>=(introduced[info[1]]or 1)then result[#result+1]=info end end
     return result
 end
-local function Class()local _,class=I.Safe(UnitClass,"player");return S.ValidClass(class)and class end
 function I.AllClasses()
     local result={};for _,class in ipairs(I.classes)do result[class[1]]=true end;return result
 end
 function I.ForClass(entry,class)return entry.classes==nil or entry.classes[class]==true end
 function I.ClassMask(entry)return M.Copy(entry.classes or I.AllClasses())end
-function I.NewEntry()return {value="",alternative="",classes=I.AllClasses()}end
+function I.NewEntry()return {value="",alternative=""}end
 function I.Kind(entry)return entry.type or "buff"end
 function I.ReminderSeconds(entry)
     entry=entry.source or entry
@@ -104,15 +103,13 @@ function I.NormalizeEntries(entries)
     end
 end
 function I.Entries(group)
-    local entries={};local class=Class()
+    local entries={}
     I.NormalizeEntries(group.raidBuffs)
     for _,entry in ipairs(group.raidBuffs or {})do
-        if class and I.ForClass(entry,class)then
-            if I.Kind(entry)=="buff"then
-                if entry.value~=""or (entry.alternative or "")~=""then entries[#entries+1]=entry end
-            elseif M.WeaponEnhancements then
-                for _,rule in ipairs(M.WeaponEnhancements.Expand(entry))do entries[#entries+1]=rule end
-            end
+        if I.Kind(entry)=="buff"then
+            if entry.value~=""or (entry.alternative or "")~=""then entries[#entries+1]=entry end
+        elseif M.WeaponEnhancements then
+            for _,rule in ipairs(M.WeaponEnhancements.Expand(entry))do entries[#entries+1]=rule end
         end
     end
     return entries
@@ -136,12 +133,12 @@ function M:EnsureRaidBuffMonitor(design)
         group={id="raidBuffs",label="玩家常驻团队增益监控",kind="group",compound="raidBuffs",scope="player",unit="player",
             width=2,height=2,scale=source and source.scale or 1,scaleReference=source and (source.scaleReference or source.scale)or 1,
             point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=350,hideWithoutTarget=false,raidOnly=true,growthDirection="CENTER",
-            raidBuffs={I.NewEntry()},classBuffs={}}
+            raidBuffs={I.NewEntry()}}
         I.RestorePosition(group);design.nodes[#design.nodes+1]=group
     end
     if not I.ValidEntries(group.raidBuffs)then group.raidBuffs={}end
-    if not I.ValidEntries(group.classBuffs)then group.classBuffs={}end
-    I.NormalizeEntries(group.raidBuffs);I.NormalizeEntries(group.classBuffs)
+    I.NormalizeEntries(group.raidBuffs)
+    if I.ValidEntries(group.classBuffs)then I.NormalizeEntries(group.classBuffs)end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
     if group.raidOnly==nil then group.raidOnly=true end
     group.showGuideLines=I.GuideLinesShown(group);group.hideGuideLines=nil
@@ -158,104 +155,6 @@ function M:EnsureRaidBuffMonitor(design)
     design.nodes[#design.nodes+1]={id="raidBuffsIcons",label="玩家常驻团队增益监控",kind="raidbuffs",parent="raidBuffs",
         internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=40,height=66,autoWidth=true,
         scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=351}
-end
-local function EntryKey(entry)
-    local parts={};for _,value in ipairs({I.Kind(entry),entry.value,entry.alternative or "",entry.slot or "main"})do parts[#parts+1]=#value..":"..value end
-    return table.concat(parts,"|")
-end
-local function Configured(entry)return I.Kind(entry)~="buff"or entry.value~=""or (entry.alternative or "")~=""end
-function I.AddClassEntries(result,entries,class)
-    for _,entry in ipairs(entries or {})do
-        if Configured(entry)then
-            local match;local key=EntryKey(entry)
-            for _,prior in ipairs(result)do if EntryKey(prior)==key then match=prior;break end end
-            if match then match.classes=I.ClassMask(match);match.classes[class]=true
-            else local copy=M.Copy(entry);copy.classes={[class]=true};result[#result+1]=copy end
-        end
-    end
-end
-function I.Unify(shared,profiles)
-    local result=M.Copy(shared or {})
-    for _,entry in ipairs(result)do entry.classes=I.ClassMask(entry)end
-    for _,class in ipairs(I.classes)do I.AddClassEntries(result,profiles and profiles[class[1]],class[1])end
-    I.NormalizeEntries(result);return result
-end
-function M:SaveRaidBuffMonitorClass()
-    local db=self.db;local group=db and I.Group(db.design);if not group then return end
-    if I.ValidEntries(group.raidBuffs)then db.raidBuffsShared=M.Copy(group.raidBuffs)end
-    group.classBuffs={};db.raidBuffsUnified=true;db.raidBuffsByClass={};db.raidBuffsClass=Class()or db.raidBuffsClass
-end
-function M:BindRaidBuffMonitorClass()
-    local db=self.db;local group=I.Group(db.design);if not group then return end
-    if not db.raidBuffsUnified then
-        local shared=I.ValidEntries(db.raidBuffsShared)and db.raidBuffsShared or group.raidBuffs
-        local profiles=I.ValidProfiles(db.raidBuffsByClass)and M.Copy(db.raidBuffsByClass)or {}
-        local previous=S.ValidClass(db.raidBuffsClass)and db.raidBuffsClass or Class()
-        if previous and I.ValidEntries(group.classBuffs)then
-            local configured=false;for _,entry in ipairs(group.classBuffs)do if Configured(entry)then configured=true;break end end
-            if configured or not profiles[previous]then profiles[previous]=M.Copy(group.classBuffs)end
-        end
-        db.raidBuffsLegacyBackup=db.raidBuffsLegacyBackup or {shared=M.Copy(shared),profiles=M.Copy(profiles)}
-        db.raidBuffsShared=I.Unify(shared,profiles);db.raidBuffsUnified=true
-    end
-    group.raidBuffs=M.Copy(I.ValidEntries(db.raidBuffsShared)and db.raidBuffsShared or group.raidBuffs)
-    I.NormalizeEntries(group.raidBuffs);group.classBuffs={}
-    self:SaveRaidBuffMonitorClass()
-end
-function M:ImportRaidBuffMonitor(config)
-    local group=I.Group(self.db.design)
-    self.db.raidBuffsShared=M.Copy(config.raidBuffsShared or group.raidBuffs)
-    self.db.raidBuffsByClass=M.Copy(config.raidBuffsByClass or {})
-    self.db.raidBuffsClass=config.raidBuffsClass or Class()
-    self.db.raidBuffsUnified=config.raidBuffsUnified==true
-    self:BindRaidBuffMonitorClass()
-end
-function I.CleanSharing(config)
-    if type(config)~="table"or config.module~="raidBuffs"then return end
-    if config.format==2 then
-        if not I.ValidEntries(config.entries)then return end
-        if config.scope=="class"then
-            if not S.ValidClass(config.class)then return end
-        elseif config.scope~="all"or config.class~=nil then return end
-        local entries=M.Copy(config.entries)
-        for _,entry in ipairs(entries)do entry.classes=config.scope=="class"and {[config.class]=true}or I.ClassMask(entry)end
-        return {format=2,module="raidBuffs",scope=config.scope,class=config.class,entries=entries}
-    end
-    if config.format~=1 or not I.ValidProfiles(config.profiles)then return end
-    if config.scope=="class"then
-        if not S.ValidClass(config.class)or not config.profiles[config.class]or config.shared~=nil then return end
-        for class in pairs(config.profiles)do if class~=config.class then return end end
-        local entries={};I.AddClassEntries(entries,config.profiles[config.class],config.class)
-        return {format=2,module="raidBuffs",scope="class",class=config.class,entries=entries,legacy=true}
-    end
-    if config.scope~="all"or config.class~=nil or not I.ValidEntries(config.shared)then return end
-    local entries=I.Unify(config.shared,config.profiles);if not I.ValidEntries(entries)then return end
-    return {format=2,module="raidBuffs",scope="all",entries=entries}
-end
-function M:ExportRaidBuffSharing()
-    self:SaveRaidBuffMonitorClass();local entries={}
-    for _,entry in ipairs(self.db.raidBuffsShared or {})do
-        local copy=M.Copy(entry);copy.classes=I.ClassMask(entry);entries[#entries+1]=copy
-    end
-    return {format=2,module="raidBuffs",scope="all",entries=entries}
-end
-function M:ApplyRaidBuffSharing(config)
-    local group=self.byID.raidBuffs;local entries
-    if config.scope=="all"then entries=M.Copy(config.entries)
-    else
-        local result={}
-        for _,entry in ipairs(group.raidBuffs)do
-            local copy=M.Copy(entry);local was=I.ForClass(copy,config.class);copy.classes=I.ClassMask(copy)
-            local universal=true;for _,class in ipairs(I.classes)do if not copy.classes[class[1]]then universal=false;break end end
-            if not(config.legacy and universal)then copy.classes[config.class]=nil end
-            local enabled=false;for _,state in pairs(copy.classes)do if state then enabled=true;break end end
-            if not was or enabled then result[#result+1]=copy end
-        end
-        I.AddClassEntries(result,config.entries,config.class);entries=result
-    end
-    if not I.ValidEntries(entries)then return false,"配置字符串无效或已损坏，请检查是否完整复制。"end
-    group.raidBuffs=entries
-    self:EnsureRaidBuffMonitor(self.db.design);self:Commit();return true
 end
 function I.ResolveValue(value,exact)
     value=S.Input(value)

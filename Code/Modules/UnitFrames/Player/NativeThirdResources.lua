@@ -162,6 +162,7 @@ local function ConfigureArt(q,item)
         item.sparkFrame:SetPoint("CENTER",item.fillTexture,n.reverse and "LEFT"or"RIGHT",s.x or 0,s.y or 0)
         item.sparkFrame:SetAlpha(s.alpha or 1)
         item.spark:SetTexture(M:TextureFile(s.file));item.spark:SetBlendMode(s.blend or "ADD");item.spark:SetVertexColor(unpack(s.color))
+        item.sparkMask=P.MaskSpark(item.sparkFrame,item.spark,fill,item.sparkMask)
     end
     button:ClearApplicationBar();button:ClearApplicationCount();button:ClearDurationBar();button:ClearDurationText()
     if q.kind=="flurry"then

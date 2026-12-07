@@ -279,7 +279,11 @@ function M:ShowConfigStringDialog(mode,scope,customSkill)
         dialog.title:SetText("导入配置")
         dialog.hint:SetText(scope and (scope:sub(1,5)=="other"and "粘贴其他监控配置字符串；仅更新当前角色的监控设置。"or "粘贴技能监控配置字符串；仅更新当前角色的监控设置。")or "粘贴配置字符串；模块配置更新当前监控设置，整体配置更新全部设置。")
         if scope and scope:sub(1,8)=="received"then dialog.hint:SetText("粘贴队友Buff监控配置字符串；所有职业共用。")end
-        if monitor then dialog.hint:SetText("粘贴此模块配置字符串；单职业仅更新对应职业，全职业包含通用设置。")end
+        if monitor then
+            dialog.hint:SetText(M.MonitorSharing.IsCharacterMonitor(monitor)
+                and self:SettingTooltip("导入当前角色监控")
+                or "粘贴此模块配置字符串；单职业仅更新对应职业，全职业包含通用设置。")
+        end
         if customSkill then dialog.hint:SetText(self:SettingTooltip("导入自定义图标配置"))end
         dialog.action:SetText("确认导入");dialog.edit:SetText("")
     end

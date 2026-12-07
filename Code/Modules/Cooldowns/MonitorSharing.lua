@@ -3,19 +3,24 @@ local H={};M.MonitorSharing=H
 local S=M.PlayerSkillMonitor
 local definitions={
     raidVulnerability={api=M.RaidVulnerability,shared="raidVulnerabilityShared",profiles="raidVulnerabilityByClass",class="raidVulnerabilityClass",list="raidVulnerability",own="classVulnerabilities",save="SaveRaidVulnerabilityClass",ensure="EnsureRaidVulnerability"},
-    raidBuffs={api=M.RaidBuffMonitor,shared="raidBuffsShared",profiles="raidBuffsByClass",class="raidBuffsClass",list="raidBuffs",own="classBuffs",save="SaveRaidBuffMonitorClass",ensure="EnsureRaidBuffMonitor"},
-    commonItems={api=M.CommonItems,shared="commonItemsShared",profiles="commonItemsByClass",class="commonItemsClass",list="commonItems",own="classItems",save="SaveCommonItemsClass",ensure="EnsureCommonItems"},
+    raidBuffs={api=M.RaidBuffMonitor,shared="raidBuffsShared",profiles="raidBuffsByClass",class="raidBuffsClass",list="raidBuffs",own="classBuffs",ensure="EnsureRaidBuffMonitor"},
+    commonItems={api=M.CommonItems,shared="commonItemsShared",profiles="commonItemsByClass",class="commonItemsClass",list="commonItems",own="classItems",ensure="EnsureCommonItems"},
 }
+local characterIDs={"commonItems","raidBuffs"}
+function H.IsCharacterMonitor(id)return id=="commonItems"or id=="raidBuffs"end
 local function CurrentClass()
     local _,class=M.RaidBuffMonitor.Safe(UnitClass,"player")
     return S.ValidClass(class)and class
 end
 local function Configured(d,entry)
-    return d.api.Kind(entry)=="equipment"or entry.value~=""or (entry.alternative or "")~=""or (entry.createSpell or "")~=""
+    local kind=d.api.Kind(entry)
+    return kind=="equipment"or (d.list=="raidBuffs"and kind~="buff")
+        or entry.value~=""or (entry.alternative or "")~=""or (entry.createSpell or "")~=""
 end
 local function EntryKey(d,entry)
     local parts={}
-    for _,value in ipairs({d.api.Kind(entry),d.api.Unit and d.api.Unit(entry) or "",entry.value,entry.alternative or "",entry.createSpell or "",tostring(entry.slot or 13)})do parts[#parts+1]=#value..":"..value end
+    local defaultSlot=d.list=="raidBuffs"and "main"or 13
+    for _,value in ipairs({d.api.Kind(entry),d.api.Unit and d.api.Unit(entry) or "",entry.value,entry.alternative or "",entry.createSpell or "",tostring(entry.slot or defaultSlot)})do parts[#parts+1]=#value..":"..value end
     return table.concat(parts,"|")
 end
 function H.AddClassEntries(d,result,entries,class)
@@ -58,6 +63,117 @@ function H.ImportUnified(id,config)
     db[d.shared]=M.Copy(config[d.shared]or group[d.list]);db[d.profiles]=M.Copy(config[d.profiles]or {})
     db[d.class]=config[d.class]or CurrentClass();db[id.."Unified"]=config[id.."Unified"]==true
     H.BindUnified(id)
+end
+local characterSettings={"enabled","alpha","scale","scaleReference","hideWithoutTarget","raidOnly",
+    "growthDirection","skillIconScale","skillIconSpacing","showGuideLines","showGuideText",
+    "guideLineLength","guideHorizontalLength","guideOpacity","guideFontSize","guideFontPath","guideText"}
+local function CopySettings(from,to)
+    for _,key in ipairs(characterSettings)do to[key]=from[key] end
+    return to
+end
+local function EntriesForCharacter(entries)
+    local class=CurrentClass()
+    local result={}
+    for _,entry in ipairs(entries or {})do
+        if M.RaidBuffMonitor.ForClass(entry,class)then
+            local copy=M.Copy(entry);copy.classes=nil;result[#result+1]=copy
+        end
+    end
+    return result
+end
+local function LegacyEntries(id,d,config,group)
+    local shared=d.api.ValidEntries(config[d.shared])and config[d.shared]or group[d.list]
+    if config[id.."Unified"] then return shared end
+    local profiles=d.api.ValidProfiles(config[d.profiles])and M.Copy(config[d.profiles])or {}
+    local previous=S.ValidClass(config[d.class])and config[d.class]or CurrentClass()
+    if previous and d.api.ValidEntries(group[d.own]) then
+        local configured=false
+        for _,entry in ipairs(group[d.own])do if Configured(d,entry)then configured=true;break end end
+        if configured then profiles[previous]=group[d.own] end
+    end
+    return next(profiles) and H.Unify(d,shared,profiles) or shared
+end
+local function CharacterMonitorData(d,group,entries)
+    return {entries=EntriesForCharacter(entries or group[d.list]),settings=CopySettings(group,{})}
+end
+local function LoadCharacterMonitor(d,group,data)
+    if type(data.settings)=="table"then CopySettings(data.settings,group) end
+    group[d.list]=EntriesForCharacter(data.entries)
+    group[d.own]=nil
+end
+local function RemoveLegacyFields(d,group)
+    for _,entry in ipairs(group[d.list])do
+        if entry.classes~=nil then
+            group[d.list]=EntriesForCharacter(group[d.list])
+            break
+        end
+    end
+    group[d.own]=nil
+end
+local accountDB,accountGroups,boundProfile
+function H.CharacterMonitorsBound()
+    return boundProfile~=nil and accountDB==M.db and M.characterDB==MangUICharacterDB
+        and M.characterDB.sharedDesign==boundProfile
+end
+function H.BindCharacterMonitors(imported)
+    if not CurrentClass() or not S.CurrentCharacter()then return end
+    local db=M.db
+    local profile=M.DisplayModes.CharacterProfile(S.InitCharacterStore())
+    if accountDB~=db then
+        accountDB=db;accountGroups={}
+        -- Freeze the account defaults so each character can migrate on first login.
+        for _,id in ipairs(characterIDs)do
+            local d=definitions[id]
+            accountGroups[id]={design=M.Copy(d.api.Group(db.design)),moduleDefaults=M.Copy(d.api.Group(db.moduleDefaults))}
+        end
+    end
+    boundProfile=profile
+    for _,id in ipairs(characterIDs)do
+        local d=definitions[id]
+        M[d.ensure](M,db.design);M[d.ensure](M,db.moduleDefaults)
+        local group,defaults=d.api.Group(db.design),d.api.Group(db.moduleDefaults)
+        local store=not imported and profile.monitors[id]
+        if type(store)~="table"or not d.api.ValidEntries(store.entries)then
+            local source=imported and group or accountGroups[id].design or group
+            store=CharacterMonitorData(d,source,LegacyEntries(id,d,imported or db,source))
+            profile.monitors[id]=store
+        end
+        if type(store.defaults)~="table"or not d.api.ValidEntries(store.defaults.entries)then
+            store.defaults=CharacterMonitorData(d,not imported and accountGroups[id].moduleDefaults or defaults)
+        end
+        LoadCharacterMonitor(d,group,store)
+        LoadCharacterMonitor(d,defaults,store.defaults)
+        M[d.ensure](M,db.design);M[d.ensure](M,db.moduleDefaults)
+    end
+    return true
+end
+function H.SaveCharacterMonitors()
+    if not H.CharacterMonitorsBound() then return end
+    local db=M.db
+    for _,id in ipairs(characterIDs)do
+        local d=definitions[id]
+        local group,defaults=d.api.Group(db.design),d.api.Group(db.moduleDefaults)
+        if group and d.api.ValidEntries(group[d.list]) and defaults and d.api.ValidEntries(defaults[d.list])then
+            RemoveLegacyFields(d,group);RemoveLegacyFields(d,defaults)
+            boundProfile.monitors[id]={
+                entries=M.Copy(group[d.list]),settings=CopySettings(group,{}),
+                defaults={entries=M.Copy(defaults[d.list]),settings=CopySettings(defaults,{})},
+            }
+        end
+    end
+end
+function H.RestoreAccountMonitorGroups(snapshot)
+    if accountDB~=M.db then return end
+    for _,id in ipairs(characterIDs)do
+        local d=definitions[id]
+        for _,key in ipairs({"design","moduleDefaults"})do
+            local group=d.api.Group(snapshot[key]);local legacy=accountGroups[id][key]
+            if group and legacy then
+                CopySettings(legacy,group)
+                group[d.list],group[d.own]=M.Copy(legacy[d.list]),M.Copy(legacy[d.own])
+            end
+        end
+    end
 end
 function H.BuildClassControls(row,flush,editable)
     local W=M.Widgets;local I=M.RaidBuffMonitor
@@ -209,9 +325,14 @@ function H.ApplyCustomSkill(input,context)
     return true
 end
 local function Clean(config)
-    if type(config)=="table"and config.module=="raidBuffs"then return M.RaidBuffMonitor.CleanSharing(config)end
     if type(config)~="table"then return end
     local d=definitions[config.module];if not d then return end
+    if config.format==3 and H.IsCharacterMonitor(config.module)then
+        if not d.api.ValidEntries(config.entries) or config.scope~=nil or config.class~=nil then return end
+        local entries=M.Copy(config.entries)
+        for _,entry in ipairs(entries)do if entry.classes~=nil then return end end
+        return {format=3,module=config.module,entries=entries}
+    end
     if config.format==2 then
         if not d.api.ValidEntries(config.entries)then return end
         if config.scope=="class"then if not S.ValidClass(config.class)then return end
@@ -232,7 +353,11 @@ local function Clean(config)
 end
 function M:ExportMonitorString(id,all)
     local d=definitions[id];if not d then return end
-    if id=="raidBuffs"then local config=self:ExportRaidBuffSharing();return config and H.Encode("!MUM1:",config)end
+    if H.IsCharacterMonitor(id)then
+        local group=d.api.Group(self.db.design)
+        local config=group and Clean({format=3,module=id,entries=EntriesForCharacter(group[d.list])})
+        return config and H.Encode("!MUM1:",config)
+    end
     self[d.save](self)
     local config=Clean({format=2,module=id,scope="all",entries=self.db[d.shared]or {}})
     if config then return H.Encode("!MUM1:",config)end
@@ -246,7 +371,16 @@ function M:ApplyMonitorString(input,id)
     local config=self:ImportMonitorString(input,id)
     if not config then return false,"配置字符串无效或已损坏，请检查是否完整复制。"end
     local d=definitions[config.module];if d.api.FlushEditor then d.api.FlushEditor()end
-    if config.module=="raidBuffs"then return self:ApplyRaidBuffSharing(config)end
+    if H.IsCharacterMonitor(config.module)then
+        local entries=EntriesForCharacter(config.entries)
+        if config.format~=3 and (config.class and config.class~=CurrentClass() or #entries==0 and #config.entries>0)then
+            return false,"旧版配置中没有当前职业的监控列表，未导入。"
+        end
+        local group=self.byID[config.module]
+        group[d.list]=entries
+        if self.editor then self.editor.skillEntry=nil end
+        self[d.ensure](self,self.db.design);self:Commit();return true
+    end
     self[d.save](self)
     local group=self.byID[config.module];local entries
     if config.scope=="all"then entries=M.Copy(config.entries)
@@ -275,6 +409,10 @@ function H.BuildControls(e,parent,id,flush)
     right:SetPoint("LEFT",frame.title,"RIGHT",8,0);right:SetPoint("RIGHT",frame,"TOPRIGHT",0,12)
     frame.exportAll=W.Button(frame,"导出配置",150,function()flush();M:ShowConfigStringDialog("export",id.."All")end)
     frame.import=W.Button(frame,"导入配置",150,function()flush();M:ShowConfigStringDialog("import",id)end)
+    if H.IsCharacterMonitor(id)then
+        W.SetControlTooltip(frame.exportAll,"导出配置",function()return M:SettingTooltip("导出当前角色监控")end)
+        W.SetControlTooltip(frame.import,"导入配置",function()return M:SettingTooltip("导入当前角色监控")end)
+    end
     frame.buttons={frame.exportAll,frame.import}
     for _,button in ipairs(frame.buttons)do button:SetHoverTextColor(1,.82,0)end
     e[id.."Sharing"]=frame

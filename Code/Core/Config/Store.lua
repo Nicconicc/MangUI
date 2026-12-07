@@ -305,10 +305,9 @@ function M:InitStore()
 end
 function M:BindDesignMonitors()
     if self.BindPlayerSkillMonitorClass then self:BindPlayerSkillMonitorClass()end
-    if self.BindCommonItemsClass then self:BindCommonItemsClass()end
+    self.MonitorSharing.BindCharacterMonitors()
     if self.BindRaidVulnerabilityClass then self:BindRaidVulnerabilityClass()end
     if self.BindReceivedBuffs then self:BindReceivedBuffs()end
-    if self.BindRaidBuffMonitorClass then self:BindRaidBuffMonitorClass()end
 end
 function M:Index(editing)
     -- A numeric/color edit keeps the existing node objects. Loading, importing,
@@ -461,10 +460,9 @@ function M:FlushCommit()
 end
 function M:SaveDesignMonitors()
     if self.SavePlayerSkillMonitorClass then self:SavePlayerSkillMonitorClass()end
-    if self.SaveCommonItemsClass then self:SaveCommonItemsClass()end
+    self.MonitorSharing.SaveCharacterMonitors()
     if self.SaveRaidVulnerabilityClass then self:SaveRaidVulnerabilityClass()end
     if self.SaveReceivedBuffs then self:SaveReceivedBuffs()end
-    if self.SaveRaidBuffMonitorClass then self:SaveRaidBuffMonitorClass()end
 end
 function M:Commit()
     self:SaveDesignMonitors()

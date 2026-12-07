@@ -89,7 +89,6 @@ function I.BuildControls(e,parent)
                             PreviewIcon(self)
                         end
                     end)
-                    M.MonitorSharing.BuildClassControls(row,Flush,function()return Editable(row)end)
                     local function Visibility(label,key,y)
                         local check=W.VisibilityCheck(row,label,function()
                             return row.entry and row.entry[key]
@@ -100,10 +99,10 @@ function I.BuildControls(e,parent)
                         check:SetPoint("TOPLEFT",-4,y)
                         return check
                     end
-                    row.combatVisibility=Visibility("仅战斗时显示","combatVisibility",-137)
-                    row.bossVisibility=Visibility("仅首领战时显示","bossVisibility",-172)
+                    row.combatVisibility=Visibility("仅战斗时显示","combatVisibility",-99)
+                    row.bossVisibility=Visibility("仅首领战时显示","bossVisibility",-134)
                 end
-                row.owner,row.entry=group,entry;row:SetSize(width,200);row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-40)
+                row.owner,row.entry=group,entry;row:SetSize(width,162);row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-40)
                 local equipment=I.Kind(entry)=="equipment";local dropWidth=(width-16)/2
                 row.type:ClearAllPoints();row.type:SetPoint("TOPLEFT",0,-10);row.type:SetWidth(dropWidth);row.type:SetValue(I.Kind(entry))
                 row.slot:ClearAllPoints();row.slot:SetPoint("TOPRIGHT",0,-10);row.slot:SetWidth(dropWidth);row.slot:SetValue(tostring(entry.slot or 13));row.slot:SetShown(equipment)
@@ -121,7 +120,6 @@ function I.BuildControls(e,parent)
                     if not row.create:HasFocus()then W.SetInputValue(row.create,entry.createSpell)end
                 end
                 row.item.placeholder:SetShown(not equipment and row.item:GetText()=="")
-                M.MonitorSharing.RefreshClassControls(row,entry,width)
                 row.combatVisibility:SetVisibilityState(entry.combatVisibility)
                 row.bossVisibility:SetVisibilityState(entry.bossVisibility)
                 PreviewIcon(row);row:Show()

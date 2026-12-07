@@ -32,11 +32,8 @@ end
 local function AppendIndex(group,rowCount)
     local entries=group.commonItems
     if rowCount==0 then
-        local _,class=Safe(UnitClass,"player")
-        if not Readable(class) or type(class)~="string" then return end
         for i,entry in ipairs(entries) do
-            if I.Kind(entry)=="item" and entry.value=="" and entry.createSpell==""
-                and M.RaidBuffMonitor.ForClass(entry,class) then return i end
+            if I.Kind(entry)=="item" and entry.value=="" and entry.createSpell=="" then return i end
         end
     end
     if #entries<4096 then return #entries+1 end
@@ -62,7 +59,6 @@ local function ReceiveItem(view,o,button)
     local entry=I.NewEntry()
     entry.value=value
     if previous then
-        entry.classes=previous.classes
         entry.combatVisibility,entry.bossVisibility=previous.combatVisibility,previous.bossVisibility
     end
     entries[index]=entry

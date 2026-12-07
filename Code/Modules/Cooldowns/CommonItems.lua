@@ -36,9 +36,9 @@ function I.Group(design)
     for _,node in ipairs(design and design.nodes or {})do if node.id=="commonItems"then return node end end
 end
 function I.Entries(group)
-    local entries={};local _,class=I.Safe(UnitClass,"player")
+    local entries={}
     for _,entry in ipairs(group.commonItems or {})do
-        if class and (entry.classes==nil or entry.classes[class]==true)and (I.Kind(entry)=="equipment"or entry.value~="")then entries[#entries+1]=entry end
+        if I.Kind(entry)=="equipment"or entry.value~=""then entries[#entries+1]=entry end
     end
     return entries
 end
@@ -61,11 +61,10 @@ function M:EnsureCommonItems(design)
         group={id="commonItems",label="常用物品监控",kind="group",compound="commonItems",scope="player",unit="player",
             width=2,height=2,scale=source and source.scale or 1,scaleReference=source and (source.scaleReference or source.scale)or 1,
             point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=355,hideWithoutTarget=false,growthDirection="CENTER",
-            commonItems={I.NewEntry()},classItems={}}
+            commonItems={I.NewEntry()}}
         I.RestorePosition(group);design.nodes[#design.nodes+1]=group
     end
     if not I.ValidEntries(group.commonItems)then group.commonItems={}end
-    if not I.ValidEntries(group.classItems)then group.classItems={}end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
     group.growthDirection=S.Direction(group)
     S.EnsureIconAppearance(group)
@@ -74,10 +73,6 @@ function M:EnsureCommonItems(design)
         internal=true,locked=true,scope="player",unit="player",x=0,y=0,width=40,height=66,autoWidth=true,
         scale=1,point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=356}
 end
-local function Class()local _,class=I.Safe(UnitClass,"player");return S.ValidClass(class)and class end
-function M:SaveCommonItemsClass()M.MonitorSharing.SaveUnified("commonItems")end
-function M:BindCommonItemsClass()M.MonitorSharing.BindUnified("commonItems")end
-function M:ImportCommonItems(config)M.MonitorSharing.ImportUnified("commonItems",config)end
 local function ItemID(value)
     local id=tonumber(value)or (type(value)=="string"and tonumber(value:match("item:(%d+)")))
     return id and id>0 and id%1==0 and id<=1000000000 and id or nil

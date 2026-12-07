@@ -115,7 +115,7 @@ function I.BuildControls(e,parent)
             row.early=W.Check(row,"少于该时间提前显示",function(value)
                 Flush();if Editable(row)then row.entry.earlyWarning=value==true;M:Commit()end
             end)
-            row.early:SetPoint("TOPLEFT",-4,-148)
+            row.early:SetPoint("TOPLEFT",-4,-110)
             row.minutes=W.Edit(row,72);row.minutes:SetMaxLetters(8);row.minutes:SetAutoFocus(false)
             row.inputs[#row.inputs+1]=row.minutes
             W.SetControlTooltip(row.minutes,"分钟","少于该时间提前显示")
@@ -136,7 +136,6 @@ function I.BuildControls(e,parent)
             row.minutesLabel=W.Label(row,"分钟");row.minutesLabel:SetPoint("LEFT",row.minutes,"RIGHT",6,0)
             row.refreshOptions=M.PlayerOtherMonitor.BuildAuraOptions(row,false,function()return row.entry end,
                 function()return Editable(row)end,Flush)
-            M.MonitorSharing.BuildClassControls(row,Flush,function()return Editable(row)end)
         end
         row.owner,row.entry=group,entry;row:SetSize(width,218)
         local kind=I.Kind(entry);local weapon=kind~="buff";local dw=(width-16)/2
@@ -167,11 +166,10 @@ function I.BuildControls(e,parent)
         row.item.placeholder:SetShown(W.InputValue(row.item)=="")
         row.alternative.placeholder:SetShown(W.InputValue(row.alternative)=="")
         row.early:SetChecked(entry.earlyWarning==true)
-        row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-147)
+        row.minutes:ClearAllPoints();row.minutes:SetPoint("TOPLEFT",width*.57,-109)
         row.minutes:SetShown(entry.earlyWarning==true);row.minutesLabel:SetShown(entry.earlyWarning==true)
         if not row.minutes:HasFocus()then row.minutes:SetText(tostring(entry.earlyMinutes or 3))end
-        M.MonitorSharing.RefreshClassControls(row,entry,width,-111)
-        local bottom=row.refreshOptions(entry,182)
+        local bottom=row.refreshOptions(entry,144)
         row:SetHeight(bottom+34)
         PreviewIcon(row)
         return bottom+74

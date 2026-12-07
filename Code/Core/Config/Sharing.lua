@@ -329,11 +329,6 @@ function M:ApplyPlayerSkillMonitorString(input,id)
     self:Commit();return true
 end
 function M:ExportConfigString()
-    self:SavePlayerSkillMonitorClass()
-    self:SaveCommonItemsClass()
-    self:SaveReceivedBuffs()
-    self:SaveRaidBuffMonitorClass()
-    self:SaveRaidVulnerabilityClass()
     local ok,result=pcall(function()
         local serializer,deflate=Libraries()
         self:SaveDesignMonitors()
@@ -343,6 +338,9 @@ function M:ExportConfigString()
             if node.id=="playerSkillMonitor" or node.id=="playerSkillMonitor2" then node.monitors={} end
         end
         inactive.otherMonitorEquipmentTimers=nil
+        for _,id in ipairs({"commonItems","raidBuffs"})do
+            inactive[id.."Shared"],inactive[id.."ByClass"],inactive[id.."Class"],inactive[id.."Unified"]=nil,nil,nil,nil
+        end
         for _,prefix in ipairs({"playerSkillMonitor","playerOtherMonitor"}) do
             inactive[prefix.."sByCharacter"]=nil
             inactive[prefix.."Character"]=nil
@@ -356,12 +354,8 @@ function M:ExportConfigString()
             clientFontScale=self.db.clientFontScale,
             useGlobalFont=self.db.useGlobalFont,globalFontPath=self.db.globalFontPath,globalFontName=self.db.globalFontName,
             characterMonitors=self.PlayerSkillMonitor.ExportCharacterSettings(),
-            commonItemsShared=self.db.commonItemsShared,commonItemsByClass=self.db.commonItemsByClass,commonItemsClass=self.db.commonItemsClass,
             receivedBuffsShared=self.db.receivedBuffsShared,
-            raidBuffsUnified=self.db.raidBuffsUnified==true,
-            commonItemsUnified=self.db.commonItemsUnified==true,
             raidVulnerabilityUnified=self.db.raidVulnerabilityUnified==true,
-            raidBuffsShared=self.db.raidBuffsShared,raidBuffsByClass=self.db.raidBuffsByClass,raidBuffsClass=self.db.raidBuffsClass,
             raidVulnerabilityShared=self.db.raidVulnerabilityShared,raidVulnerabilityByClass=self.db.raidVulnerabilityByClass,raidVulnerabilityClass=self.db.raidVulnerabilityClass,
             otherMonitorEquipmentOverrides=self.db.otherMonitorEquipmentOverrides,
             displayMode=self.db.displayMode,inactiveDesign=inactive,attackVoiceID=self.AttackVoice.SelectedVoice(),
@@ -430,9 +424,8 @@ function M:ApplyConfigString(input)
         self.DisplayModes.RecoverSkillAppearance(self.db,recovered)
     end
     self:ImportPlayerSkillMonitorClasses(config)
-    self:ImportCommonItems(config)
+    self.MonitorSharing.BindCharacterMonitors(config)
     self:ImportReceivedBuffs(config)
-    self:ImportRaidBuffMonitor(config)
     self:ImportRaidVulnerability(config)
     self.db.language=config.language;self.db.minimap=config.minimap;self.db.hideBlizzard=config.hideBlizzard
     self.db.hideWithoutTarget=config.hideWithoutTarget
