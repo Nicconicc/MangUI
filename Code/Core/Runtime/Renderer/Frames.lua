@@ -508,6 +508,21 @@ local function EnsureFocusMenu(view,active)
     elseif view.focusMenu:GetParent()~=group.frame then view.focusMenu:SetParent(group.frame) end
     if not view.focusMenuRegistered then RegisterUnitWatch(view.focusMenu);view.focusMenuRegistered=true end
 end
+local function EnsureUnitPingRegions(view,active)
+    if view.preview or not C.UnitPingSupported()then return end
+    -- The shared portrait switches between two independently visible nodes.
+    for _,id in ipairs({"wa88b1376baa","wa0b0b0540c7"})do
+        local portrait=active[id] and view.nodes[id]
+        if portrait and not portrait.pingRegion then
+            portrait.pingRegion=C.CreateUnitPingRegion(portrait.frame,active[id].unit)
+            portrait.pingRegion:SetAllPoints(portrait.frame)
+        end
+    end
+    if active.bossFrames and not view.bossPing then
+        view.bossPing=C.CreateUnitPingRegion(view.nodes.bossFrames.frame,"target")
+        view.bossPing:Hide()
+    end
+end
 -- Rebuild glyph runs when reapplying a face, even if the text did not change.
 -- A failed startup load keeps the chosen face and can recover after login.
 local function ApplyTextFont(view,o,force)
@@ -1046,6 +1061,7 @@ function R.Apply(view,design,unchanged)
     EnsureMinimalUnitMenu(view,active,"player","minimalPlayerMenu","minimalHealth","minimalPower")
     EnsureMinimalUnitMenu(view,active,"target","minimalTargetMenu","minimalTargetHealth","minimalTargetPower")
     EnsureFocusMenu(view,active)
+    EnsureUnitPingRegions(view,active)
     if M.AttackProgress then M.AttackProgress.Configure(view) end
     if M.AttackVoice then M.AttackVoice.Configure(view) end
     -- Parenting/entry-animation frames can shift descendants' native levels.

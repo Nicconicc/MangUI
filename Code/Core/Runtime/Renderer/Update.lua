@@ -75,6 +75,16 @@ function R.UpdateUnitMenuBounds(view)
             button:SetSize(math.max(1,width),math.max(1,height))
         end
     end
+    if view.bossPing and geometry.bossFrames then
+        local l,b,r,t=M.BossFrames.VisibleBounds(geometry,byID)
+        if l then
+            local g=geometry.bossFrames
+            local ping=view.bossPing
+            ping:ClearAllPoints()
+            ping:SetPoint("CENTER",ping:GetParent(),"CENTER",((l+r)/2-g.x)/g.s,((b+t)/2-g.y)/g.s)
+            ping:SetSize((r-l)/g.s,(t-b)/g.s)
+        end
+    end
     local target=view.minimalTargetMenu
     R.SyncMinimalTargetHover(view,target and target:IsVisible() and C.MouseOver(target))
     view.menuBoundsGeneration=view.applyGeneration

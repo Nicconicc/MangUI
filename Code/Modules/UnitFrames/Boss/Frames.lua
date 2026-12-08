@@ -235,6 +235,7 @@ function B.Visibility(view,o,state)
         o.bossWanted=wanted
     end
     o.frame:SetShown(wanted or o.bossExiting~=nil)
+    if view.bossPing and view.bossPing:IsShown()~=wanted then view.bossPing:SetShown(wanted)end
 end
 function B.Animate(view)
     view.bossAnimating=false

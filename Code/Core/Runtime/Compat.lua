@@ -486,12 +486,35 @@ function C.Auras(unit,filter,count,out,hideUntimed,onlyPlayer,strictTiming,sortB
     for i=used,count+1,-1 do result[i]=nil end
     return result
 end
+function C.UnitPingSupported()
+    return (C.retail or C.interface==16001) and type(Mixin)=="function"
+        and type(PingableType_UnitFrameMixin)=="table"
+end
+local function UnitPing(frame,unit)
+    if not C.UnitPingSupported()then return end
+    -- Older unit-frame mixins resolve the unit from this field.
+    frame.unit=unit
+    if not frame.manguiUnitPing then
+        Mixin(frame,PingableType_UnitFrameMixin)
+        frame.IsPingable=true
+        frame:SetAttribute("ping-receiver",true)
+        frame.manguiUnitPing=true
+    end
+end
+function C.CreateUnitPingRegion(parent,unit)
+    if not C.UnitPingSupported()then return end
+    local region=CreateFrame("Frame",nil,parent)
+    region:EnableMouse(false)
+    UnitPing(region,unit)
+    return region
+end
 function C.Menu(button,unit)
     button:SetAttribute("*type2","togglemenu")
     button:SetAttribute("useOnKeyDown",false)
     button:RegisterForClicks("AnyUp")
     -- SecureUnitButtonTemplate handles the unit context menu on both clients.
     button:SetAttribute("unit",unit);button:SetAttribute("*type1","target")
+    UnitPing(button,unit)
     if unit=="player" or unit=="pet" then button:SetAttribute("toggleForVehicle",true) end
     if C.retail then
         -- Keep the retail menu action on a separate secure action button.
