@@ -52,6 +52,12 @@ end
 function U.Clear()
     U.Suspend();U.sessions={};U.UpdateButton()
 end
+function U.ClearModules(...)
+    for _,id in ipairs({...})do
+        if U.session and U.session.module==id then U.Suspend()end
+        U.sessions[id]=nil
+    end
+end
 function U.Sync()
     if U.syncing or(U.session and U.session.finishing)then U.UpdateButton();return end
     local key,module=Context()

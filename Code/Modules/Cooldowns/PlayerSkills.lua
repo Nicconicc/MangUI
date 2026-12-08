@@ -747,11 +747,19 @@ function S.ApplyCharacterSharing(id,config)
 end
 function S.RefreshProfileBindings()
     local key=S.CurrentProfile();local db=M.db
-    if not key or not db or (S.IsProfileBound("playerSkillMonitor")and S.IsProfileBound("playerSkillMonitor2"))then return false end
-    local panel=M.editor and M.editor.skillMonitorPanel
-    if panel and panel.edit then panel.edit:ClearFocus() end
-    if M.editor then M.editor.skillEntry=nil end
-    M:BindPlayerSkillMonitorClass();M:Commit();return true
+    if not key or not db then return false end
+    local skillsChanged=not (S.IsProfileBound("playerSkillMonitor")and S.IsProfileBound("playerSkillMonitor2"))
+    local H=M.MonitorSharing
+    local monitorsChanged=not H.CharacterMonitorsBound()
+    if not skillsChanged and not monitorsChanged then return false end
+    M.DisplayModes.FlushEditors()
+    if monitorsChanged then
+        if M.EditorUndo then M.EditorUndo.ClearModules("commonItems","raidBuffs")end
+        monitorsChanged=H.BindCharacterMonitors()
+    end
+    if skillsChanged then M:BindPlayerSkillMonitorClass()end
+    if not skillsChanged and not monitorsChanged then return false end
+    M:Commit();return true
 end
 function M:SavePlayerSkillMonitorClass()
     for _,id in ipairs(characterModules)do S.SaveCharacter(id) end

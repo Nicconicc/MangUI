@@ -64,11 +64,14 @@ function H.ImportUnified(id,config)
     db[d.class]=config[d.class]or CurrentClass();db[id.."Unified"]=config[id.."Unified"]==true
     H.BindUnified(id)
 end
-local characterSettings={"enabled","alpha","scale","scaleReference","hideWithoutTarget","raidOnly",
-    "growthDirection","skillIconScale","skillIconSpacing","showGuideLines","showGuideText",
-    "guideLineLength","guideHorizontalLength","guideOpacity","guideFontSize","guideFontPath","guideText"}
+local characterSettings={
+    enabled="boolean",alpha="number",scale="number",scaleReference="number",hideWithoutTarget="boolean",raidOnly="boolean",
+    growthDirection="string",skillIconScale="number",skillIconSpacing="number",showGuideLines="boolean",showGuideText="boolean",
+    guideLineLength="number",guideHorizontalLength="number",guideOpacity="number",guideFontSize="number",
+    guideFontPath="string",guideText="string",
+}
 local function CopySettings(from,to)
-    for _,key in ipairs(characterSettings)do to[key]=from[key] end
+    for key in pairs(characterSettings)do to[key]=from[key] end
     return to
 end
 local function EntriesForCharacter(entries)
@@ -110,15 +113,24 @@ local function RemoveLegacyFields(d,group)
     end
     group[d.own]=nil
 end
-local accountDB,accountGroups,boundProfile
-function H.CharacterMonitorsBound()
+local accountDB,accountGroups,boundProfile,boundTalent
+local function SameCharacterStore()
     return boundProfile~=nil and accountDB==M.db and M.characterDB==MangUICharacterDB
-        and M.characterDB.sharedDesign==boundProfile
+        and M.characterDB and M.characterDB.sharedDesign==boundProfile
+end
+function H.CharacterMonitorsBound()
+    return SameCharacterStore() and boundTalent==S.TalentContext()
+end
+local function TalentData(store,talent)
+    local spec=talent:match("^(spec:%d+):loadout:%d+$")
+    return store.profiles[talent] or (spec and store.profiles[spec])
 end
 function H.BindCharacterMonitors(imported)
     if not CurrentClass() or not S.CurrentCharacter()then return end
     local db=M.db
     local profile=M.DisplayModes.CharacterProfile(S.InitCharacterStore())
+    local talent=S.TalentContext()
+    if not imported and boundTalent~=talent then H.SaveCharacterMonitors() end
     if accountDB~=db then
         accountDB=db;accountGroups={}
         -- Freeze the account defaults so each character can migrate on first login.
@@ -127,40 +139,96 @@ function H.BindCharacterMonitors(imported)
             accountGroups[id]={design=M.Copy(d.api.Group(db.design)),moduleDefaults=M.Copy(d.api.Group(db.moduleDefaults))}
         end
     end
-    boundProfile=profile
+    profile.talentMonitors=type(profile.talentMonitors)=="table"and profile.talentMonitors or {}
     for _,id in ipairs(characterIDs)do
         local d=definitions[id]
         M[d.ensure](M,db.design);M[d.ensure](M,db.moduleDefaults)
         local group,defaults=d.api.Group(db.design),d.api.Group(db.moduleDefaults)
-        local store=not imported and profile.monitors[id]
-        if type(store)~="table"or not d.api.ValidEntries(store.entries)then
-            local source=imported and group or accountGroups[id].design or group
-            store=CharacterMonitorData(d,source,LegacyEntries(id,d,imported or db,source))
-            profile.monitors[id]=store
+        local store=profile.talentMonitors[id]
+        if type(store)~="table" or type(store.profiles)~="table" then
+            -- Keep the old character list as the seed for every new talent.
+            local template=M.Copy(profile.monitors[id])
+            if type(template)~="table" or not d.api.ValidEntries(template.entries) then
+                local source=accountGroups[id].design or group
+                template=CharacterMonitorData(d,source,LegacyEntries(id,d,db,source))
+            end
+            if type(template.defaults)~="table" or not d.api.ValidEntries(template.defaults.entries) then
+                template.defaults=CharacterMonitorData(d,accountGroups[id].moduleDefaults or defaults)
+            end
+            store={template=template,profiles={}}
+            profile.talentMonitors[id]=store
         end
-        if type(store.defaults)~="table"or not d.api.ValidEntries(store.defaults.entries)then
-            store.defaults=CharacterMonitorData(d,not imported and accountGroups[id].moduleDefaults or defaults)
+        local incoming=imported and imported.talentMonitorSettings and imported.talentMonitorSettings[id]
+        if incoming then
+            store.template=M.Copy(incoming.template)
+            for key,data in pairs(incoming.profiles)do store.profiles[key]=M.Copy(data)end
         end
-        LoadCharacterMonitor(d,group,store)
-        LoadCharacterMonitor(d,defaults,store.defaults)
+        local data=TalentData(incoming or store,talent)
+        if imported and (not incoming or not data) then
+            -- Older strings and unmatched receiving loadout IDs use the exported visible list.
+            data=CharacterMonitorData(d,group,LegacyEntries(id,d,imported,group))
+            data.defaults=CharacterMonitorData(d,defaults)
+        end
+        data=data or store.template
+        LoadCharacterMonitor(d,group,data)
+        LoadCharacterMonitor(d,defaults,data.defaults)
         M[d.ensure](M,db.design);M[d.ensure](M,db.moduleDefaults)
     end
+    boundProfile,boundTalent=profile,talent
+    H.SaveCharacterMonitors()
     return true
 end
 function H.SaveCharacterMonitors()
-    if not H.CharacterMonitorsBound() then return end
+    -- UI edits made before the talent event is handled belong to the still-loaded profile.
+    if not SameCharacterStore() then return end
     local db=M.db
     for _,id in ipairs(characterIDs)do
         local d=definitions[id]
         local group,defaults=d.api.Group(db.design),d.api.Group(db.moduleDefaults)
         if group and d.api.ValidEntries(group[d.list]) and defaults and d.api.ValidEntries(defaults[d.list])then
             RemoveLegacyFields(d,group);RemoveLegacyFields(d,defaults)
-            boundProfile.monitors[id]={
+            boundProfile.talentMonitors[id].profiles[boundTalent]={
                 entries=M.Copy(group[d.list]),settings=CopySettings(group,{}),
                 defaults={entries=M.Copy(defaults[d.list]),settings=CopySettings(defaults,{})},
             }
         end
     end
+end
+local function ValidMonitorData(d,data)
+    if type(data)~="table" or not d.api.ValidEntries(data.entries) or type(data.settings)~="table" then return false end
+    for key,value in pairs(data.settings)do
+        if type(value)~=characterSettings[key] then return false end
+    end
+    local s=data.settings
+    return (s.scale==nil or s.scale>0 and s.scale<=10)
+        and (s.scaleReference==nil or s.scaleReference>0 and s.scaleReference<=100)
+        and (s.alpha==nil or s.alpha>=0 and s.alpha<=1)
+end
+local function ValidTalentData(d,data)
+    return ValidMonitorData(d,data) and ValidMonitorData(d,data.defaults)
+end
+local function CopyTalentData(data)
+    return {entries=M.Copy(data.entries),settings=CopySettings(data.settings,{}),
+        defaults={entries=M.Copy(data.defaults.entries),settings=CopySettings(data.defaults.settings,{})}}
+end
+function H.CleanTalentSettings(settings)
+    if type(settings)~="table"then return end
+    local result={}
+    for id,store in pairs(settings)do
+        if not H.IsCharacterMonitor(id) or type(store)~="table" or type(store.profiles)~="table" then return end
+        local d=definitions[id]
+        if not ValidTalentData(d,store.template)then return end
+        local clean={profiles={},template=CopyTalentData(store.template)}
+        for talent,data in pairs(store.profiles)do
+            if not S.ValidTalentKey(talent) or not ValidTalentData(d,data)then return end
+            clean.profiles[talent]=CopyTalentData(data)
+        end
+        result[id]=clean
+    end
+    return result
+end
+function H.ExportTalentSettings()
+    if SameCharacterStore() then return boundProfile.talentMonitors end
 end
 function H.RestoreAccountMonitorGroups(snapshot)
     if accountDB~=M.db then return end

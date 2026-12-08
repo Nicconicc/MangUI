@@ -204,6 +204,11 @@ local function CleanConfig(config,nested)
         characterMonitors=M.PlayerSkillMonitor.CleanCharacterSettings(config.characterMonitors)
         if not characterMonitors then return end
     end
+    local talentMonitorSettings
+    if config.talentMonitorSettings~=nil then
+        talentMonitorSettings=M.MonitorSharing.CleanTalentSettings(config.talentMonitorSettings)
+        if not talentMonitorSettings then return end
+    end
     for _,definition in ipairs({{"playerSkillMonitorsByCharacter","playerSkillMonitorCharacter",M.PlayerSkillMonitor.ValidEntries},{"playerOtherMonitorsByCharacter","playerOtherMonitorCharacter",M.PlayerOtherMonitor.ValidEntries}})do
         local profiles,owner=config[definition[1]],config[definition[2]]
         if profiles~=nil and (not M.PlayerSkillMonitor.ValidCharacterProfiles(profiles,definition[3])or not M.PlayerSkillMonitor.ValidCharacter(owner)or profiles[owner]==nil)then return end
@@ -257,7 +262,7 @@ local function CleanConfig(config,nested)
         globalFontPath=M:ResolveFontPath(config.globalFontPath and config.globalFontPath~="" and config.globalFontPath or M:DefaultFontPath()),
         globalFontName=not M:IsRetiredFont(config.globalFontName) and config.globalFontName and config.globalFontName~="" and config.globalFontName or "默认",
         minimap={hide=config.minimap.hide,angle=config.minimap.angle},
-        characterMonitors=characterMonitors,
+        characterMonitors=characterMonitors,talentMonitorSettings=talentMonitorSettings,
         playerSkillMonitorsByCharacter=config.playerSkillMonitorsByCharacter and M.Copy(config.playerSkillMonitorsByCharacter),playerSkillMonitorCharacter=config.playerSkillMonitorCharacter,
         playerOtherMonitorsByCharacter=config.playerOtherMonitorsByCharacter and M.Copy(config.playerOtherMonitorsByCharacter),playerOtherMonitorCharacter=config.playerOtherMonitorCharacter,
         playerSkillMonitorsByClass=config.playerSkillMonitorsByClass and M.Copy(config.playerSkillMonitorsByClass),
@@ -354,6 +359,7 @@ function M:ExportConfigString()
             clientFontScale=self.db.clientFontScale,
             useGlobalFont=self.db.useGlobalFont,globalFontPath=self.db.globalFontPath,globalFontName=self.db.globalFontName,
             characterMonitors=self.PlayerSkillMonitor.ExportCharacterSettings(),
+            talentMonitorSettings=self.MonitorSharing.ExportTalentSettings(),
             receivedBuffsShared=self.db.receivedBuffsShared,
             raidVulnerabilityUnified=self.db.raidVulnerabilityUnified==true,
             raidVulnerabilityShared=self.db.raidVulnerabilityShared,raidVulnerabilityByClass=self.db.raidVulnerabilityByClass,raidVulnerabilityClass=self.db.raidVulnerabilityClass,
