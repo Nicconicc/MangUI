@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1175,"2026/12/09",table.concat({
+    "On Retail and Forever, unit frames now use Blizzard’s native Ping template to handle unit pings. A fallback guards against errors when unit identifiers are restricted.",
+    "正式服和无限服的单位框体改用暴雪原生信标模板处理单位信标，旧接口在单位标识受限时提供报错保护。",
+    "正式服和無限服的單位框體改用暴雪原生信標範本處理單位信標，舊介面在單位識別受限時提供錯誤保護。",
+    "Auf Retail und Forever verwenden Einheitenfenster Blizzards native Ping-Vorlage. Ein Fallback schützt bei eingeschränkten Einheitenkennungen vor Fehlern.",
+    "Sur Retail et Forever, les cadres d’unité utilisent le modèle natif de signalement de Blizzard. Une solution de repli évite les erreurs lorsque les identifiants sont restreints.",
+    "En Retail y Forever, los marcos de unidad usan la plantilla de señales nativa de Blizzard. Una alternativa evita errores cuando los identificadores están restringidos.",
+    "Su Retail e Forever, i riquadri unità usano il modello nativo di segnalazione Blizzard. Un ripiego previene errori con identificatori limitati.",
+    "No Retail e Forever, os quadros de unidade usam o modelo nativo de sinalização da Blizzard. Uma alternativa evita erros quando os identificadores são restritos.",
+    "На Retail и Forever рамки существ используют штатный шаблон сигналов Blizzard. Резервный вариант предотвращает ошибки при ограниченных идентификаторах.",
+    "Retail과 Forever의 유닛 프레임이 블리자드의 기본 신호 템플릿을 사용합니다. 유닛 식별자가 제한될 때 오류를 방지하는 대체 처리가 제공됩니다.",
+ },"|")},
 {1173,"2026/12/08",table.concat({
     "On Forever, Class Skill Tracking 1 and 2 can display player buffs and debuffs in combat, with a cast-duration fallback for Death Wish when its aura is restricted.~Fixed the standard third resource bar’s glow extending outside its frame.~Common Item Tracking and Missing Buff Tracking now save icons and display settings per character and talent profile. Existing settings seed new profiles, and class loading was removed from icon details.~On Retail and Forever, unit frames in standard and minimal modes support the native Ping shortcut.",
     "无限服职业技能监控 1、2 改进战斗中玩家 Buff 和 Debuff 的显示，死亡之愿的光环受限时使用施放记录和持续时间。~修复标准模式第三资源条的高光露出边框。~常用物品监控和 Buff 缺失监控按角色及天赋保存图标和显示设置。已有配置作为新天赋的初始副本，图标详情移除职业加载。~正式服和无限服的标准与极简单位框体支持原生信标快捷键。",
