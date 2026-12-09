@@ -286,7 +286,7 @@ end
 local function Build(view,n)
     local f
     if n.kind=="hitbox" and not view.preview then
-        f=CreateFrame("Button",nil,view.root,"SecureUnitButtonTemplate")
+        f=C.CreateUnitButton(view.root)
         C.Menu(f,n.unit)
         if n.unit=="player" and n.partyIndex==nil then M.playerButton=f end
     else f=CreateFrame("Frame",nil,view.root); f:EnableMouse(false) end
@@ -474,7 +474,7 @@ local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
     end
     if not button then
         -- Keep the secure click region separate from the animated visual layers.
-        button=CreateFrame("Button",nil,view.root,"SecureUnitButtonTemplate")
+        button=C.CreateUnitButton(view.root)
         button:SetFrameLevel(view.root:GetFrameLevel()+400)
         C.Menu(button,unit)
         view[field]=button
@@ -501,7 +501,7 @@ local function EnsureFocusMenu(view,active)
         return
     end
     if not view.focusMenu then
-        local button=CreateFrame("Button",nil,group.frame,"SecureUnitButtonTemplate")
+        local button=C.CreateUnitButton(group.frame)
         button:SetFrameLevel(view.root:GetFrameLevel()+400)
         C.Menu(button,"focus")
         view.focusMenu=button

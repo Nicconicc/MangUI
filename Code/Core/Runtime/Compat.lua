@@ -486,9 +486,18 @@ function C.Auras(unit,filter,count,out,hideUntimed,onlyPlayer,strictTiming,sortB
     for i=used,count+1,-1 do result[i]=nil end
     return result
 end
+local pingTemplate="PingableUnitFrameTemplate"
+local function NativeUnitPing()
+    return (C.retail or C.interface==16001) and C_XMLUtil and C_XMLUtil.GetTemplateInfo
+        and C_XMLUtil.GetTemplateInfo(pingTemplate)~=nil
+end
 function C.UnitPingSupported()
-    return (C.retail or C.interface==16001) and type(Mixin)=="function"
-        and type(PingableType_UnitFrameMixin)=="table"
+    return NativeUnitPing() or ((C.retail or C.interface==16001) and type(Mixin)=="function"
+        and type(PingableType_UnitFrameMixin)=="table")
+end
+function C.CreateUnitButton(parent)
+    local template=NativeUnitPing() and "SecureUnitButtonTemplate, "..pingTemplate or "SecureUnitButtonTemplate"
+    return CreateFrame("Button",nil,parent,template)
 end
 local function UnitPingGUID(frame)
     local guid=UnitGUID(frame.unit)
@@ -502,6 +511,8 @@ local function UnitIsPingable(frame)
     return UnitPingGUID(frame)~=nil
 end
 local function UnitPing(frame,unit)
+    -- Preserve the client template's handlers and let it resolve the unit attribute.
+    if frame:GetAttribute("ping-receiver") and not frame.manguiUnitPing then return end
     if not C.UnitPingSupported()then return end
     -- Older unit-frame mixins resolve the unit from this field.
     frame.unit=unit
@@ -519,8 +530,9 @@ local function UnitPing(frame,unit)
 end
 function C.CreateUnitPingRegion(parent,unit)
     if not C.UnitPingSupported()then return end
-    local region=CreateFrame("Frame",nil,parent)
+    local region=CreateFrame("Frame",nil,parent,NativeUnitPing() and pingTemplate or nil)
     region:EnableMouse(false)
+    region:SetAttribute("unit",unit)
     UnitPing(region,unit)
     return region
 end
