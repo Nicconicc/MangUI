@@ -490,12 +490,28 @@ function C.UnitPingSupported()
     return (C.retail or C.interface==16001) and type(Mixin)=="function"
         and type(PingableType_UnitFrameMixin)=="table"
 end
+local function UnitPingGUID(frame)
+    local guid=UnitGUID(frame.unit)
+    if C.Readable(guid) then return guid end
+end
+local function UnitPingTargetInfo(frame)
+    -- PingManager copies this table even when GetIsPingable returns false.
+    return {guid=UnitPingGUID(frame)}
+end
+local function UnitIsPingable(frame)
+    return UnitPingGUID(frame)~=nil
+end
 local function UnitPing(frame,unit)
     if not C.UnitPingSupported()then return end
     -- Older unit-frame mixins resolve the unit from this field.
     frame.unit=unit
     if not frame.manguiUnitPing then
         Mixin(frame,PingableType_UnitFrameMixin)
+        if frame.GetTargetInfo then
+            frame.GetTargetInfo=UnitPingTargetInfo
+            frame.GetIsPingable=UnitIsPingable
+        end
+        if frame.GetTargetPingGUID then frame.GetTargetPingGUID=UnitPingGUID end
         frame.IsPingable=true
         frame:SetAttribute("ping-receiver",true)
         frame.manguiUnitPing=true
