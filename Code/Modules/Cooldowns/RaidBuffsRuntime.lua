@@ -26,6 +26,11 @@ local function NativeAvailable()
 end
 local function ResolveSlot(slot,entry)
     slot.matchIndex=nil
+    local kind=I.Kind(entry)
+    if slot.observedKind~=kind or slot.observedValue~=entry.value or slot.observedAlternative~=entry.alternative then
+        slot.observedPresence=nil
+        slot.observedKind,slot.observedValue,slot.observedAlternative=kind,entry.value,entry.alternative
+    end
     local ids,keys={},{}
     slot.spells=I.Options(entry);slot.spell=I.Resolve(entry);slot.unresolvedSpell=nil
     slot.weapon=I.Kind(entry)~="buff"and entry.type~="weaponAura"
@@ -318,7 +323,7 @@ function I.Configure(view,o)
         end
     end
     for index=#o.entries+1,#o.buffIcons do
-        local slot=o.buffIcons[index];slot:Hide();slot.entry=nil
+        local slot=o.buffIcons[index];slot:Hide();slot.entry=nil;slot.observedPresence=nil
         if slot.container then slot.container:SetEnabled(false)end
     end
     o.nextScan=0;o.nextInfo=0;o.raidBuffPaintedInEncounter=nil
@@ -360,27 +365,42 @@ local function BuffRemaining(slot,byID,byName,now)
     return false
 end
 local function TargetedBuffs(slot,now)
-    local query=C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
-    if not query or not next(slot.ids) then return false,nil,false end
+    local api=C_UnitAuras
+    if not api then return false,nil,false end
+    local query,byName=api.GetPlayerAuraBySpellID,api.GetAuraDataBySpellName
     local secrecy=C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
-    local certain=not slot.unresolvedSpell
+    local neverSecret=Enum and Enum.SecrecyLevel and Enum.SecrecyLevel.NeverSecret
+    local certain=query and next(slot.ids)~=nil and not slot.unresolvedSpell
     local longest
+    local function Include(aura)
+        local expires=Number(aura.expirationTime)
+        if not expires or expires==0 then return true end
+        if expires>now then longest=math.max(longest or 0,expires-now)end
+    end
+    for _,spell in ipairs(slot.spells)do
+        local aura=spell.matchName and Safe(byName,"player",spell.matchName,"HELPFUL")
+        if Readable(aura) and type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
+            if Include(aura) then return true,nil,true end
+        end
+    end
     for id in pairs(slot.ids)do
-        local ok,aura=pcall(query,id)
+        local ok,aura
+        if query then ok,aura=pcall(query,id)end
         if not ok or not Readable(aura)then
             certain=false
         elseif aura==nil then
             -- A restricted spell can return nil even while it is active.
             local restricted=Safe(secrecy,id)
-            if not Readable(restricted) or restricted~=false then certain=false end
+            if not Readable(restricted) or restricted~=false then
+                local level=neverSecret and Safe(C_Secrets and C_Secrets.GetSpellAuraSecrecy,id)
+                if not neverSecret or Number(level)~=neverSecret then certain=false end
+            end
         elseif type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
             local helpful=aura.isHelpful
             if not Readable(helpful) or type(helpful)~="boolean" then
                 certain=false
             elseif helpful then
-                local expires=Number(aura.expirationTime)
-                if not expires or expires==0 then return true,nil,true end
-                if expires>now then longest=math.max(longest or 0,expires-now)end
+                if Include(aura) then return true,nil,true end
             end
         else
             certain=false
@@ -389,7 +409,9 @@ local function TargetedBuffs(slot,now)
     return longest~=nil,longest,certain
 end
 local function PaintNative(slot,threshold)
+    if not slot.nativeFrames[1] then return false end
     local curve=ExpiryCurve(slot,threshold)
+    local active,unknown,visible=false,false,true
     for _,native in ipairs(slot.nativeFrames)do
         local frame=native.frame
         local present=Safe(native.presence.IsVisible,native.presence)
@@ -397,6 +419,13 @@ local function PaintNative(slot,threshold)
         local alpha=0
         local duration=curve and not M.Compat.Bool(Safe(frame.IsForbidden,frame)) and Safe(frame.GetAuraDuration,frame)
         if duration and duration.EvaluateRemainingDuration then alpha=duration:EvaluateRemainingDuration(curve,0)end
+        if not Readable(present) then unknown=true
+        elseif present then
+            active=true
+            if not Readable(alpha) then
+                if visible~=false then visible=nil end
+            elseif alpha==0 then visible=false end
+        end
         if native.gate.SetAlphaFromBoolean then native.gate:SetAlphaFromBoolean(present,alpha,1)
         elseif Readable(present)then native.gate:SetAlpha(present and alpha or 1)
         else return false end
@@ -407,7 +436,10 @@ local function PaintNative(slot,threshold)
             elseif Readable(present)then slot.timerGate:SetAlpha(present and 1 or 0)end
         end
     end
-    return true
+    local knownPresence
+    if active or not unknown then knownPresence=active end
+    if unknown and visible~=false then visible=nil end
+    return true,knownPresence,visible
 end
 function I.Paint(view,o,animateOnly)
     local group=view.byID[o.spec.parent]
@@ -454,9 +486,13 @@ function I.Paint(view,o,animateOnly)
                 known=certain
             end
             local shouldRemind=not active or (remaining and remaining<threshold)
-            local useNative=not view.preview and not known and shouldRemind and o.native and slot.bound and not slot.weapon
+            if not view.preview and not slot.weapon and (active or known) then slot.observedPresence=active end
+            local useNative=not view.preview and not known and shouldRemind and o.native and slot.bound
+                and not slot.weapon and not slot.pending and not slot.unresolvedSpell
             slot.timerGate:SetAlpha(1)
-            local nativeOK=useNative and Safe(PaintNative,slot,threshold)
+            local nativeOK,nativePresence,nativeVisible
+            if useNative then nativeOK,nativePresence,nativeVisible=Safe(PaintNative,slot,threshold)end
+            if nativeOK and nativePresence~=nil and not active then slot.observedPresence=nativePresence end
             if slot.nativeFrames and not nativeOK then
                 for _,native in ipairs(slot.nativeFrames)do native.gate:SetAlpha(1)end
                 slot.timerGate:SetAlpha(1)
@@ -466,9 +502,13 @@ function I.Paint(view,o,animateOnly)
                 if not snapshot then snapshot,lines=W.Snapshot(),{} end
                 visible,remaining=W.Missing(slot.entry,slot.spell,snapshot,lines,threshold);visible=view.preview or visible
             else
-                -- If neither API can determine presence, keep the reminder
-                -- visible rather than making it disappear on entering combat.
-                visible=view.preview or shouldRemind
+                if view.preview then visible=true
+                elseif known or not shouldRemind then visible=shouldRemind
+                elseif nativeOK then visible=nativeVisible~=false
+                -- Restricted reads do not turn unverified or previously active
+                -- buffs into missing ones.
+                elseif active then visible=true
+                else visible=slot.observedPresence==false end
                 if slot.entry.type=="weaponAura"and not view.preview then
                     local d=slot.spell.definition
                     visible=visible and d and (W.Applicable(16,d)==true or W.Applicable(17,d)==true)
