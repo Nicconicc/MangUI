@@ -13,6 +13,7 @@ local function CurrentClass()
     return S.ValidClass(class)and class
 end
 local function Configured(d,entry)
+    if d.list=="raidVulnerability"then return d.api.HasSpell(entry)end
     local kind=d.api.Kind(entry)
     return kind=="equipment"or (d.list=="raidBuffs"and kind~="buff")
         or entry.value~=""or (entry.alternative or "")~=""or (entry.createSpell or "")~=""
@@ -20,7 +21,14 @@ end
 local function EntryKey(d,entry)
     local parts={}
     local defaultSlot=d.list=="raidBuffs"and "main"or 13
-    for _,value in ipairs({d.api.Kind(entry),d.api.Unit and d.api.Unit(entry) or "",entry.value,entry.alternative or "",entry.createSpell or "",tostring(entry.slot or defaultSlot)})do parts[#parts+1]=#value..":"..value end
+    for _,value in ipairs({d.api.Kind(entry),d.api.Unit and d.api.Unit(entry) or "",entry.value,entry.createSpell or "",tostring(entry.slot or defaultSlot)})do parts[#parts+1]=#value..":"..value end
+    if d.list=="raidVulnerability"then
+        for _,value in ipairs(d.api.Alternatives(entry))do
+            if value~=""then parts[#parts+1]=#value..":"..value end
+        end
+    else
+        local value=entry.alternative or "";parts[#parts+1]=#value..":"..value
+    end
     return table.concat(parts,"|")
 end
 function H.AddClassEntries(d,result,entries,class)

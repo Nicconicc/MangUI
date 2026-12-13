@@ -81,6 +81,7 @@ local function CleanNodes(nodes)
         end
     end
     for _,key in ipairs({"fontPath","fontName","materialPath","materialName"}) do fields[key]={string=true} end
+    fields.classItems={table=true};fields.classBuffs={table=true}
     fields.barBackgroundColor={table=true};fields.shakeEnabled={boolean=true}
     fields.minimalTargetHidden={boolean=true};fields.minimalTargetHoverOnly={boolean=true}
     fields.healthGradient={boolean=true};fields.healthColor={table=true};fields.healthGradientEnd={table=true}

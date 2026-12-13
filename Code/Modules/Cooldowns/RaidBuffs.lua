@@ -92,6 +92,7 @@ function I.Group(design)
 end
 function I.NormalizeEntries(entries)
     for _,entry in ipairs(entries or {})do
+        if entry.combatVisibility=="hide"then entry.combatVisibility=nil end
         if entry.type=="consumable"then
             local value=S.Input(entry.value)
             local id=tonumber(value)or tonumber(value:match("item:(%d+)"))
@@ -132,7 +133,7 @@ function M:EnsureRaidBuffMonitor(design)
         source=source or S and self.defaults and self.defaults.nodes[1]
         group={id="raidBuffs",label="玩家常驻团队增益监控",kind="group",compound="raidBuffs",scope="player",unit="player",
             width=2,height=2,scale=source and source.scale or 1,scaleReference=source and (source.scaleReference or source.scale)or 1,
-            point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=350,hideWithoutTarget=false,raidOnly=true,growthDirection="CENTER",
+            point="CENTER",anchor="CENTER",alpha=1,enabled=true,layer=350,hideWithoutTarget=false,raidOnly=false,growthDirection="CENTER",
             raidBuffs={I.NewEntry()}}
         I.RestorePosition(group);design.nodes[#design.nodes+1]=group
     end
@@ -140,7 +141,7 @@ function M:EnsureRaidBuffMonitor(design)
     I.NormalizeEntries(group.raidBuffs)
     if I.ValidEntries(group.classBuffs)then I.NormalizeEntries(group.classBuffs)end
     if group.hideWithoutTarget==nil then group.hideWithoutTarget=false end
-    if group.raidOnly==nil then group.raidOnly=true end
+    if group.raidOnly==nil then group.raidOnly=false end
     group.showGuideLines=I.GuideLinesShown(group);group.hideGuideLines=nil
     if type(group.showGuideText)~="boolean"then group.showGuideText=true end
     group.guideLineLength=I.GuideLength(group)

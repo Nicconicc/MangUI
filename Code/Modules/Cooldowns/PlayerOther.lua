@@ -307,12 +307,12 @@ function O.BuildAuraOptions(parent,hasStacks,current,editable,flush)
         end)
     end
     Add("反转褪色效果","reverseDisplay")
-    for _,option in ipairs({{"仅战斗时显示","combatVisibility"},{"仅首领战时显示","bossVisibility"}})do
-        local label,key=unpack(option)
-        local check=W.VisibilityCheck(parent,label,function()return current() and current()[key]end,
-            function(value)Change(key,value)end)
-        controls[#controls+1]={check=check,key=key,visibility=true}
-    end
+    local combat=W.Check(parent,"仅战斗时显示",function(checked)Change("combatVisibility",checked and "only" or nil)end)
+    W.SetControlTooltip(combat,"仅战斗时显示",function()return M:SettingTooltip("Buff缺失战斗显示条件")end)
+    controls[#controls+1]={check=combat,key="combatVisibility",checkedValue="only"}
+    local boss=W.VisibilityCheck(parent,"仅首领战时显示",function()return current() and current().bossVisibility end,
+        function(value)Change("bossVisibility",value)end)
+    controls[#controls+1]={check=boss,key="bossVisibility",visibility=true}
     Add("播放声音","soundEnabled")
     local menu
     menu=W.MediaSelect(parent,"音效",230,"choice",function()
@@ -351,7 +351,7 @@ function O.BuildAuraOptions(parent,hasStacks,current,editable,flush)
         for _,control in ipairs(controls)do
             control.check:SetPoint("TOPLEFT",-4,-y)
             if control.visibility then control.check:SetVisibilityState(entry[control.key])
-            else control.check:SetChecked(entry[control.key]==true)end
+            else control.check:SetChecked(entry[control.key]==(control.checkedValue or true))end
             if control.swatch then control.swatch:SetColor(entry[control.color] or white)end
             y=y+33
             if control.key=="maxStackGlow" and limit then

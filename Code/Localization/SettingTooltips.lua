@@ -1,6 +1,42 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local descriptions = {
+    ["Buff缺失战斗显示条件"] = {
+        "勾选时，仅在战斗中提示 Buff 缺失。取消勾选后，战斗内外均可提示。",
+        "Check to show missing-buff reminders only in combat. Uncheck to allow reminders in and out of combat.",
+        "Aktiviert: Hinweise zu fehlenden Stärkungszaubern nur im Kampf. Deaktiviert: Hinweise auch außerhalb des Kampfes.",
+        "Coché : rappels de bonus manquants uniquement en combat. Décoché : rappels en combat et hors combat.",
+        "Marcado: avisa de beneficios ausentes solo en combate. Desmarcado: avisa dentro y fuera de combate.",
+        "Selezionato: avvisa dei benefici mancanti solo in combattimento. Deselezionato: avvisa anche fuori dal combattimento.",
+        "Marcado: avisa sobre bônus ausentes apenas em combate. Desmarcado: avisa dentro e fora de combate.",
+        "Включено: напоминания об отсутствующих усилениях только в бою. Выключено: напоминания в бою и вне боя.",
+        "선택하면 전투 중에만 강화 효과 누락을 알립니다. 해제하면 전투 여부와 관계없이 알립니다.",
+        "勾選時，僅在戰鬥中提示 Buff 缺失。取消勾選後，戰鬥內外均可提示。",
+    },
+    ["添加备选法术"] = {
+        "在下方添加一行法术。任一法术生效，即满足此项监控。",
+        "Add a spell below. Any listed spell being active satisfies this monitor.",
+        "Fügt unten einen Zauber hinzu. Ein aktiver Zauber aus der Liste genügt.",
+        "Ajoute un sort en dessous. Un seul sort actif dans la liste suffit.",
+        "Añade un hechizo debajo. Basta con que uno de los hechizos de la lista esté activo.",
+        "Aggiunge un incantesimo sotto. È sufficiente che uno degli incantesimi elencati sia attivo.",
+        "Adiciona um feitiço abaixo. Basta que um dos feitiços da lista esteja ativo.",
+        "Добавляет заклинание ниже. Достаточно, чтобы действовало одно заклинание из списка.",
+        "아래에 주문을 추가합니다. 목록에서 주문 하나만 활성화되어도 조건을 충족합니다.",
+        "在下方新增一列法術。任一法術生效，即符合此項監控條件。",
+    },
+    ["移除此备选法术"] = {
+        "从这项监控的备选列表中移除本行法术。",
+        "Remove this spell from the monitor’s list of alternatives.",
+        "Entfernt diesen Zauber aus der Liste der Alternativen.",
+        "Retire ce sort de la liste des sorts de remplacement.",
+        "Elimina este hechizo de la lista de alternativas.",
+        "Rimuove questo incantesimo dall’elenco delle alternative.",
+        "Remove este feitiço da lista de alternativas.",
+        "Удаляет это заклинание из списка альтернатив.",
+        "목록에서 이 대체 주문을 제거합니다.",
+        "從這項監控的備選清單中移除本列法術。",
+    },
     ["导出当前角色监控"] = {
         "生成当前角色当前天赋的图标列表分享字符串，包含顺序和每个图标的设置。",
         "Create a share string for the active talent profile’s icon list, including its order and each icon’s settings.",
