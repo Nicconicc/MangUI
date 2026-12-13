@@ -75,11 +75,12 @@ function I.RememberBuffAura(aura)
     if resolved then requestedNameResolved=true end
 end
 local function BuildAuraIndex(snapshot)
-    local index={byID={},byName={},allNames={},snapshot=snapshot}
+    local index={byID={},byName={},allNames={},snapshot=snapshot,identitiesReadable=true}
     for _,aura in ipairs(snapshot) do
         I.RememberBuffAura(aura)
         local id=aura.spellId
         if type(id)=="nil" then id=aura.spellID end
+        if not Readable(id) or not Readable(aura.name) then index.identitiesReadable=false end
         if Number(id) then index.byID[id]=aura end
         if Readable(aura.name) and type(aura.name)=="string" then
             index.byName[aura.name]=aura

@@ -27,7 +27,7 @@ end
 local function ResolveSlot(slot,entry)
     slot.matchIndex=nil
     local ids,keys={},{}
-    slot.spells=I.Options(entry);slot.spell=I.Resolve(entry)
+    slot.spells=I.Options(entry);slot.spell=I.Resolve(entry);slot.unresolvedSpell=nil
     slot.weapon=I.Kind(entry)~="buff"and entry.type~="weaponAura"
     for _,spell in ipairs(slot.spells)do
         if I.Kind(entry)=="buff"then I.ExpandBuffRanks(spell)end
@@ -35,7 +35,7 @@ local function ResolveSlot(slot,entry)
         if spell.ids then for id in pairs(spell.ids)do ids[id]=true end
         elseif spell.id then ids[spell.id]=true end
         keys[#keys+1]=spell.value..":"..tostring(spell.id)..":"..tostring(spell.revision)
-        if not spell.id then I.RequestBuffName(spell.value)end
+        if not spell.id then slot.unresolvedSpell=true;I.RequestBuffName(spell.value)end
     end
     local key=table.concat(keys,"|")..I.Kind(entry)..":"..entry.value;local changed=key~=slot.lookupKey
     slot.ids,slot.lookupKey=ids,key;slot.texture:SetTexture(M:TextureFile(slot.spell.icon or 134400))
@@ -48,8 +48,10 @@ local function Bind(slot)
     for _,native in ipairs(slot.nativeFrames or {})do native.gate:SetAlpha(1)end
     if not next(slot.ids)then return end
     if not slot.container then
-        local container=CreateFrame("AuraContainer",nil,slot,"CustomAuraContainerTemplate")
-        container:SetEnabled(false);container:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0);slot.container=container;slot.nativeFrames={}
+        -- Hiding the reminder must not unregister its native aura sensor.
+        local container=CreateFrame("AuraContainer",nil,slot:GetParent(),"CustomAuraContainerTemplate")
+        container:SetAlpha(0)
+        container:SetEnabled(false);container:SetPoint("TOPLEFT");slot.container=container;slot.nativeFrames={}
         container:AddAuraGroup("missing","HELPFUL",{maxFrameCount=0,initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false)
             -- Chain native gates so either healthy alternative suppresses the
@@ -327,7 +329,7 @@ local function Auras(view,animateOnly)
         if not Readable(secret)or secret==true then return end
     end
     local index=I.MonitorAuraIndex(view,"player","HELPFUL",animateOnly)
-    return index.byID,index.allNames,index.snapshot.complete
+    return index.byID,index.allNames,index.snapshot.complete and index.identitiesReadable
 end
 local function BuffRemaining(slot,byID,byName,now)
     if not byID then return false end
@@ -347,16 +349,44 @@ local function BuffRemaining(slot,byID,byName,now)
         local name=spell.matchName or (not tonumber(spell.value)and spell.value)
         if name then
             for _,aura in ipairs(byName[name]or {})do Include(aura)end
-        else
-            Include(spell.id and byID[spell.id])
-            for id in pairs(spell.ids or {})do Include(byID[id])end
         end
+        Include(spell.id and byID[spell.id])
+        for id in pairs(spell.ids or {})do Include(byID[id])end
         if permanent then break end
     end
     slot.matchIndex,slot.matchExpires,slot.permanentMatch=byID,longest,permanent
     if permanent then return true end
     if longest then return true,longest-now end
     return false
+end
+local function TargetedBuffs(slot,now)
+    local query=C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    if not query or not next(slot.ids) then return false,nil,false end
+    local secrecy=C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+    local certain=not slot.unresolvedSpell
+    local longest
+    for id in pairs(slot.ids)do
+        local ok,aura=pcall(query,id)
+        if not ok or not Readable(aura)then
+            certain=false
+        elseif aura==nil then
+            -- A restricted spell can return nil even while it is active.
+            local restricted=Safe(secrecy,id)
+            if not Readable(restricted) or restricted~=false then certain=false end
+        elseif type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
+            local helpful=aura.isHelpful
+            if not Readable(helpful) or type(helpful)~="boolean" then
+                certain=false
+            elseif helpful then
+                local expires=Number(aura.expirationTime)
+                if not expires or expires==0 then return true,nil,true end
+                if expires>now then longest=math.max(longest or 0,expires-now)end
+            end
+        else
+            certain=false
+        end
+    end
+    return longest~=nil,longest,certain
 end
 local function PaintNative(slot,threshold)
     local curve=ExpiryCurve(slot,threshold)
@@ -413,11 +443,21 @@ function I.Paint(view,o,animateOnly)
             if slot.pending and o.native and not slot.weapon and not InCombatLockdown()then Bind(slot)end
             local active,remaining=BuffRemaining(slot,byID,byName,now)
             local threshold=I.ReminderSeconds(slot.entry)
-            local useNative=not view.preview and o.native and slot.bound and not slot.weapon
+            local known=complete
+            if not view.preview and not slot.weapon and not known and (not active or (remaining and remaining<threshold)) then
+                local found,time,certain=TargetedBuffs(slot,now)
+                if found then
+                    if not time or not active then remaining=time
+                    elseif remaining then remaining=math.max(remaining,time)end
+                    active=true
+                end
+                known=certain
+            end
+            local shouldRemind=not active or (remaining and remaining<threshold)
+            local useNative=not view.preview and not known and shouldRemind and o.native and slot.bound and not slot.weapon
             slot.timerGate:SetAlpha(1)
-            local nativeOK=useNative and not complete and Safe(PaintNative,slot,threshold)
-            if useNative and not nativeOK then
-                -- A forbidden Blizzard aura frame can no longer drive these gates.
+            local nativeOK=useNative and Safe(PaintNative,slot,threshold)
+            if slot.nativeFrames and not nativeOK then
                 for _,native in ipairs(slot.nativeFrames)do native.gate:SetAlpha(1)end
                 slot.timerGate:SetAlpha(1)
             end
@@ -426,8 +466,9 @@ function I.Paint(view,o,animateOnly)
                 if not snapshot then snapshot,lines=W.Snapshot(),{} end
                 visible,remaining=W.Missing(slot.entry,slot.spell,snapshot,lines,threshold);visible=view.preview or visible
             else
-                local shouldRemind=not active or (remaining and remaining<threshold)
-                visible=view.preview or nativeOK or ((not useNative or complete or active)and shouldRemind)
+                -- If neither API can determine presence, keep the reminder
+                -- visible rather than making it disappear on entering combat.
+                visible=view.preview or shouldRemind
                 if slot.entry.type=="weaponAura"and not view.preview then
                     local d=slot.spell.definition
                     visible=visible and d and (W.Applicable(16,d)==true or W.Applicable(17,d)==true)
@@ -436,7 +477,7 @@ function I.Paint(view,o,animateOnly)
             local entry=slot.entry.source or slot.entry
             local allowed=M.PlayerOtherMonitor.AuraAllowed(view,entry)
             local triggered=visible
-            if nativeOK and not complete then
+            if nativeOK then
                 -- Blizzard owns visibility when aura presence is protected.
                 slot.optionGlowParent=slot.lastGate
             else
@@ -447,7 +488,8 @@ function I.Paint(view,o,animateOnly)
             end
             visible=not not (visible and allowed)
             if slot:IsShown()~=visible then slot:SetShown(visible)end
-            M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,triggered and allowed,nil,now,allowed and not nativeOK)
+            M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,triggered and allowed,nil,now,
+                allowed and not nativeOK and (slot.weapon or known))
             slot.remaining=remaining
             if not nativeOK or not (slot.nativeFrames[1] and slot.nativeFrames[1].time)then
                 M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or visible and remaining or nil))
