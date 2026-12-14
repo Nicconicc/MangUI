@@ -152,10 +152,10 @@ local function Templates()
         Part("Level","成员等级","text",-38,-28,30,18,16,
             {binding="level",font="Myriad",fontSize=12,outline="OUTLINE",justify="CENTER",shadowX=3,shadowY=-3})
         Part("HealthValue","生命数值","text",-132,8,1,18,26,
-            {binding="healthText",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
+            {binding="healthText",font="Myriad",fontSize=13,outline="OUTLINE",justify="RIGHT",
                 point="RIGHT",shadowX=3,shadowY=-3})
         Part("HealthPercent","生命百分比","text",-132,-8,1,18,27,
-            {binding="healthPercent",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
+            {binding="healthPercent",font="Myriad",fontSize=13,outline="OUTLINE",justify="RIGHT",
                 point="RIGHT",shadowX=3,shadowY=-3})
         Part("Leader","队长标识","texture",-40,30,50,50,17,{file=ART.."PartyLeader",rules={{test="leader",unit=unit}}})
         Part("Class","职业图标","texture",-78,-15,30,30,18,{binding="partyClass",file=MEDIA.."Class\\Druid icon.blp"})
@@ -278,8 +278,9 @@ function P.SyncNodes(design)
             local level=index[id.."Level"]
             local value,percent=index[id.."HealthValue"],index[id.."HealthPercent"]
             value.x,percent.x=-132,-132
-            value.fontSize,value.scale=level.fontSize,level.scale
-            percent.fontSize,percent.scale=level.fontSize,level.scale
+            local healthFontSize=(level.fontSize or 12)+1
+            value.fontSize,value.scale=healthFontSize,level.scale
+            percent.fontSize,percent.scale=healthFontSize,level.scale
             value.enabled=root.partyShowHealth
             percent.enabled=root.partyShowHealthPercent
         end
