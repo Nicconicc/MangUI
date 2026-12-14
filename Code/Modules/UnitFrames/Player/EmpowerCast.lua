@@ -8,17 +8,28 @@ local function Query(fn,...)
 end
 -- Seed each family from client spell data so rank names use the game locale.
 local channelFamilies={
-    {1120,5}, {689,5}, {1316697,6}, {15407,3}, {1316995,3,true}, {10797,6},
+    {1120,5}, {689,5}, {15407,3}, {10797,6},
     {5145,5}, {10,8}, {5740,4}, {1949,15}, {1510,6}, {16914,10},
 }
+local clientChannelFamilies={
+    [16001]={{1316697,6},{1316995,3,true}},
+    [38001]={{47540,3,true},{53005,3,true},{53006,3,true},{53007,3,true},{48045,5}},
+}
 local channelRanks={[5143]=3,[5144]=4}
+local function MatchChannel(families,id,name)
+    if not families then return end
+    for _,family in ipairs(families)do
+        if id==family[1]then return family[2],family[3]end
+        local localized=Query(C_Spell and C_Spell.GetSpellName or GetSpellInfo,family[1])
+        if C.Readable(name) and localized and name==localized then return family[2],family[3]end
+    end
+end
 function E.ChannelTicks(id,name)
     local ticks=channelRanks[id]
     if ticks then return ticks end
-    for _,family in ipairs(channelFamilies)do
-        local localized=Query(C_Spell and C_Spell.GetSpellName or GetSpellInfo,family[1])
-        if id==family[1] or (C.Readable(name) and localized and name==localized)then return family[2],family[3]end
-    end
+    local count,first=MatchChannel(clientChannelFamilies[C.interface],id,name)
+    if count then return count,first end
+    return MatchChannel(channelFamilies,id,name)
 end
 function E.Decorate(c,unit,count)
     c.empowered=true;c.channel=false
