@@ -185,6 +185,14 @@ local function BuildProperties(e)
         if Selected() and Selected().compound=="partyFrames"then Change("hidePartyPlayer",hidden)end
     end)
     Row(32,{{e.partyHidePlayer,-4,0}},{},"partyHidePlayer");y=y-32
+    e.partyShowHealth=W.Check(content,"显示生命值",function(enabled)
+        if Selected() and Selected().compound=="partyFrames"then Change("partyShowHealth",enabled)end
+    end)
+    Row(32,{{e.partyShowHealth,-4,0}},{},"partyShowHealth");y=y-32
+    e.partyShowHealthPercent=W.Check(content,"显示生命百分比",function(enabled)
+        if Selected() and Selected().compound=="partyFrames"then Change("partyShowHealthPercent",enabled)end
+    end)
+    Row(32,{{e.partyShowHealthPercent,-4,0}},{},"partyShowHealthPercent");y=y-32
     e.partyBuffsTimedOnly=W.Check(content,"仅显示有倒计时的Buff",function(enabled)
         if Selected() and Selected().compound=="partyFrames"then Change("partyBuffsTimedOnly",enabled)end
     end)

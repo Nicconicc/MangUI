@@ -1,6 +1,8 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
-local timelineLabels={
+local labels={
+    {"显示生命值","Show health","Lebenspunkte anzeigen","Afficher les points de vie","Mostrar salud","Mostra salute","Mostrar vida","Показывать здоровье","생명력 표시","顯示生命值"},
+    {"显示生命百分比","Show health percentage","Lebenspunkte in Prozent anzeigen","Afficher le pourcentage de vie","Mostrar porcentaje de salud","Mostra percentuale di salute","Mostrar percentual de vida","Показывать процент здоровья","생명력 백분율 표시","顯示生命百分比"},
     {"高亮颜色","Highlight color","Hervorhebungsfarbe","Couleur de surbrillance","Color del resaltado","Colore evidenziazione","Cor de destaque","Цвет подсветки","강조 색상","醒目提示顏色"},
     {"首领预警监控","Boss timeline","Boss-Zeitleiste","Chronologie des boss","Cronología de jefes","Cronologia boss","Linha do tempo de chefes","Таймеры боссов","우두머리 시간축","首領預警監控"},
     {"轨道长度","Track length","Länge der Leiste","Longueur de la piste","Longitud de la pista","Lunghezza traccia","Comprimento da trilha","Длина шкалы","시간축 길이","軌道長度"},
@@ -19,11 +21,35 @@ local timelineLabels={
 for code,index in pairs(columns) do
     if code~="zhCN" then
         local catalog=M.localeTables[code]
-        for _,row in ipairs(timelineLabels) do catalog[row[1]]=row[index] end
+        for _,row in ipairs(labels) do catalog[row[1]]=row[index] end
     end
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["显示生命值"]={
+        "在队伍框体每个成员的左侧显示当前生命值。",
+        "Show current health to the left of each party member.",
+        "Zeigt die aktuellen Lebenspunkte links neben jedem Gruppenmitglied an.",
+        "Affiche les points de vie actuels à gauche de chaque membre du groupe.",
+        "Muestra la salud actual a la izquierda de cada miembro del grupo.",
+        "Mostra la salute attuale a sinistra di ogni membro del gruppo.",
+        "Mostra a vida atual à esquerda de cada integrante do grupo.",
+        "Показывает текущее здоровье слева от каждого участника группы.",
+        "각 파티원 왼쪽에 현재 생명력을 표시합니다.",
+        "在隊伍框體每個成員的左側顯示目前生命值。",
+    },
+    ["显示生命百分比"]={
+        "在队伍框体每个成员的左侧显示当前生命百分比。",
+        "Show current health as a percentage to the left of each party member.",
+        "Zeigt den aktuellen Lebenspunkteanteil links neben jedem Gruppenmitglied in Prozent an.",
+        "Affiche le pourcentage de vie actuel à gauche de chaque membre du groupe.",
+        "Muestra el porcentaje de salud actual a la izquierda de cada miembro del grupo.",
+        "Mostra la percentuale di salute attuale a sinistra di ogni membro del gruppo.",
+        "Mostra o percentual de vida atual à esquerda de cada integrante do grupo.",
+        "Показывает процент текущего здоровья слева от каждого участника группы.",
+        "각 파티원 왼쪽에 현재 생명력을 백분율로 표시합니다.",
+        "在隊伍框體每個成員的左側顯示目前生命百分比。",
+    },
     ["首领预警缩放说明"]={"等比例缩放预警轨道、图标和文字。","Scale the track, icons, and text together.","Skaliert Leiste, Symbole und Text gemeinsam.","Redimensionne ensemble la piste, les icônes et le texte.","Ajusta juntos la pista, los iconos y el texto.","Ridimensiona insieme traccia, icone e testo.","Ajusta em conjunto a trilha, os ícones e o texto.","Масштабирует шкалу, значки и текст вместе.","시간축, 아이콘, 텍스트를 함께 확대하거나 축소합니다.","等比例縮放預警軌道、圖示和文字。"},
     ["高亮颜色"]={"选择达到高亮阈值时的图标发光颜色。","Choose the glow color at the highlight threshold.","Wählt die Leuchtfarbe ab dem Schwellenwert.","Choisit la couleur de lueur au seuil.","Elige el color del brillo al alcanzar el umbral.","Sceglie il colore del bagliore alla soglia.","Escolhe a cor do brilho ao atingir o limite.","Выбирает цвет свечения при достижении порога.","강조 임계값에 도달했을 때의 발광 색상을 선택합니다.","選擇達到醒目提示閾值時的圖示發光顏色。"},
     ["反向位置"]={"对调刻度数字与预警名称在轨道两侧的位置。","Swap the sides of the scale labels and alert names.","Vertauscht die Seiten von Skalenwerten und Warnnamen.","Inverse les côtés des graduations et des noms d’alerte.","Intercambia los lados de la escala y los nombres de aviso.","Scambia i lati della scala e dei nomi degli avvisi.","Troca os lados da escala e dos nomes dos avisos.","Меняет местами деления и названия предупреждений.","눈금과 경고 이름의 좌우 위치를 바꿉니다.","對調刻度數字與預警名稱在軌道兩側的位置。"},

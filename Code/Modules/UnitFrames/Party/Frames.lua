@@ -151,6 +151,12 @@ local function Templates()
         Part("LevelBackground","等级背景","texture",-40,-30,60,60,15,{file=ART.."PartyLevel"})
         Part("Level","成员等级","text",-38,-28,30,18,16,
             {binding="level",font="Myriad",fontSize=12,outline="OUTLINE",justify="CENTER",shadowX=3,shadowY=-3})
+        Part("HealthValue","生命数值","text",-145,8,1,18,26,
+            {binding="healthText",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
+                point="RIGHT",shadowX=3,shadowY=-3})
+        Part("HealthPercent","生命百分比","text",-145,-8,1,18,27,
+            {binding="healthPercent",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
+                point="RIGHT",shadowX=3,shadowY=-3})
         Part("Leader","队长标识","texture",-40,30,50,50,17,{file=ART.."PartyLeader",rules={{test="leader",unit=unit}}})
         Part("Class","职业图标","texture",-78,-15,30,30,18,{binding="partyClass",file=MEDIA.."Class\\Druid icon.blp"})
         Part("Role","职责图标","texture",-120,0,32,32,19,{binding="partyRole",rules={{test="partyRole",unit=unit}}})
@@ -235,6 +241,8 @@ function P.SyncNodes(design)
     local index={};for _,n in ipairs(design.nodes)do index[n.id]=n end
     local root=index.partyFrames;if not root or root.partySettingsRevision~=1 then return end
     if root.hidePartyInRaid==nil then root.hidePartyInRaid=false end
+    if root.partyShowHealth==nil then root.partyShowHealth=true end
+    if root.partyShowHealthPercent==nil then root.partyShowHealthPercent=true end
     if root.partyHealthGradient==nil then root.partyHealthGradient=false end
     if root.partyBuffsTimedOnly==nil then root.partyBuffsTimedOnly=false end
     if root.partyBuffsOnlyPlayer==nil then root.partyBuffsOnlyPlayer=false end
@@ -262,11 +270,17 @@ function P.SyncNodes(design)
             end
             hp.healthColor=M.Copy(root.partyHealthColor);hp.healthGradientEnd=M.Copy(root.partyHealthEndColor)
             hp.healthGradient=root.partyHealthGradient==true
-            for _,suffix in ipairs({"Name","Level"})do
+            for _,suffix in ipairs({"Name","Level","HealthValue","HealthPercent"})do
                 local text=index[id..suffix]
                 text.fontPath=root.partyFontPath;text.fontName=root.partyFontName
                 if suffix=="Name"then text.fontSize=math.max(.1,root.partyNameSize or 14)end
             end
+            local level=index[id.."Level"]
+            local value,percent=index[id.."HealthValue"],index[id.."HealthPercent"]
+            value.fontSize,value.scale=level.fontSize,level.scale
+            percent.fontSize,percent.scale=level.fontSize,level.scale
+            value.enabled=root.partyShowHealth
+            percent.enabled=root.partyShowHealthPercent
         end
     end
 end
