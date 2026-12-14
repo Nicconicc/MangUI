@@ -1,7 +1,7 @@
 local name, M = ...
 _G.MangUIUF = M
-M.name, M.version = name, "1192"
-M.optionsTitle = "MangUI - V1192 2026/12/14 2332"
+M.name, M.version = name, "1193"
+M.optionsTitle = "MangUI - V1193 2026/12/14 2339"
 M.errors, M.status = {}, "等待初始化"
 M.ART = "Interface\\AddOns\\MangUI\\Assets\\"
 M.MYRIAD = "Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"

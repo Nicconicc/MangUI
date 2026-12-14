@@ -322,12 +322,15 @@ function E.AttackPoints(o,active,elapsed,total)
 end
 local playerCastFill="waba76314011"
 local interruptColor={1,.13,.12,1}
-local function OriginalChannelDuration(view,start,total)
+local function ChannelTiming(view,c)
     local timing=view.channelTiming
-    if not timing or timing.start~=start then
-        timing={start=start,total=total};view.channelTiming=timing
+    -- CHANNEL_START owns the clock. Pushback can revise both timestamps
+    -- while the same cast is still running. Also handle joining mid-cast.
+    if not timing or timing.ticks~=c.channelTicks or c.start>=timing.finish then
+        timing={start=c.start,finish=c.finish,ticks=c.channelTicks,channel=true}
+        view.channelTiming=timing
     end
-    return timing.total
+    return timing
 end
 local function RememberPlayerCast(view,o,c,s)
     if view.preview or o.spec.id~=playerCastFill or not c.active then return end
@@ -405,15 +408,16 @@ function E.InterruptEvent(view,event,unit,castID)
                 -- Capture before a damage update can shorten the first rendered frame.
                 local c=C.GetCast("player")
                 if c.channelTicks and c.start and c.finish and c.finish>c.start then
-                    OriginalChannelDuration(view,c.start,c.finish-c.start)
+                    ChannelTiming(view,c)
                 end
             end
         end
         return
     end
+    if view.interruptCastID and C.Readable(castID) and castID and castID~=view.interruptCastID then return end
+    if unit=="player" and event=="UNIT_SPELLCAST_CHANNEL_STOP" then view.channelTiming=nil end
     local cast=view.interruptCast
     if not cast or (cast.unit and cast.unit~=unit) then return end
-    if view.interruptCastID and C.Readable(castID) and castID and castID~=view.interruptCastID then return end
     if event=="UNIT_SPELLCAST_SUCCEEDED" and not cast.channel and not cast.empowered then
         view.interruptCast=nil
         return
@@ -452,11 +456,13 @@ function E.Paint(view,o,s,animateOnly)
         return false
     end
     local a=Ensure(o)
-    local native,channelEnd
+    local native,channelEnd,timing
     if channel then
         if elapsed and C.interface==16001 and not view.preview then
-            channelEnd=total
-            total=OriginalChannelDuration(view,c.start,total)
+            timing=ChannelTiming(view,c)
+            total=timing.finish-timing.start
+            elapsed=math.max(0,GetTime()-timing.start)
+            channelEnd=c.finish-timing.start
         end
         LayoutChannel(a,o,c.channelTicks,c.channelFirstTick,elapsed and total)
         if not elapsed and a.driver.SetTimerDuration then native=directions.RemainingTime end
@@ -512,7 +518,7 @@ function E.Paint(view,o,s,animateOnly)
                 alpha=elapsed and FlashAt(elapsed-total*(i-offset)/intervals) or 0
                 alpha=At(a.flashCurves[i],alpha)
             end
-            PlayBoundarySound(boundary,c,alpha,playSound and i>offset and i<ticks)
+            PlayBoundarySound(boundary,timing or c,alpha,playSound and i>offset and i<ticks)
             boundary.flash:SetAlpha(alpha)
         end
         a.label:Hide()
