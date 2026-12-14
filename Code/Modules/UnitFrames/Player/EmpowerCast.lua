@@ -6,6 +6,20 @@ local function Query(fn,...)
     if type(fn)~="function"then return end
     local ok,value=pcall(fn,...);if ok then return value end
 end
+-- Seed each family from client spell data so rank names use the game locale.
+local channelFamilies={
+    {1120,5}, {689,5}, {1316697,6}, {15407,3}, {1316995,3,true}, {10797,6},
+    {5145,5}, {10,8}, {5740,4}, {1949,15}, {1510,6}, {16914,10},
+}
+local channelRanks={[5143]=3,[5144]=4}
+function E.ChannelTicks(id,name)
+    local ticks=channelRanks[id]
+    if ticks then return ticks end
+    for _,family in ipairs(channelFamilies)do
+        local localized=Query(C_Spell and C_Spell.GetSpellName or GetSpellInfo,family[1])
+        if id==family[1] or (C.Readable(name) and localized and name==localized)then return family[2],family[3]end
+    end
+end
 function E.Decorate(c,unit,count)
     c.empowered=true;c.channel=false
     count=C.Number(count)
@@ -191,16 +205,24 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
     if not a then
         a={points={}}
         a.root=Frame(o.frame,o.frame:GetFrameLevel()+1);a.root:Hide();a.root:SetAllPoints(o.frame)
-        for i=1,3 do a.points[i]=Boundary(a.root,D.colors[i])end
         a.ready=true;o.castPoints=a
     end
     local width=o.spec.width or 512
-    if a.width~=width or a.total~=total or a.channel~=c.channel then
-        a.width,a.total,a.channel=width,total,c.channel
+    local ticks,first=c.channelTicks,c.channelFirstTick
+    local count=ticks or 3
+    if a.width~=width or a.total~=total or a.channel~=c.channel or a.ticks~=ticks or a.first~=first then
+        a.width,a.total,a.channel,a.ticks,a.first=width,total,c.channel,ticks,first
         local left,span=A.ProgressBounds(o.spec)
-        for i,point in ipairs(a.points)do
+        for i=1,count do
+            local point=a.points[i] or Boundary(a.root,D.colors[(i-1)%3+1])
+            a.points[i]=point
             local fraction=i/4
+            if ticks then
+                local tick=first and (i-1)/(ticks-1) or i/ticks
+                fraction=1-tick
+            end
             point:ClearAllPoints();point:SetPoint("CENTER",o.frame,"LEFT",left+span*fraction,0)
+            point:Show()
             point.crossing=c.channel and 1-fraction or fraction
             -- Public timings use the exact .32s empower flash envelope. If a
             -- native timer keeps total time secret, evaluate a normalized curve
@@ -209,9 +231,11 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
             point.curve=Step({{0,0},{crossing,1},{crossing+.08/span,.65},
                 {crossing+.18/span,.25},{crossing+.32/span,0}})
         end
+        for i=count+1,#a.points do a.points[i]:Hide()end
     end
     if not a.root:IsShown()then a.root:Show()end
-    for _,point in ipairs(a.points)do
+    for i=1,count do
+        local point=a.points[i]
         if fillEdge then
             -- The stage marker stays at the crossing; the flash follows the
             -- same clipped texture that the player sees during its fade.
@@ -226,7 +250,7 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
             if not C.Readable(value)or value~=nil then alpha=value end
         end
         -- The only sink for an opaque curve result is the native alpha setter.
-        PlayBoundarySound(point,c,alpha,playSound)
+        PlayBoundarySound(point,c,alpha,playSound and not ticks)
         M.RendererInternals.CachedValue(point,"flashAlpha",point.flash,"SetAlpha",alpha)
     end
 end

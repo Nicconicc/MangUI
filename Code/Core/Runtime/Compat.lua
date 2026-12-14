@@ -250,9 +250,9 @@ end
 function C.GetCast(unit,out)
     out=Clear(out or {});out.active=false
     local name,_,icon,startMS,endMS,_,_,uninterruptible=UnitCastingInfo(unit)
-    local channel,empowered,stages=false,nil,nil
+    local channel,empowered,stages,channelSpellID=false,nil,nil,nil
     if type(name)~="string" then
-        name,_,icon,startMS,endMS,_,uninterruptible,_,empowered,stages=UnitChannelInfo(unit); channel=true
+        name,_,icon,startMS,endMS,_,uninterruptible,channelSpellID,empowered,stages=UnitChannelInfo(unit); channel=true
     end
     if type(name)~="string" then return out end
     local s,e=C.Number(startMS),C.Number(endMS)
@@ -261,6 +261,9 @@ function C.GetCast(unit,out)
     elseif not channel and UnitCastingDuration then duration=UnitCastingDuration(unit) end
     out.active,out.name,out.icon,out.start,out.finish=true,name,icon,s and s/1000,e and e/1000
     out.channel,out.duration,out.uninterruptible=channel,duration,C.Bool(uninterruptible)
+    if C.interface==16001 and channel and unit=="player"then
+        out.channelTicks,out.channelFirstTick=M.EmpowerCast.ChannelTicks(C.Number(channelSpellID),name)
+    end
     if C.retail and channel and(unit=="player"or unit=="vehicle")and C.Bool(empowered)then
         M.EmpowerCast.Decorate(out,unit,stages)
     end
