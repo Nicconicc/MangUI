@@ -277,7 +277,9 @@ function P.SyncNodes(design)
             end
             local level=index[id.."Level"]
             local value,percent=index[id.."HealthValue"],index[id.."HealthPercent"]
-            value.x,percent.x=-132,-132
+            local number,role=index[id.."Number"],index[id.."Role"]
+            role.x,role.y=number.x,number.y+30
+            value.x,percent.x=number.x-18,number.x-18
             local healthFontSize=(level.fontSize or 12)+1
             value.fontSize,value.scale=healthFontSize,level.scale
             percent.fontSize,percent.scale=healthFontSize,level.scale
