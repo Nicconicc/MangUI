@@ -210,7 +210,7 @@ local function LayoutChannel(a,o,ticks,first,total)
             TintSegment(a,i,n,D.colors[(i-1)%#D.colors+1])
             clip:ClearAllPoints();clip:SetPoint("LEFT",o.frame,"LEFT",left+span*(1-i/intervals),0)
             clip:SetSize(span/intervals,height)
-            a.stageCurves[i]=Step({{0,0},{i/intervals,1}})
+            a.stageCurves[i]=Step({{0,1},{i/intervals,0}})
         end
     end
     while #a.boundaries<ticks do
@@ -477,12 +477,15 @@ function E.Paint(view,o,s,animateOnly)
             return value
         end
         for i=1,intervals do
-            local complete=elapsed and elapsed>=total*i/intervals and 1 or 0
-            a.colors[i]:SetAlpha(At(a.stageCurves[i],complete))
+            local bright=elapsed and elapsed>=total*i/intervals and 0 or 1
+            a.colors[i]:SetAlpha(At(a.stageCurves[i],bright))
         end
         for i=1,ticks do
+            local boundary=a.boundaries[i]
             local alpha=elapsed and FlashAt(elapsed-total*(i-offset)/intervals) or 0
-            a.boundaries[i].flash:SetAlpha(At(a.flashCurves[i],alpha))
+            alpha=At(a.flashCurves[i],alpha)
+            PlayBoundarySound(boundary,c,alpha,playSound and i>offset and i<ticks)
+            boundary.flash:SetAlpha(alpha)
         end
         a.label:Hide()
         return true
