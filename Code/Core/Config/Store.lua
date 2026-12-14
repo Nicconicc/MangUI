@@ -182,6 +182,7 @@ function M:InitStore()
     if self.EnsureSystemMenuModule then self:EnsureSystemMenuModule(db.design) end
     if self.EnsureMouseCircleModule then self:EnsureMouseCircleModule(db.design) end
     if self.EnsureExperienceBarModule then self:EnsureExperienceBarModule(db.design) end
+    self:EnsureBossTimeline(db.design)
     if self.EnsureTargetThreatModule then self:EnsureTargetThreatModule(db.design) end
     if self.EnsureTargetDistanceModule then self:EnsureTargetDistanceModule(db.design) end
     if self.EnsureBossFramesModule then self:EnsureBossFramesModule(db.design) end
@@ -258,6 +259,7 @@ function M:InitStore()
     if self.EnsureSystemMenuModule then self:EnsureSystemMenuModule(db.moduleDefaults) end
     if self.EnsureMouseCircleModule then self:EnsureMouseCircleModule(db.moduleDefaults) end
     if self.EnsureExperienceBarModule then self:EnsureExperienceBarModule(db.moduleDefaults) end
+    self:EnsureBossTimeline(db.moduleDefaults)
     if self.EnsureTargetThreatModule then self:EnsureTargetThreatModule(db.moduleDefaults) end
     if self.EnsureTargetDistanceModule then self:EnsureTargetDistanceModule(db.moduleDefaults) end
     if self.EnsureBossFramesModule then self:EnsureBossFramesModule(db.moduleDefaults) end
@@ -503,6 +505,7 @@ local monitorPosition = {
 }
 local monitorPositionNode = {
     cooldownMonitor="cooldownMonitorIcons", targetDistance="targetDistanceNumber",
+    bossTimeline="bossTimelineDisplay",
     targetThreat="targetThreatDisplay",
 }
 function M:PreviewResetKeepsPosition(id)

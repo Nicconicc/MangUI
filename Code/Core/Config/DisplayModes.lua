@@ -349,6 +349,7 @@ local minimalDefaults={
     commonItems={x=0,y=-929.09085326287,scale=monitorScale},
     targetDistance={x=-230,y=-165},
     targetDistanceNumber={x=0,y=-55},
+    bossTimeline={x=480,y=60},
     targetThreat={x=-500,y=-366.66666666667},
     chatButtons={x=400,y=35},
     combatNotices={x=-383.33333333333,y=-233.33333333333},

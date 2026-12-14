@@ -457,6 +457,26 @@ local function BuildProperties(e)
     Field("文字Y偏移","fontYOffset",true,-40,32)
     e.chatTextLabels=W.Check(content,"文本显示",function(enabled)Change("textLabels",enabled)end)
     Row(32,{{e.chatTextLabels,-4,0}},{},"chatTextLabels");y=y-32
+    e.timelineFields={}
+    for _,v in ipairs(M.BossTimeline.options) do
+        local key,title=v[1],v[2]
+        local function apply(value)
+            if Selected() and Selected().id=="bossTimeline" then Change(key,value) end
+        end
+        if v[4] then
+            local caption=W.Label(content,title)
+            local edit=W.SpinBox(content,propertyWidth-4,v[4],v[5],1)
+            edit:SetScript("OnValueChanged",function(self,value)
+                if not self.updating then apply(M.Clamp(value,v[4],v[5])) end
+            end)
+            e.timelineFields[key]=edit
+            Row(53,{{caption,0,-3},{edit,2,-22}},{},key);y=y-53
+        else
+            local check=W.Check(content,title,apply)
+            e.timelineFields[key]=check
+            Row(32,{{check,-4,0}},{},key);y=y-32
+        end
+    end
     e.threatInstanceOnly=W.Check(content,"仅在副本中显示",function(enabled)Change("instanceOnly",enabled)end)
     Row(32,{{e.threatInstanceOnly,-4,0}},{},"threatInstanceOnly");y=y-32
     masks.pullSeconds={};Field("倒计时时间（秒）","pullSeconds",true,10,60,1)

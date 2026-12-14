@@ -115,6 +115,7 @@ local function Paint(view,o,animateOnly,visibleHint)
     if n.kind=="systemmenu" then M.SystemMenu.Paint(view,o);return end
     if n.kind=="mousecircle" then M.MouseCircle.Paint(view,o);return end
     if n.kind=="experiencebar" then M.ExperienceBar.Paint(view,o,animateOnly);return end
+    if n.kind=="bosstimeline" then M.BossTimeline.Paint(view,o);return end
     if n.kind=="targetthreat" then M.TargetThreat.Paint(view,o,animateOnly);return end
     if n.kind=="targetdistance" then M.TargetDistance.Paint(view,o,animateOnly);return end
     if n.kind=="targetdistancenumber" then M.TargetDistance.PaintNumber(view,o,animateOnly);return end

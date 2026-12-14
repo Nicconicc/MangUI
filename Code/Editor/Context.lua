@@ -1,7 +1,7 @@
 local _,M=...
 local W,R=M.Widgets,M.Renderer
 local unpack=unpack or table.unpack
-local topLevelFrames={"mainComposite","wa8d650f8d3a","petComposite","totComposite","focusComposite","partyFrames","bossFrames","playerSkillMonitor","playerSkillMonitor2","cooldownMonitor","receivedBuffs","raidVulnerability","raidBuffs","commonItems","targetDistance","targetThreat","chatButtons","systemMenu","experienceBar","mouseCircle","combatNotices","attackVoice"}
+local topLevelFrames={"mainComposite","wa8d650f8d3a","petComposite","totComposite","focusComposite","partyFrames","bossFrames","bossTimeline","playerSkillMonitor","playerSkillMonitor2","cooldownMonitor","receivedBuffs","raidVulnerability","raidBuffs","commonItems","targetDistance","targetThreat","chatButtons","systemMenu","experienceBar","mouseCircle","combatNotices","attackVoice"}
 local unlockExcluded={mouseCircle=true,systemMenu=true,attackVoice=true}
 local function ModuleAvailable(id)
     local interface=M.Compat.interface or 0
@@ -30,7 +30,7 @@ local function IsUnitComposite(group)
     return group and compositeParts[group.compound]~=nil
 end
 local function HasDedicatedPreview(group)
-    return group and (group.compound=="playerCast" or group.compound=="playerSkillMonitor" or group.compound=="playerOtherMonitor" or group.compound=="cooldownMonitor" or group.compound=="raidBuffs" or group.compound=="receivedBuffs" or group.compound=="raidVulnerability" or group.compound=="commonItems" or group.compound=="chatButtons" or group.compound=="combatNotices" or group.compound=="systemMenu" or group.compound=="mouseCircle" or group.compound=="experienceBar" or group.compound=="targetThreat" or group.compound=="targetDistance" or M:ModuleID(group)=="bossFrames" or M:ModuleID(group)=="partyFrames")
+    return group and (group.compound=="bossTimeline" or group.compound=="playerCast" or group.compound=="playerSkillMonitor" or group.compound=="playerOtherMonitor" or group.compound=="cooldownMonitor" or group.compound=="raidBuffs" or group.compound=="receivedBuffs" or group.compound=="raidVulnerability" or group.compound=="commonItems" or group.compound=="chatButtons" or group.compound=="combatNotices" or group.compound=="systemMenu" or group.compound=="mouseCircle" or group.compound=="experienceBar" or group.compound=="targetThreat" or group.compound=="targetDistance" or M:ModuleID(group)=="bossFrames" or M:ModuleID(group)=="partyFrames")
 end
 local function IsCastGroup(group)
     return group and (group.compound=="playerCast" or group.compound=="targetCast")
@@ -149,6 +149,7 @@ local propertyCategories={
     raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidVulnerabilitySharing"}},
     commonItems={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
     chatButtons={{"iconSize","buttonSpacing"},{"nameFont","fontSize","fontYOffset","chatTextLabels"},{"customChannelName","pullSeconds"}},
+    bossTimeline={{"timelineLength","timelineWidth","timelineWindow"},{"timelineSize","timelineFont","timelineAlert"},{"timelineTicks","timelineNames","timelineTime","timelineCount"}},
     targetThreat={{"monitorAppearance","nameFont","fontSize","threatInstanceOnly"}},
     experienceBar={{"scale","experienceHeight"},{"nameFont","experienceHoverTop"}},
     systemMenu={{"scale","menuIconSpacing","menuAlwaysVisible","menuCornerSocial"}},combatNotices={{"scale"},{"combatNoticeHold","combatSound"}},

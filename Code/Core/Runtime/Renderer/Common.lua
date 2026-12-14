@@ -420,7 +420,7 @@ local function TextureCoords(t,n)
     t:SetTexCoord(l,r,top,bottom)
 end
 local independentKinds={raidbuffs=true,receivedbuffs=true,raidvulnerability=true,commonitems=true,othermonitor=true,skillmonitor=true,cooldowns=true,chatbuttons=true,systemmenu=true,mousecircle=true,
-    experiencebar=true,combatnotice=true,targetthreat=true,targetdistance=true,targetdistancenumber=true}
+    experiencebar=true,combatnotice=true,bosstimeline=true,targetthreat=true,targetdistance=true,targetdistancenumber=true}
 local function Animated(n)
     if n.thirdResourceValue then return true end
     return n.kind=="sprite" or n.kind=="combatnotice" or n.kind=="systemmenu" or n.kind=="mousecircle"

@@ -319,6 +319,7 @@ local function Build(view,n)
     elseif n.kind=="systemmenu" then M.SystemMenu.Build(view,o)
     elseif n.kind=="mousecircle" then M.MouseCircle.Build(view,o)
     elseif n.kind=="experiencebar" then M.ExperienceBar.Build(view,o)
+    elseif n.kind=="bosstimeline" then M.BossTimeline.Build(view,o)
     elseif n.kind=="targetthreat" then M.TargetThreat.Build(view,o)
     elseif n.kind=="targetdistance" then M.TargetDistance.Build(view,o)
     elseif n.kind=="targetdistancenumber" then M.TargetDistance.BuildNumber(view,o)
@@ -627,6 +628,7 @@ function R.PrepareDesign(design,unchanged)
     if M.MainBarLayout then M.MainBarLayout.SyncNodes(design) end
     if M.ChatButtons then M.ChatButtons.SyncNodes(design) end
     if M.ExperienceBar then M.ExperienceBar.SyncNodes(design) end
+    M.BossTimeline.SyncNodes(design)
     if M.TargetThreat then M.TargetThreat.SyncNodes(design) end
     if M.TargetDistance then M.TargetDistance.SyncNodes(design) end
     if M.BossFrames then M.BossFrames.SyncNodes(design) end
@@ -842,6 +844,7 @@ function R.Apply(view,design,unchanged)
             elseif o.menuButtons then M.SystemMenu.Configure(view,o)
             elseif n.kind=="mousecircle" then M.MouseCircle.Configure(view,o)
             elseif n.kind=="experiencebar" then M.ExperienceBar.Configure(view,o)
+            elseif n.kind=="bosstimeline" then M.BossTimeline.Configure(view,o)
             elseif n.kind=="targetthreat" then M.TargetThreat.Configure(view,o)
             elseif n.kind=="targetdistance" then M.TargetDistance.Configure(view,o)
             elseif n.kind=="targetdistancenumber" then M.TargetDistance.ConfigureNumber(view,o)

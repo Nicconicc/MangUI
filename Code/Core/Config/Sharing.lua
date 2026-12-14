@@ -65,6 +65,7 @@ local function CleanNodes(nodes)
     if M.EnsureSystemMenuModule then M:EnsureSystemMenuModule({nodes=nodes}) end
     if M.EnsureMouseCircleModule then M:EnsureMouseCircleModule({nodes=nodes}) end
     if M.EnsureExperienceBarModule then M:EnsureExperienceBarModule({nodes=nodes}) end
+    M:EnsureBossTimeline({nodes=nodes})
     if M.EnsureTargetThreatModule then M:EnsureTargetThreatModule({nodes=nodes}) end
     if M.EnsureTargetDistanceModule then M:EnsureTargetDistanceModule({nodes=nodes}) end
     if M.EnsureBossFramesModule then M:EnsureBossFramesModule({nodes=nodes}) end

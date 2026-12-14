@@ -626,7 +626,7 @@ function M:RefreshEditor(unchanged)
     e.mainPreview=MainPreviewSelection(selected)
     local chatPreview=selected and selected.id=="chatButtons"
     local previewHeight=e.mainPreview and 200 or (chatPreview and 145 or 125)
-    LayoutEditorPanels(e,PreviewModuleID(selected)=="partyFrames",previewHeight)
+    LayoutEditorPanels(e,PreviewModuleID(selected)=="partyFrames" or PreviewModuleID(selected)=="bossTimeline",previewHeight)
     if e.previewDragHint then
         local showHint=selected~=nil and e.mainPreview
         local clickHint=showHint and selected.id=="mainComposite"
