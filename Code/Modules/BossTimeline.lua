@@ -252,11 +252,12 @@ function T.Build(view,o)
     for i=0,6 do
         local l=label(o.rail)
         l:SetTextColor(1,1,1)
-        local mark=block(o.rail,"OVERLAY",.93,.91,.85,.86)
-        local function tip(side,a,b)
+        local mark=CreateFrame("Frame",nil,o.rail)
+        local function half(side,a,b)
             local t=o.rail:CreateTexture(nil,"OVERLAY")
             t:SetTexture("Interface\\Buttons\\WHITE8X8")
-            t:SetPoint(side=="LEFT" and "RIGHT" or "LEFT",mark,side)
+            t:SetPoint(side=="LEFT" and "TOPLEFT" or "BOTTOMRIGHT",mark)
+            t:SetPoint(side=="LEFT" and "BOTTOMRIGHT" or "TOPLEFT",mark,side=="LEFT" and "BOTTOM" or "TOP")
             if t.SetGradient and CreateColor then
                 t:SetGradient("HORIZONTAL",CreateColor(.93,.91,.85,a),CreateColor(.93,.91,.85,b))
             elseif t.SetGradientAlpha then
@@ -264,7 +265,7 @@ function T.Build(view,o)
             end
             return t
         end
-        o.ticks[i]={mark=mark,left=tip("LEFT",0,.86),right=tip("RIGHT",.86,0),text=l}
+        o.ticks[i]={mark=mark,left=half("LEFT",0,.86),right=half("RIGHT",.86,0),text=l}
     end
     o.demo=view.preview
     o.list,o.slots,o.used={},{},0
@@ -309,9 +310,7 @@ function T.Configure(view,o)
         if show then
             local y=(i/divisions-.5)*g.timelineLength
             local endpoint=i==0 or i==divisions
-            v.mark:SetSize(math.max(g.timelineWidth+2,endpoint and 8 or 5),2)
-            v.left:SetSize(endpoint and 12 or 9,1.5)
-            v.right:SetSize(endpoint and 12 or 9,1.5)
+            v.mark:SetSize(endpoint and 32 or 24,1.5)
             place(v.mark,o.rail,o.x,y)
             place(v.text,o.rail,o.x-direction*(g.timelineSize*.5+18),y)
             v.text:SetFont(o.font,12,"OUTLINE")
