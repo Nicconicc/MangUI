@@ -59,7 +59,12 @@ function E.Decorate(c,unit,count)
     end
 end
 function E.Preview(c)
-    if not C.retail or not c.active then return end
+    if not c.active then return end
+    if C.interface==16001 or C.interface==38001 then
+        c.channel=true;c.channelTicks=5
+        return
+    end
+    if not C.retail then return end
     local _,class=UnitClass("player");if class~="EVOKER"then return end
     c.empowered=true;c.channel=false;c.empowerHold=1;c.empowerTotal=4
     c.empowerStages={{start=0,finish=1},{start=1,finish=2},{start=2,finish=3}}
@@ -98,6 +103,20 @@ local function Ready(o,key)
     end
     return a
 end
+local function AddSegment(a,f,n)
+    local i=#a.backgrounds+1
+    local color=D.colors[(i-1)%#D.colors+1]
+    local clip=Frame(a.root,a.root:GetFrameLevel()+1);clip:SetClipsChildren(true)
+    a.dimmed[i]=Art(clip,f,n,{color[1]*.24,color[2]*.24,color[3]*.24,1})
+    local bright=Art(clip,f,n,color);bright:SetFrameLevel(clip:GetFrameLevel()+2)
+    bright:SetAlpha(0);a.backgrounds[i]=clip;a.colors[i]=bright
+end
+local function TintSegment(a,i,n,color)
+    local dimColor={color[1]*.24,color[2]*.24,color[3]*.24,1}
+    local bright,dim=a.colors[i],a.dimmed[i]
+    bright.art:SetVertexColor(unpack(color));dim.art:SetVertexColor(unpack(dimColor))
+    A.Draw(bright.art,bright,n,1,color);A.Draw(dim.art,dim,n,1,dimColor)
+end
 local function Ensure(o)
     local existing=Ready(o,"empower");if existing then return existing end
     local f,n=o.frame,o.spec
@@ -107,11 +126,7 @@ local function Ensure(o)
     for i=1,6 do
         -- Both layers use the same stage color and crop of the full artwork.
         -- A whole segment becomes bright only when its finish time is reached.
-        local clip=Frame(a.root,a.root:GetFrameLevel()+1);clip:SetClipsChildren(true)
-        local color=D.colors[math.min(i,#D.colors)]
-        a.dimmed[i]=Art(clip,f,n,{color[1]*.24,color[2]*.24,color[3]*.24,1})
-        local bright=Art(clip,f,n,color);bright:SetFrameLevel(clip:GetFrameLevel()+2)
-        bright:SetAlpha(0);a.backgrounds[i]=clip;a.colors[i]=bright
+        AddSegment(a,f,n)
     end
     a.driver=CreateFrame("StatusBar",nil,a.root);a.driver:EnableMouse(false)
     a.driver:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -156,11 +171,7 @@ local function Layout(a,o,c)
     -- The hold interval belongs to the last real stage, regardless of whether
     -- this spell has three, four or five stages.
     for i,clip in ipairs(a.backgrounds)do
-        local color=D.colors[math.min(i,count)]
-        local dimColor={color[1]*.24,color[2]*.24,color[3]*.24,1}
-        local bright,dim=a.colors[i],a.dimmed[i]
-        bright.art:SetVertexColor(unpack(color));dim.art:SetVertexColor(unpack(dimColor))
-        A.Draw(bright.art,bright,o.spec,1,color);A.Draw(dim.art,dim,o.spec,1,dimColor)
+        if i<=6 then TintSegment(a,i,o.spec,D.colors[math.min(i,count)])end
         local stage=c.empowerStages[i]
         local lo,hi
         if stage then lo,hi=stage.start,stage.finish
@@ -181,6 +192,45 @@ local function Layout(a,o,c)
             a.flashCurves[i]=Step({{0,0},{stage.finish,1},{stage.finish+.08,.65},{stage.finish+.18,.25},{stage.finish+.32,0}})
         else boundary:Hide();boundary.flash:SetAlpha(0)end
     end
+end
+local function LayoutChannel(a,o,ticks,first,total)
+    local n=o.spec
+    local width,height=n.width or 512,n.height or 128
+    local signature=table.concat({"channel",width,height,ticks,first and 1 or 0,total or 0},":")
+    if a.signature==signature then return end
+    a.signature=signature
+    a.stageCurves,a.flashCurves={},{}
+    local intervals=ticks-(first and 1 or 0)
+    local left,span=A.ProgressBounds(n)
+    a.driver:ClearAllPoints();a.driver:SetPoint("LEFT",o.frame,"LEFT",left,0);a.driver:SetSize(span,height)
+    while #a.backgrounds<intervals do AddSegment(a,o.frame,n)end
+    for i,clip in ipairs(a.backgrounds)do
+        clip:SetShown(i<=intervals)
+        if i<=intervals then
+            TintSegment(a,i,n,D.colors[(i-1)%#D.colors+1])
+            clip:ClearAllPoints();clip:SetPoint("LEFT",o.frame,"LEFT",left+span*(1-i/intervals),0)
+            clip:SetSize(span/intervals,height)
+            a.stageCurves[i]=Step({{0,0},{i/intervals,1}})
+        end
+    end
+    while #a.boundaries<ticks do
+        a.boundaries[#a.boundaries+1]=Boundary(a.root,D.colors[#a.boundaries%#D.colors+1])
+    end
+    local flashDuration=total or intervals
+    for i,boundary in ipairs(a.boundaries)do
+        boundary:SetShown(i<=ticks)
+        if i<=ticks then
+            local crossing=(i-(first and 1 or 0))/intervals
+            boundary:ClearAllPoints();boundary:SetPoint("CENTER",o.frame,"LEFT",left+span*(1-crossing),0)
+            local flash={{crossing,1},{crossing+.08/flashDuration,.65},
+                {crossing+.18/flashDuration,.25},{crossing+.32/flashDuration,0}}
+            if crossing>0 then table.insert(flash,1,{0,0})end
+            a.flashCurves[i]=Step(flash)
+        else boundary.flash:SetAlpha(0)end
+    end
+end
+local function FlashAt(age)
+    return age>=0 and(age<.08 and 1 or age<.18 and .65 or age<.32 and .25 or 0)or 0
 end
 local function Evaluate(c,elapsed,curve,fallback)
     if not curve then return fallback end
@@ -219,19 +269,13 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
         a.ready=true;o.castPoints=a
     end
     local width=o.spec.width or 512
-    local ticks,first=c.channelTicks,c.channelFirstTick
-    local count=ticks or 3
-    if a.width~=width or a.total~=total or a.channel~=c.channel or a.ticks~=ticks or a.first~=first then
-        a.width,a.total,a.channel,a.ticks,a.first=width,total,c.channel,ticks,first
+    if a.width~=width or a.total~=total or a.channel~=c.channel then
+        a.width,a.total,a.channel=width,total,c.channel
         local left,span=A.ProgressBounds(o.spec)
-        for i=1,count do
-            local point=a.points[i] or Boundary(a.root,D.colors[(i-1)%3+1])
+        for i=1,3 do
+            local point=a.points[i] or Boundary(a.root,D.colors[i])
             a.points[i]=point
             local fraction=i/4
-            if ticks then
-                local tick=first and (i-1)/(ticks-1) or i/ticks
-                fraction=1-tick
-            end
             point:ClearAllPoints();point:SetPoint("CENTER",o.frame,"LEFT",left+span*fraction,0)
             point:Show()
             point.crossing=c.channel and 1-fraction or fraction
@@ -242,11 +286,9 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
             point.curve=Step({{0,0},{crossing,1},{crossing+.08/span,.65},
                 {crossing+.18/span,.25},{crossing+.32/span,0}})
         end
-        for i=count+1,#a.points do a.points[i]:Hide()end
     end
     if not a.root:IsShown()then a.root:Show()end
-    for i=1,count do
-        local point=a.points[i]
+    for _,point in ipairs(a.points)do
         if fillEdge then
             -- The stage marker stays at the crossing; the flash follows the
             -- same clipped texture that the player sees during its fade.
@@ -255,13 +297,13 @@ local function RegularPoints(o,c,elapsedOverride,playSound,fillEdge)
         local alpha=0
         if elapsed then
             local age=elapsed-total*point.crossing
-            alpha=age>=0 and(age<.08 and 1 or age<.18 and .65 or age<.32 and .25 or 0)or 0
+            alpha=FlashAt(age)
         elseif point.curve then
             local value=Query(duration.EvaluateElapsedPercent,duration,point.curve)
             if not C.Readable(value)or value~=nil then alpha=value end
         end
         -- The only sink for an opaque curve result is the native alpha setter.
-        PlayBoundarySound(point,c,alpha,playSound and not ticks)
+        PlayBoundarySound(point,c,alpha,playSound)
         M.RendererInternals.CachedValue(point,"flashAlpha",point.flash,"SetAlpha",alpha)
     end
 end
@@ -371,37 +413,80 @@ function E.Paint(view,o,s,animateOnly)
     RememberPlayerCast(view,o,c,s)
     local group=M.byID and M.byID[o.spec.parent]
     local playSound=not view.preview and o.spec.unit=="player" and (not group or group.castStageSound~=false)
-    Ready(o,"empower")
-    if o.spec.unit=="player"or o.spec.unit=="vehicle"then
+    local old=Ready(o,"empower")
+    local total=c.start and c.finish and c.finish-c.start
+    local elapsed=total and total>0 and math.max(0,GetTime()-c.start)
+    local directions=Enum and Enum.StatusBarTimerDirection
+    local channel=c.active and c.channel and c.channelTicks and o.spec.unit=="player"
+        and (elapsed or (c.duration and c.duration.EvaluateElapsedPercent and directions and directions.RemainingTime))
+    local empowered=c.active and c.empowered and c.empowerStages
+    if channel then
+        local points=Ready(o,"castPoints")
+        if points then points.root:Hide()end
+    elseif o.spec.unit=="player"or o.spec.unit=="vehicle"then
         local edge=o.texture
         if not view.preview and o.nativeCast and c.duration and M.RendererInternals.CastRatio(s)==nil then
             edge=o.nativeCast.timer:GetStatusBarTexture()
         end
         RegularPoints(o,c,nil,playSound,edge)
     end
-    if not c.active or not c.empowered or not c.empowerStages then
-        if o.empower then o.empower.root:Hide();o.empower.bound=nil end
+    if not channel and not empowered then
+        if old then old.root:Hide();old.bound=nil end
         return false
     end
-    local a=Ensure(o);Layout(a,o,c);a.root:Show()
+    local a=Ensure(o)
+    local native
+    if channel then
+        LayoutChannel(a,o,c.channelTicks,c.channelFirstTick,elapsed and total)
+        if not elapsed and a.driver.SetTimerDuration then native=directions.RemainingTime end
+    else
+        Layout(a,o,c)
+        elapsed=c.start and math.max(0,GetTime()-c.start)
+        total=c.empowerTotal
+        if not view.preview and c.empowerNative and c.duration and a.driver.SetTimerDuration and directions then
+            native=directions.ElapsedTime
+        end
+    end
+    if not elapsed and native==nil then a.root:Hide();a.bound=nil;return false end
+    a.root:Show()
     local P=M.RendererInternals
     A.Hide(o.texture)
     P.CachedValue(o,"castShown",o.texture,"SetShown",false)
     if o.nativeCast then o.nativeCast.timer:Hide();o.nativeCast.bound=nil end
-    local elapsed=c.start and math.max(0,GetTime()-c.start)
-    local native=not view.preview and c.empowerNative and c.duration and a.driver.SetTimerDuration and Enum and Enum.StatusBarTimerDirection
     a.spark:ClearAllPoints()
-    if native then
+    if native~=nil then
         a.driver:Show()
-        if not animateOnly or not a.bound then a.driver:SetTimerDuration(c.duration,nil,Enum.StatusBarTimerDirection.ElapsedTime)end
-        a.bound=true;a.spark:SetPoint("CENTER",a.driver:GetStatusBarTexture(),"RIGHT",0,0)
-    elseif elapsed then
+        if not animateOnly or a.bound~=native then a.driver:SetTimerDuration(c.duration,nil,native)end
+        a.bound=native;a.spark:SetPoint("CENTER",a.driver:GetStatusBarTexture(),"RIGHT",0,0)
+    else
         a.driver:Hide();a.bound=nil
         local left,span=A.ProgressBounds(o.spec)
-        a.spark:SetPoint("CENTER",o.frame,"LEFT",left+span*M.Clamp(elapsed/c.empowerTotal,0,1),0)
-    else a.root:Hide();return false end
+        local fraction=M.Clamp(elapsed/total,0,1)
+        a.spark:SetPoint("CENTER",o.frame,"LEFT",left+span*(channel and 1-fraction or fraction),0)
+    end
     a.halo:ClearAllPoints();a.halo:SetPoint("CENTER",a.spark,"CENTER",0,0)
     a.sparkCore:ClearAllPoints();a.sparkCore:SetPoint("CENTER",a.spark,"CENTER",0,0)
+    if channel then
+        local ticks=c.channelTicks
+        local offset=c.channelFirstTick and 1 or 0
+        local intervals=ticks-offset
+        local function At(curve,fallback)
+            if elapsed or not curve then return fallback end
+            local value=Query(c.duration.EvaluateElapsedPercent,c.duration,curve)
+            if C.Readable(value) and value==nil then return fallback end
+            return value
+        end
+        for i=1,intervals do
+            local complete=elapsed and elapsed>=total*i/intervals and 1 or 0
+            a.colors[i]:SetAlpha(At(a.stageCurves[i],complete))
+        end
+        for i=1,ticks do
+            local alpha=elapsed and FlashAt(elapsed-total*(i-offset)/intervals) or 0
+            a.boundaries[i].flash:SetAlpha(At(a.flashCurves[i],alpha))
+        end
+        a.label:Hide()
+        return true
+    end
     for i,f in ipairs(a.colors)do
         local stage=c.empowerStages[i]or i==6 and c.empowerStages[#c.empowerStages]
         local complete=elapsed and stage and elapsed>=stage.finish and 1 or 0
@@ -410,8 +495,7 @@ function E.Paint(view,o,s,animateOnly)
     for i,boundary in ipairs(a.boundaries)do
         local stage=c.empowerStages[i];local alpha=0
         if elapsed and stage then
-            local age=elapsed-stage.finish
-            alpha=age>=0 and(age<.08 and 1 or age<.18 and .65 or age<.32 and .25 or 0)or 0
+            alpha=FlashAt(elapsed-stage.finish)
         end
         alpha=Evaluate(c,elapsed,a.flashCurves[i],alpha)
         PlayBoundarySound(boundary,c,alpha,playSound)
