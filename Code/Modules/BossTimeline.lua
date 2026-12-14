@@ -3,12 +3,14 @@ local T={}
 M.BossTimeline=T
 M.moduleIDs.bossTimeline=true
 T.options={
+    {"scale","缩放",1,.5,1.5,.05},
     {"timelineLength","轨道长度",400,180,800},
     {"timelineWidth","轨道粗细",3,1,10},
     {"timelineWindow","预警范围（秒）",30,10,120},
     {"timelineSize","预警图标大小",36,20,72},
     {"timelineFont","预警文字大小",14,10,24},
     {"timelineAlert","高亮阈值（秒）",5,0,10},
+    {"timelineGlowColor","高亮颜色",{1,1,1,1}},
     {"timelineTicks","显示轨道刻度",true},
     {"timelineNames","显示预警名称",true},
     {"timelineTime","显示剩余秒数",true},
@@ -18,8 +20,20 @@ T.options={
 local function normalize(g)
     for _,v in ipairs(T.options) do
         local key=v[1]
-        if type(g[key])~=type(v[3]) then g[key]=v[3] end
-        if v[4] then g[key]=M.Clamp(math.floor(g[key]+.5),v[4],v[5]) end
+        if type(g[key])~=type(v[3]) then g[key]=M.Copy(v[3]) end
+        if v[4] then
+            local step=v[6] or 1
+            local value=g[key]
+            if value~=value then value=v[3]end
+            g[key]=M.Clamp(math.floor(value/step+.5)*step,v[4],v[5])
+        elseif type(v[3])=="table" then
+            local color=g[key]
+            for i=1,4 do
+                if type(color[i])~="number" or not (color[i]>=0 and color[i]<=1)then
+                    g[key]=M.Copy(v[3]);break
+                end
+            end
+        end
     end
     g.height=g.timelineLength+g.timelineSize*1.3+6
     g.width=268+g.timelineSize*1.2
@@ -177,7 +191,7 @@ local function draw(o,now)
                 local side=g.timelineReverse and "RIGHT" or "LEFT"
                 s.nameText:SetJustifyH(side)
                 s.nameText:SetPoint(side,s,g.timelineReverse and "LEFT" or "RIGHT",
-                    (g.timelineReverse and -1 or 1)*(g.timelineTicks and 42 or 8),0)
+                    (g.timelineReverse and -1 or 1)*8,0)
                 s.nameText:SetFont(o.font,g.timelineFont,"OUTLINE")
                 s.time:SetFont(o.font,math.min(size*.56,g.timelineFont+2),"OUTLINE")
                 s.time:SetShown(g.timelineTime)
@@ -194,7 +208,7 @@ local function draw(o,now)
                 s.iconSize=size
             end
             if urgent and not s.glow then s.glow=M.CustomMonitor.CreateGlow(s,s.icon)end
-            if s.glow then M.CustomMonitor.PaintGlow(s.glow,urgent,nil,now)end
+            if s.glow then M.CustomMonitor.PaintGlow(s.glow,urgent,g.timelineGlowColor,now)end
             place(s,o.track,o.x,y)
             s:Show()
         end
@@ -229,8 +243,19 @@ function T.Build(view,o)
     o.ticks={}
     for i=0,6 do
         local l=label(o.rail)
-        l:SetTextColor(.89,.87,.8)
-        o.ticks[i]={mark=block(o.rail,"ARTWORK",.88,.86,.77,.78),text=l}
+        l:SetTextColor(1,1,1)
+        local mark=block(o.rail,"ARTWORK",.88,.86,.77,.78)
+        local function tip(side,a,b)
+            local t=block(o.rail,"ARTWORK",.88,.86,.77,.44)
+            t:SetPoint(side=="LEFT" and "RIGHT" or "LEFT",mark,side)
+            if t.SetGradient and CreateColor then
+                t:SetGradient("HORIZONTAL",CreateColor(.88,.86,.77,a),CreateColor(.88,.86,.77,b))
+            elseif t.SetGradientAlpha then
+                t:SetGradientAlpha("HORIZONTAL",.88,.86,.77,a,.88,.86,.77,b)
+            end
+            return t
+        end
+        o.ticks[i]={mark=mark,left=tip("LEFT",0,.78),right=tip("RIGHT",.78,0),text=l}
     end
     o.demo=view.preview
     o.list,o.slots,o.used={},{},0
@@ -270,12 +295,16 @@ function T.Configure(view,o)
     for i,v in pairs(o.ticks) do
         local show=g.timelineTicks and i<=divisions
         v.mark:SetShown(show)
+        v.left:SetShown(show);v.right:SetShown(show)
         v.text:SetShown(show)
         if show then
             local y=(i/divisions-.5)*g.timelineLength
-            v.mark:SetSize((i==0 or i==divisions) and 13 or 7,1)
+            local endpoint=i==0 or i==divisions
+            v.mark:SetSize(endpoint and 9 or 5,1.5)
+            v.left:SetSize(endpoint and 5 or 3,1)
+            v.right:SetSize(endpoint and 5 or 3,1)
             place(v.mark,o.rail,o.x,y)
-            place(v.text,o.rail,o.x+direction*(g.timelineSize*.5+22),y)
+            place(v.text,o.rail,o.x-direction*(g.timelineSize*.5+18),y)
             v.text:SetFont(o.font,12,"OUTLINE")
             v.text:SetText(math.floor(i*g.timelineWindow/divisions+.5))
         end

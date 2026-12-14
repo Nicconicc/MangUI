@@ -83,6 +83,7 @@ local function CleanNodes(nodes)
     end
     for _,key in ipairs({"fontPath","fontName","materialPath","materialName"}) do fields[key]={string=true} end
     fields.classItems={table=true};fields.classBuffs={table=true}
+    fields.timelineGlowColor={table=true}
     fields.barBackgroundColor={table=true};fields.shakeEnabled={boolean=true}
     fields.minimalTargetHidden={boolean=true};fields.minimalTargetHoverOnly={boolean=true}
     fields.healthGradient={boolean=true};fields.healthColor={table=true};fields.healthGradientEnd={table=true}
@@ -124,7 +125,7 @@ local function CleanNodes(nodes)
                 if type(value)~="number" or value<range[2]or value>range[3]then return end
             end
         end
-        for _,key in ipairs({"barBackgroundColor","healthColor","healthGradientEnd","healthThresholdColor","rangedProgressColor","meleeProgressColor","partyHealthColor","partyHealthEndColor","distanceNumberColor"}) do
+        for _,key in ipairs({"barBackgroundColor","healthColor","healthGradientEnd","healthThresholdColor","rangedProgressColor","meleeProgressColor","partyHealthColor","partyHealthEndColor","distanceNumberColor","timelineGlowColor"}) do
             local color=node[key]
             if color then
                 for i=1,4 do if type(color[i])~="number" or color[i]<0 or color[i]>1 then return end end

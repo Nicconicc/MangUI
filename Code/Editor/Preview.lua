@@ -521,7 +521,7 @@ function M:FitPreview()
             maxx=maxx+M.PlayerSkillMonitor.IconSize(selected)*geometry.s+6
         end
     end
-    if HasDedicatedPreview(selected) and moduleID~="partyFrames" and moduleID~="systemMenu" then
+    if HasDedicatedPreview(selected) and moduleID~="partyFrames" and moduleID~="systemMenu" and moduleID~="bossTimeline" then
         local availableWidth=math.max(1,e.canvas:GetWidth()-40)
         local preserveSize=moduleID=="bossFrames" or moduleID=="chatButtons" or moduleID=="combatNotices"
         local availableHeight=math.max(1,(preserveSize and 200 or e.canvas:GetHeight())-40)

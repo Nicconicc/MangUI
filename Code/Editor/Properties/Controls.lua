@@ -460,17 +460,25 @@ local function BuildProperties(e)
     e.timelineFields={}
     for _,v in ipairs(M.BossTimeline.options) do
         local key,title=v[1],v[2]
+        local rowKey=key=="scale" and "timelineScale" or key
         local function apply(value)
             if Selected() and Selected().id=="bossTimeline" then Change(key,value) end
         end
         if v[4] then
             local caption=W.Label(content,title)
-            local edit=W.SpinBox(content,propertyWidth-4,v[4],v[5],1)
+            local edit=W.SpinBox(content,propertyWidth-4,v[4],v[5],v[6] or 1)
             edit:SetScript("OnValueChanged",function(self,value)
                 if not self.updating then apply(M.Clamp(value,v[4],v[5])) end
             end)
             e.timelineFields[key]=edit
-            Row(53,{{caption,0,-3},{edit,2,-22}},{},key);y=y-53
+            edit:SetHoverTooltip(title,function()return M:SettingTooltip(key=="scale" and "首领预警缩放说明" or title)end)
+            Row(53,{{caption,0,-3},{edit,2,-22}},{},rowKey);y=y-53
+        elseif type(v[3])=="table"then
+            local caption=W.Label(content,title)
+            local swatch=W.ColorSwatch(content,function(color)apply(M.Copy(color))end)
+            W.SetControlTooltip(swatch,title)
+            e.timelineFields[key]=swatch
+            Row(32,{{caption,0,0},{swatch,propertyWidth-28,0}},{},key);y=y-32
         else
             local check=W.Check(content,title,apply)
             e.timelineFields[key]=check

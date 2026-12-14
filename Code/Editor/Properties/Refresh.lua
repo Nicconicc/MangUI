@@ -209,7 +209,8 @@ local function RefreshProperties(self)
     if n.compound=="bossTimeline" then
         for _,v in ipairs(M.BossTimeline.options) do
             local c=e.timelineFields[v[1]]
-            if not v[4] then c:SetChecked(n[v[1]])
+            if type(v[3])=="table"then c:SetColor(n[v[1]])
+            elseif not v[4] then c:SetChecked(n[v[1]])
             elseif not c:HasFocus() then
                 c.updating=true;c:SetValue(n[v[1]]);c.updating=false
             end
@@ -538,7 +539,7 @@ local function RefreshProperties(self)
             elseif n.compound=="combatNotices" then
                 visible=row.key=="scale" or row.key=="combatNoticeHold" or row.key=="combatSound"
             elseif n.compound=="bossTimeline" then
-                visible=e.timelineFields[row.key]~=nil
+                visible=row.key=="timelineScale" or (row.key~="scale" and e.timelineFields[row.key]~=nil)
             elseif n.compound=="targetThreat" then
                 visible=row.key=="nameFont" or row.key=="fontSize" or row.key=="threatInstanceOnly"
             elseif n.compound=="targetDistance" then

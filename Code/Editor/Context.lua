@@ -149,7 +149,7 @@ local propertyCategories={
     raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidVulnerabilitySharing"}},
     commonItems={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
     chatButtons={{"iconSize","buttonSpacing"},{"nameFont","fontSize","fontYOffset","chatTextLabels"},{"customChannelName","pullSeconds"}},
-    bossTimeline={{"timelineLength","timelineWidth","timelineWindow"},{"timelineSize","timelineFont","timelineAlert"},{"timelineTicks","timelineNames","timelineTime","timelineCount"}},
+    bossTimeline={{"timelineScale","timelineLength","timelineWidth","timelineWindow"},{"timelineSize","timelineFont","timelineAlert","timelineGlowColor"},{"timelineTicks","timelineNames","timelineTime","timelineCount","timelineReverse"}},
     targetThreat={{"monitorAppearance","nameFont","fontSize","threatInstanceOnly"}},
     experienceBar={{"scale","experienceHeight"},{"nameFont","experienceHoverTop"}},
     systemMenu={{"scale","menuIconSpacing","menuAlwaysVisible","menuCornerSocial"}},combatNotices={{"scale"},{"combatNoticeHold","combatSound"}},
@@ -269,7 +269,8 @@ end
 local function Change(field,value)
     local n=Selected();if not n or not M:CanEdit() then return end
     if type(value)=="number" then value=M.SettingRanges.Clamp(n,field,value) end
-    if (n.compound=="systemMenu" or n.compound=="mouseCircle") and field=="scale" then n.scale=M:ScaleInputValue(n,M.Clamp(value,.1,2))
+    if n.compound=="bossTimeline" and field=="scale" then n.scale=M.Clamp(value,.5,1.5)
+    elseif (n.compound=="systemMenu" or n.compound=="mouseCircle") and field=="scale" then n.scale=M:ScaleInputValue(n,M.Clamp(value,.1,2))
     elseif (n.compound=="partyFrames" or n.compound=="bossFrames" or n.compound=="playerSkillMonitor" or n.compound=="playerOtherMonitor" or n.compound=="cooldownMonitor" or n.compound=="raidBuffs" or n.compound=="receivedBuffs" or n.compound=="raidVulnerability" or n.compound=="commonItems" or n.compound=="chatButtons" or n.compound=="combatNotices" or n.compound=="experienceBar") and field=="scale" then M:SetCompositeScaleFromCenter(n,value,M:ScaleInputValue(n,M.Clamp(value,.1,2)))
     elseif n.compound=="experienceBar" and field=="experienceHeight" then
         n.experienceHeight=M.Clamp(math.floor(value+.5),1,100);n.height=n.experienceHeight
