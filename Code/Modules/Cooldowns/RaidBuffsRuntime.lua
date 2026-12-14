@@ -44,7 +44,10 @@ local function ResolveSlot(slot,entry)
         if not spell.id then slot.unresolvedSpell=true;I.RequestBuffName(spell.value)end
     end
     local key=table.concat(keys,"|")..identity
-    slot.ids,slot.lookupKey=ids,key;slot.texture:SetTexture(M:TextureFile(slot.spell.icon or 134400))
+    slot.ids,slot.lookupKey=ids,key
+    local icon=M:TextureFile(slot.spell.icon or 134400)
+    slot.texture:SetTexture(icon)
+    if slot.nativeArtwork then slot.nativeArtwork.texture:SetTexture(icon)end
 end
 local function Bind(slot)
     if slot.container then slot.container:SetEnabled(false)end
@@ -54,10 +57,26 @@ local function Bind(slot)
     if not slot.container then
         -- Hiding the reminder must not unregister its native aura sensor.
         local container=CreateFrame("AuraContainer",nil,slot:GetParent(),"CustomAuraContainerTemplate")
-        container:SetAlpha(0)
-        container:SetEnabled(false);container:SetPoint("TOPLEFT");slot.container=container;slot.nativeFrames={}
+        container:SetEnabled(false);container:SetPoint("TOPLEFT",slot,"TOPLEFT")
+        slot.container=container;slot.nativeFrames={}
+        slot.nativeBackdrop=S.CreateAuraBackdrop(slot,container)
+        if slot.nativeBackdrop then
+            local texture=slot.nativeBackdrop:CreateTexture(nil,"ARTWORK")
+            texture:SetAllPoints()
+            texture:SetTexture(M:TextureFile(slot.spell.icon or 134400))
+            M.MasqueIcons.Attach(texture,"raidBuffs",40,40)
+            slot.nativeArtwork={base=slot.nativeBackdrop,texture=texture}
+            slot.nativeBackdrop:EnableMouseMotion(true)
+            for _,script in ipairs({"OnEnter","OnLeave"})do
+                slot.nativeBackdrop:SetScript(script,function()slot:GetScript(script)(slot)end)
+            end
+        else
+            container:SetAlpha(0)
+        end
+        local width=slot.nativeBackdrop and S.auraBackdropLayoutWidth or 40
         container:AddAuraGroup("missing","HELPFUL",{maxFrameCount=0,initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false)
+            if slot.nativeBackdrop then frame:EnableMouseMotion(false);return end
             -- Chain native gates so either healthy alternative suppresses the
             -- reminder without comparing protected presence or duration values.
             local gate=CreateFrame("Frame",nil,slot.lastGate or slot.base);gate:SetAllPoints();gate:EnableMouse(false)
@@ -73,21 +92,18 @@ local function Bind(slot)
             slot.nativeFrames[#slot.nativeFrames+1]=native
         end})
         container:SetFlowLayoutAnchorPoint("TOPLEFT");container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
-        container:SetFlowLayoutMaximumLineSize(40.001)
-        container:SetAuraGroupLayout("missing",{elementSpacing=0,lineSpacing=0,elementWidth=40,elementHeight=40})
+        container:SetFlowLayoutMaximumLineSize(width+.001)
+        container:SetAuraGroupLayout("missing",{elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=40})
     end
     slot.container:SetUnit("player")
     slot.container:SetAuraGroupCandidateFilters("missing",{includeSpellIDs=slot.ids})
     local count=0;for _ in pairs(slot.ids)do count=count+1 end
-    slot.container:SetAuraGroupMaxFrameCount("missing",count)
+    slot.container:SetAuraGroupMaxFrameCount("missing",slot.nativeBackdrop and 1 or count)
     if slot.container.SetAuraGroupSortMethod and AuraContainerSortMethod and AuraContainerSortDirection then
         slot.container:SetAuraGroupSortMethod("missing",AuraContainerSortMethod.ExpirationOnly,AuraContainerSortDirection.Reverse)
     end
     slot.container:SetEnabled(true);slot.container:UpdateAllAuras()
     slot.bound,slot.boundIdentity,slot.boundKey=true,slot.identity,slot.lookupKey
-    M.MasqueIcons.Reparent(slot.texture,slot.lastGate or slot.base)
-    slot.timerGate:SetParent(slot.lastGate or slot.base)
-    if slot.optionGlow then slot.optionGlow:SetParent(slot.lastGate or slot.base)end
 end
 local function Icon(view,o,index)
     local slot=o.buffIcons[index];if slot then return slot end
@@ -490,6 +506,12 @@ local function PaintNative(slot,threshold)
     if unknown and visible~=false then visible=nil end
     return true,knownPresence,visible
 end
+local function PlaceArtwork(slot,parent)
+    if slot.artworkParent==parent then return end
+    M.MasqueIcons.Reparent(slot.texture,parent)
+    slot.texture:ClearAllPoints();slot.texture:SetAllPoints(parent)
+    slot.artworkParent=parent
+end
 function I.Paint(view,o,animateOnly)
     local group=view.byID[o.spec.parent]
     local shown=not(view.hidden and view.hidden[o.spec.id])and (view.preview or
@@ -551,8 +573,9 @@ function I.Paint(view,o,animateOnly)
                 and not slot.weapon and slot.boundIdentity==slot.identity
                 and (completeFilter or observedMissing or active)
             slot.timerGate:SetAlpha(1)
+            local layout=useNative and slot.nativeBackdrop
             local nativeOK,nativePresence,nativeVisible
-            if useNative then nativeOK,nativePresence,nativeVisible=Safe(PaintNative,slot,threshold)end
+            if useNative and not layout then nativeOK,nativePresence,nativeVisible=Safe(PaintNative,slot,threshold)end
             if nativeOK and (nativePresence==true or (nativePresence==false and completeFilter and not active))then
                 slot.observedPresence=nativePresence
             end
@@ -567,6 +590,7 @@ function I.Paint(view,o,animateOnly)
             else
                 if view.preview then visible=true
                 elseif known or not shouldRemind then visible=shouldRemind
+                elseif layout then visible=true
                 elseif nativeOK then visible=nativeVisible~=false
                 -- Restricted reads do not turn unverified or previously active
                 -- buffs into missing ones.
@@ -580,22 +604,25 @@ function I.Paint(view,o,animateOnly)
             local entry=slot.entry.source or slot.entry
             local allowed=M.PlayerOtherMonitor.AuraAllowed(view,entry)
             local triggered=visible
-            if nativeOK then
-                -- Blizzard owns visibility when aura presence is protected.
-                slot.optionGlowParent=slot.lastGate
-            else
-                slot.optionGlowParent=slot.base
+            -- The native backdrop follows the aura group's right edge. A match
+            -- moves the reminder out of view without reading the button state.
+            slot.optionGlowParent=(nativeOK and slot.lastGate) or slot.base
+            if not slot.nativeBackdrop then PlaceArtwork(slot,slot.optionGlowParent)end
+            if slot.nativeBackdrop then
+                slot.nativeBackdrop:SetShown(not not layout)
+                M.CustomMonitor.SetVisual(slot.base,"SetAlpha",layout and 0 or 1)
+                slot:EnableMouseMotion(not layout)
             end
             if slot.optionGlow and slot.optionGlow:GetParent()~=slot.optionGlowParent then
                 slot.optionGlow:SetParent(slot.optionGlowParent)
             end
             visible=not not (visible and allowed)
             if slot:IsShown()~=visible then slot:SetShown(visible)end
-            M.PlayerOtherMonitor.PaintAuraOptions(view,slot,entry,triggered and allowed,nil,now,
-                allowed and not nativeOK and (slot.weapon or known))
+            M.PlayerOtherMonitor.PaintAuraOptions(view,layout and slot.nativeArtwork or slot,entry,triggered and allowed,nil,now,
+                allowed and not nativeOK and not layout and (slot.weapon or known))
             slot.remaining=remaining
             if not nativeOK or not (slot.nativeFrames[1] and slot.nativeFrames[1].time)then
-                M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or visible and remaining or nil))
+                M.CustomMonitor.SetText(slot.time,S.FormatCountdown(view.preview and 80 or not layout and visible and remaining or nil))
             end
             if visible then displayed[#displayed+1]=slot end
             M.CustomMonitor.SetVisual(slot.texture,"SetAlpha",1)
