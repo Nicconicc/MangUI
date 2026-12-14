@@ -57,6 +57,7 @@ function R.Range(n,field,index)
     if n.compound=="partyFrames" then
         if field=="partyPlayerX" then return -150,150 end
         if field=="partySpacing" then return 45,150 end
+        if field=="partyBuffScale" or field=="partyDebuffScale" then return .5,1.5 end
     elseif n.compound=="chatButtons" then
         if field=="buttonSpacing" then return R.ChatGap(n.iconSize) end
         if field=="fontYOffset" then local half=(n.iconSize or 64)/2;return -40,math.ceil(half) end
@@ -91,7 +92,7 @@ function R.Clamp(n,field,value,index)
 end
 -- Only these stored fields have non-canvas limits in Range. Canvas offsets
 -- constrain gestures, never loading/rendering. Keep this list with Range.
-local compoundLimits={partyFrames={"partyPlayerX","partySpacing"},chatButtons={"buttonSpacing","fontYOffset"},
+local compoundLimits={partyFrames={"partyPlayerX","partySpacing","partyBuffScale","partyDebuffScale"},chatButtons={"buttonSpacing","fontYOffset"},
     targetDistance={"distanceX","distanceY"},focusCast={"x","y"}}
 local nodeLimits={playerResources={"resourceSpacing"},bossHPPercent={"x","y"},bossCast={"y"},
     minimalHealth={"width","height"},minimalPower={"width","height"},

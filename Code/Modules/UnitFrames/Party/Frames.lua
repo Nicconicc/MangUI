@@ -248,6 +248,8 @@ function P.SyncNodes(design)
     if root.partyBuffsOnlyPlayer==nil then root.partyBuffsOnlyPlayer=false end
     root.partyPlayerX=M.Clamp(root.partyPlayerX or 0,-150,150)
     root.partySpacing=M.Clamp(root.partySpacing or 90,45,150)
+    root.partyBuffScale=M.Clamp(tonumber(root.partyBuffScale) or 1,.5,1.5)
+    root.partyDebuffScale=M.Clamp(tonumber(root.partyDebuffScale) or 1,.5,1.5)
     for i=0,4 do
         local id="party"..i;local row=index[id.."Frame"]
         if row then
@@ -263,7 +265,8 @@ function P.SyncNodes(design)
             local hp=index[id.."Health"]
             local buffs,debuffs=index[id.."Buffs"],index[id.."Debuffs"]
             if buffs and debuffs then
-                buffs.width,buffs.height,buffs.scale=debuffs.width,debuffs.height,debuffs.scale
+                buffs.width,buffs.height=debuffs.width,debuffs.height
+                buffs.scale,debuffs.scale=root.partyBuffScale,root.partyDebuffScale
                 buffs.x=hp.x-hp.width*(hp.scale or 1)/2
                 buffs.y=hp.y+25
                 buffs.hideCooldownNumbers=true

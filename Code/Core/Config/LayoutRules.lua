@@ -244,6 +244,13 @@ function M:RepairValueTextScale()
 end
 function M:NodePosition(node,index,resolveGeometry)
     local x,y=node.x or 0,node.y or 0
+    if node.partyIndex~=nil and node.kind=="auras" then
+        local scale=self:NodeScale(node)
+        -- Aura rows attach at the first icon's left-center. Buffs grow
+        -- upward from its bottom edge, while debuffs keep the centerline.
+        if node.partyBuffs then y=y+node.height*(scale-1)/2 end
+        return x/scale,y/scale
+    end
     if node.id=="minimalTargetBuffs" then
         local nodes=index or self.byID or {}
         local health=nodes.minimalTargetHealth

@@ -242,6 +242,8 @@ local function BuildProperties(e)
     e.partyFontButton=W.MediaSelect(content,"字体",propertyWidth,"font",function()M:OpenFocusFontPicker()end)
     Row(53,{{e.partyFontButton,0,0}},{},"partyFont");y=y-53
     PartyField("名称字体大小","partyNameSize",4,48,1)
+    PartyField("Buff图标缩放","partyBuffScale",.5,1.5,.05)
+    PartyField("DeBuff图标缩放","partyDebuffScale",.5,1.5,.05)
     e.bossHideAvatar=W.Check(content,"隐藏头像",function(hidden)
         local n=Selected();if n and n.compound=="bossFrames" then Change("hideAvatar",hidden) end
     end)
