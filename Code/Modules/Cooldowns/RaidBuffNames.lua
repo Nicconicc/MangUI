@@ -74,7 +74,7 @@ function I.RememberBuffAura(aura)
     local _,resolved=Remember(aura.name,id,aura.icon,true)
     if resolved then requestedNameResolved=true end
 end
-local function BuildAuraIndex(snapshot)
+function I.BuildAuraIndex(snapshot)
     local index={byID={},byName={},allNames={},snapshot=snapshot,identitiesReadable=true}
     for _,aura in ipairs(snapshot) do
         I.RememberBuffAura(aura)
@@ -132,7 +132,7 @@ function I.ApplyAuraDelta(view,unit,update,version)
         for _,aura in ipairs(additions) do
             if aura[match]==true then snapshot[#snapshot+1]=aura;changed=true end
         end
-        cache[key]={version=version,expires=previous.expires,index=changed and BuildAuraIndex(snapshot) or previous.index,delta=true}
+        cache[key]={version=version,expires=previous.expires,index=changed and I.BuildAuraIndex(snapshot) or previous.index,delta=true}
     end
     -- Any protected or incomplete update leaves the old version mismatched and
     -- the next consumer will use the regular enumeration.
@@ -154,7 +154,7 @@ function I.MonitorAuraIndex(view,unit,filter,animateOnly)
     end
     local snapshot=M.Compat.AuraSnapshot(unit,filter)
     local index=snapshot.monitorIndex
-    if not index then index=BuildAuraIndex(snapshot) end
+    if not index then index=I.BuildAuraIndex(snapshot) end
     if versions then
         if not cache then cache={};view.monitorAuraIndex=cache end
         cache[key]=snapshot.complete and {version=version,expires=now+.2,index=index} or nil

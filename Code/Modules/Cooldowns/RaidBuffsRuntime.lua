@@ -27,9 +27,10 @@ end
 local function ResolveSlot(slot,entry)
     slot.matchIndex=nil
     local kind=I.Kind(entry)
-    if slot.observedKind~=kind or slot.observedValue~=entry.value or slot.observedAlternative~=entry.alternative then
+    local identity=kind.."\0"..entry.value.."\0"..(entry.alternative or "")
+    if slot.identity~=identity then
         slot.observedPresence=nil
-        slot.observedKind,slot.observedValue,slot.observedAlternative=kind,entry.value,entry.alternative
+        slot.identity=identity
     end
     local ids,keys={},{}
     slot.spells=I.Options(entry);slot.spell=I.Resolve(entry);slot.unresolvedSpell=nil
@@ -42,12 +43,10 @@ local function ResolveSlot(slot,entry)
         keys[#keys+1]=spell.value..":"..tostring(spell.id)..":"..tostring(spell.revision)
         if not spell.id then slot.unresolvedSpell=true;I.RequestBuffName(spell.value)end
     end
-    local key=table.concat(keys,"|")..I.Kind(entry)..":"..entry.value;local changed=key~=slot.lookupKey
+    local key=table.concat(keys,"|")..identity
     slot.ids,slot.lookupKey=ids,key;slot.texture:SetTexture(M:TextureFile(slot.spell.icon or 134400))
-    return changed
 end
 local function Bind(slot)
-    slot.pending=nil
     if slot.container then slot.container:SetEnabled(false)end
     slot.bound=false
     for _,native in ipairs(slot.nativeFrames or {})do native.gate:SetAlpha(1)end
@@ -84,7 +83,8 @@ local function Bind(slot)
     if slot.container.SetAuraGroupSortMethod and AuraContainerSortMethod and AuraContainerSortDirection then
         slot.container:SetAuraGroupSortMethod("missing",AuraContainerSortMethod.ExpirationOnly,AuraContainerSortDirection.Reverse)
     end
-    slot.container:SetEnabled(true);slot.container:UpdateAllAuras();slot.bound=true
+    slot.container:SetEnabled(true);slot.container:UpdateAllAuras()
+    slot.bound,slot.boundIdentity,slot.boundKey=true,slot.identity,slot.lookupKey
     M.MasqueIcons.Reparent(slot.texture,slot.lastGate or slot.base)
     slot.timerGate:SetParent(slot.lastGate or slot.base)
     if slot.optionGlow then slot.optionGlow:SetParent(slot.lastGate or slot.base)end
@@ -310,9 +310,9 @@ function I.Configure(view,o)
         slot:SetScale(S.IconSize(group)/40);slot.rowX=nil
         slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),16,"OUTLINE")
         M.CustomMonitor.SetText(slot.time,"");slot.timerGate:SetAlpha(1)
-        if not view.preview then
-            if InCombatLockdown()then slot.pending=true
-            elseif o.native and not slot.weapon then Bind(slot)
+        if not view.preview and not InCombatLockdown()then
+            if o.native and not slot.weapon then
+                if not slot.bound or slot.boundKey~=slot.lookupKey then Bind(slot)end
             elseif slot.container then slot.container:SetEnabled(false);slot.bound=false end
         end
         if slot.weapon then
@@ -324,7 +324,7 @@ function I.Configure(view,o)
     end
     for index=#o.entries+1,#o.buffIcons do
         local slot=o.buffIcons[index];slot:Hide();slot.entry=nil;slot.observedPresence=nil
-        if slot.container then slot.container:SetEnabled(false)end
+        if slot.container then slot.container:SetEnabled(false);slot.bound=false end
     end
     o.nextScan=0;o.nextInfo=0;o.raidBuffPaintedInEncounter=nil
 end
@@ -335,6 +335,52 @@ local function Auras(view,animateOnly)
     end
     local index=I.MonitorAuraIndex(view,"player","HELPFUL",animateOnly)
     return index.byID,index.allNames,index.snapshot.complete and index.identitiesReadable
+end
+local function ReadableTable(value)
+    return Readable(value) and type(value)=="table" and (not canaccesstable or canaccesstable(value))
+end
+local function PlayerAuraChanges(records,update)
+    if not ReadableTable(update) or not Readable(update.isFullUpdate) or update.isFullUpdate~=false then return end
+    local removed,updated,added=update.removedAuraInstanceIDs,update.updatedAuraInstanceIDs,update.addedAuras
+    for _,list in ipairs({"removedAuraInstanceIDs","updatedAuraInstanceIDs","addedAuras"})do
+        local value=update[list]
+        if not Readable(value) or (value~=nil and not ReadableTable(value))then return end
+    end
+    records=records or {}
+    local function Include(aura)
+        if not ReadableTable(aura) then return end
+        local helpful,id=aura.isHelpful,Number(aura.auraInstanceID)
+        if not id or not Readable(helpful) or helpful~=true then return end
+        local spellID=Number(aura.spellId) or Number(aura.spellID)
+        local name=Readable(aura.name) and aura.name or nil
+        if spellID or type(name)=="string"then
+            records[id]={name=name,spellId=spellID,expirationTime=Number(aura.expirationTime)}
+        end
+    end
+    for _,id in ipairs(removed or {})do
+        id=Number(id);if not id then return end
+        records[id]=nil
+    end
+    local query=C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID
+    for _,id in ipairs(updated or {})do
+        id=Number(id);if not id then return end
+        if records[id]then
+            records[id]=nil
+            Include(Safe(query,"player",id))
+        end
+    end
+    for _,aura in ipairs(added or {})do Include(aura)end
+    return records
+end
+local function PlayerAuraChangeIndex(view)
+    local index=view.raidBuffChangeIndex
+    if not index and view.raidBuffAuraChanges and next(view.raidBuffAuraChanges)then
+        local snapshot={}
+        for _,aura in pairs(view.raidBuffAuraChanges)do snapshot[#snapshot+1]=aura end
+        index=I.BuildAuraIndex(snapshot)
+        view.raidBuffChangeIndex=index
+    end
+    return index
 end
 local function BuffRemaining(slot,byID,byName,now)
     if not byID then return false end
@@ -379,7 +425,7 @@ local function TargetedBuffs(slot,now)
     end
     for _,spell in ipairs(slot.spells)do
         local aura=spell.matchName and Safe(byName,"player",spell.matchName,"HELPFUL")
-        if Readable(aura) and type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
+        if ReadableTable(aura) then
             if Include(aura) then return true,nil,true end
         end
     end
@@ -395,7 +441,7 @@ local function TargetedBuffs(slot,now)
                 local level=neverSecret and Safe(C_Secrets and C_Secrets.GetSpellAuraSecrecy,id)
                 if not neverSecret or Number(level)~=neverSecret then certain=false end
             end
-        elseif type(aura)=="table" and (not canaccesstable or canaccesstable(aura)) then
+        elseif ReadableTable(aura) then
             local helpful=aura.isHelpful
             if not Readable(helpful) or type(helpful)~="boolean" then
                 certain=false
@@ -410,7 +456,7 @@ local function TargetedBuffs(slot,now)
 end
 local function PaintNative(slot,threshold)
     if not slot.nativeFrames[1] then return false end
-    local curve=ExpiryCurve(slot,threshold)
+    local curve=Safe(ExpiryCurve,slot,threshold)
     local active,unknown,visible=false,false,true
     for _,native in ipairs(slot.nativeFrames)do
         local frame=native.frame
@@ -418,7 +464,10 @@ local function PaintNative(slot,threshold)
         if type(present)~="boolean" then return false end
         local alpha=0
         local duration=curve and not M.Compat.Bool(Safe(frame.IsForbidden,frame)) and Safe(frame.GetAuraDuration,frame)
-        if duration and duration.EvaluateRemainingDuration then alpha=duration:EvaluateRemainingDuration(curve,0)end
+        if duration then
+            local evaluated=Safe(duration.EvaluateRemainingDuration,duration,curve,0)
+            if type(evaluated)=="number" then alpha=evaluated end
+        end
         if not Readable(present) then unknown=true
         elseif present then
             active=true
@@ -463,17 +512,25 @@ function I.Paint(view,o,animateOnly)
     end
     o.nextScan=now+.1
     local byID,byName,complete;if not view.preview then byID,byName,complete=Auras(view,animateOnly)end
+    local delta=not view.preview and not complete and PlayerAuraChangeIndex(view)
     local displayed=o.displayedIcons or {};o.displayedIcons=displayed
     for index=#displayed,1,-1 do displayed[index]=nil end
     local snapshot,lines
     for _,slot in ipairs(o.buffIcons or {})do
         if slot.entry then
             if now>=(o.nextInfo or 0)then
-                local changed=ResolveSlot(slot,slot.entry)
-                if o.native and not slot.weapon and (changed or not slot.bound)then slot.pending=true end
+                ResolveSlot(slot,slot.entry)
             end
-            if slot.pending and o.native and not slot.weapon and not InCombatLockdown()then Bind(slot)end
+            local completeFilter=slot.bound and slot.boundKey==slot.lookupKey and not slot.unresolvedSpell
+            if not view.preview and o.native and not slot.weapon and not InCombatLockdown()
+                and (not slot.bound or slot.boundKey~=slot.lookupKey)then
+                Bind(slot)
+                completeFilter=slot.bound and not slot.unresolvedSpell
+            end
             local active,remaining=BuffRemaining(slot,byID,byName,now)
+            if delta and not active and not slot.weapon then
+                active,remaining=BuffRemaining(slot,delta.byID,delta.allNames,now)
+            end
             local threshold=I.ReminderSeconds(slot.entry)
             local known=complete
             if not view.preview and not slot.weapon and not known and (not active or (remaining and remaining<threshold)) then
@@ -487,12 +544,18 @@ function I.Paint(view,o,animateOnly)
             end
             local shouldRemind=not active or (remaining and remaining<threshold)
             if not view.preview and not slot.weapon and (active or known) then slot.observedPresence=active end
+            local observedMissing=slot.observedPresence==false
+            -- A filter that is waiting for new IDs can still confirm a Buff
+            -- it already tracks. Only a complete filter can confirm absence.
             local useNative=not view.preview and not known and shouldRemind and o.native and slot.bound
-                and not slot.weapon and not slot.pending and not slot.unresolvedSpell
+                and not slot.weapon and slot.boundIdentity==slot.identity
+                and (completeFilter or observedMissing or active)
             slot.timerGate:SetAlpha(1)
             local nativeOK,nativePresence,nativeVisible
             if useNative then nativeOK,nativePresence,nativeVisible=Safe(PaintNative,slot,threshold)end
-            if nativeOK and nativePresence~=nil and not active then slot.observedPresence=nativePresence end
+            if nativeOK and (nativePresence==true or (nativePresence==false and completeFilter and not active))then
+                slot.observedPresence=nativePresence
+            end
             if slot.nativeFrames and not nativeOK then
                 for _,native in ipairs(slot.nativeFrames)do native.gate:SetAlpha(1)end
                 slot.timerGate:SetAlpha(1)
@@ -550,12 +613,18 @@ function I.Paint(view,o,animateOnly)
     end
     if not view.preview then LayoutDecoration(o,group,#displayed);UpdateConnector(view,o)end
 end
-function I.Event(view,event,unit,deferAura)
+function I.Event(view,event,unit,deferAura,update)
     if (event=="UNIT_AURA"or event=="UNIT_INVENTORY_CHANGED")and unit~="player"then return end
     if event~="UNIT_AURA"and event~="GROUP_ROSTER_UPDATE"and event~="PLAYER_ENTERING_WORLD"and event~="PLAYER_TARGET_CHANGED"
         and event~="PLAYER_REGEN_DISABLED"and event~="PLAYER_REGEN_ENABLED"and event~="SPELLS_CHANGED"and event~="UNIT_INVENTORY_CHANGED"
         and event~="PLAYER_EQUIPMENT_CHANGED"and event~="GET_ITEM_INFO_RECEIVED"and event~="BAG_UPDATE_DELAYED"then return end
     local o=view.nodes.raidBuffsIcons;if not o then return end
+    if event=="UNIT_AURA" then
+        view.raidBuffAuraChanges=Safe(PlayerAuraChanges,view.raidBuffAuraChanges,update)
+        view.raidBuffChangeIndex=nil
+    elseif event=="PLAYER_ENTERING_WORLD" then
+        view.raidBuffAuraChanges,view.raidBuffChangeIndex=nil,nil
+    end
     if event=="UNIT_AURA"and deferAura then o.nextScan=0;return end
     if event=="SPELLS_CHANGED"or event=="PLAYER_REGEN_ENABLED"or event=="PLAYER_ENTERING_WORLD"then I.Configure(view,o)end
     o.nextScan=0;if event~="UNIT_AURA"then o.nextInfo=0 end
