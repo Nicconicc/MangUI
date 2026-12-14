@@ -151,10 +151,10 @@ local function Templates()
         Part("LevelBackground","等级背景","texture",-40,-30,60,60,15,{file=ART.."PartyLevel"})
         Part("Level","成员等级","text",-38,-28,30,18,16,
             {binding="level",font="Myriad",fontSize=12,outline="OUTLINE",justify="CENTER",shadowX=3,shadowY=-3})
-        Part("HealthValue","生命数值","text",-145,8,1,18,26,
+        Part("HealthValue","生命数值","text",-132,8,1,18,26,
             {binding="healthText",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
                 point="RIGHT",shadowX=3,shadowY=-3})
-        Part("HealthPercent","生命百分比","text",-145,-8,1,18,27,
+        Part("HealthPercent","生命百分比","text",-132,-8,1,18,27,
             {binding="healthPercent",font="Myriad",fontSize=12,outline="OUTLINE",justify="RIGHT",
                 point="RIGHT",shadowX=3,shadowY=-3})
         Part("Leader","队长标识","texture",-40,30,50,50,17,{file=ART.."PartyLeader",rules={{test="leader",unit=unit}}})
@@ -277,6 +277,7 @@ function P.SyncNodes(design)
             end
             local level=index[id.."Level"]
             local value,percent=index[id.."HealthValue"],index[id.."HealthPercent"]
+            value.x,percent.x=-132,-132
             value.fontSize,value.scale=level.fontSize,level.scale
             percent.fontSize,percent.scale=level.fontSize,level.scale
             value.enabled=root.partyShowHealth
