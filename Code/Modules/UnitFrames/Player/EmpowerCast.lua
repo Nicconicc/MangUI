@@ -178,7 +178,7 @@ local function Layout(a,o,c)
         elseif i==6 then lo,hi=c.empowerStages[count].finish,c.empowerTotal end
         if lo and hi>lo then
             clip:ClearAllPoints();clip:SetPoint("LEFT",o.frame,"LEFT",left+span*lo/c.empowerTotal,0)
-            clip:SetSize(span*(hi-lo)/c.empowerTotal,height);clip:Show()
+            clip:SetSize(span*(hi-lo)/c.empowerTotal,height);clip:SetAlpha(1);clip:Show()
             -- The hold area shares the final stage's bright state; it never
             -- creates another completed-stage count.
             local finish=stage and stage.finish or c.empowerStages[count].finish
@@ -322,6 +322,13 @@ function E.AttackPoints(o,active,elapsed,total)
 end
 local playerCastFill="waba76314011"
 local interruptColor={1,.13,.12,1}
+local function OriginalChannelDuration(view,start,total)
+    local timing=view.channelTiming
+    if not timing or timing.start~=start then
+        timing={start=start,total=total};view.channelTiming=timing
+    end
+    return timing.total
+end
 local function RememberPlayerCast(view,o,c,s)
     if view.preview or o.spec.id~=playerCastFill or not c.active then return end
     local cast=view.interruptCast or {}
@@ -392,6 +399,16 @@ function E.InterruptEvent(view,event,unit,castID)
         or event=="PLAYER_ENTERING_WORLD" then
         view.interruptCast=nil;view.interruptCastID=C.Readable(castID) and castID or nil
         if view.interruptVisual then view.interruptVisual.root:Hide() end
+        if C.interface==16001 and unit~="vehicle" then
+            view.channelTiming=nil
+            if event=="UNIT_SPELLCAST_CHANNEL_START" then
+                -- Capture before a damage update can shorten the first rendered frame.
+                local c=C.GetCast("player")
+                if c.channelTicks and c.start and c.finish and c.finish>c.start then
+                    OriginalChannelDuration(view,c.start,c.finish-c.start)
+                end
+            end
+        end
         return
     end
     local cast=view.interruptCast
@@ -435,8 +452,12 @@ function E.Paint(view,o,s,animateOnly)
         return false
     end
     local a=Ensure(o)
-    local native
+    local native,channelEnd
     if channel then
+        if elapsed and C.interface==16001 and not view.preview then
+            channelEnd=total
+            total=OriginalChannelDuration(view,c.start,total)
+        end
         LayoutChannel(a,o,c.channelTicks,c.channelFirstTick,elapsed and total)
         if not elapsed and a.driver.SetTimerDuration then native=directions.RemainingTime end
     else
@@ -470,6 +491,9 @@ function E.Paint(view,o,s,animateOnly)
         local ticks=c.channelTicks
         local offset=c.channelFirstTick and 1 or 0
         local intervals=ticks-offset
+        -- The client reports the shortened end time in milliseconds. Keep
+        -- the original intervals and leave any unreachable ticks empty.
+        local last=channelEnd and math.floor((channelEnd+.0005)*intervals/total) or intervals
         local function At(curve,fallback)
             if elapsed or not curve then return fallback end
             local value=Query(c.duration.EvaluateElapsedPercent,c.duration,curve)
@@ -477,13 +501,17 @@ function E.Paint(view,o,s,animateOnly)
             return value
         end
         for i=1,intervals do
+            a.backgrounds[i]:SetAlpha(i<=last and 1 or 0)
             local bright=elapsed and elapsed>=total*i/intervals and 0 or 1
             a.colors[i]:SetAlpha(At(a.stageCurves[i],bright))
         end
         for i=1,ticks do
             local boundary=a.boundaries[i]
-            local alpha=elapsed and FlashAt(elapsed-total*(i-offset)/intervals) or 0
-            alpha=At(a.flashCurves[i],alpha)
+            local alpha=0
+            if i-offset<=last then
+                alpha=elapsed and FlashAt(elapsed-total*(i-offset)/intervals) or 0
+                alpha=At(a.flashCurves[i],alpha)
+            end
             PlayBoundarySound(boundary,c,alpha,playSound and i>offset and i<ticks)
             boundary.flash:SetAlpha(alpha)
         end
