@@ -3,6 +3,7 @@ local K = {}
 M.MasqueIcons = K
 
 local labels = {
+    bossTimeline = "首领预警监控",
     playerSkillMonitor = "职业技能监控",
     playerOtherMonitor = "玩家其他监控",
     cooldownMonitor = "玩家技能冷却监控",

@@ -13,6 +13,7 @@ T.options={
     {"timelineNames","显示预警名称",true},
     {"timelineTime","显示剩余秒数",true},
     {"timelineCount","显示施放次数",true},
+    {"timelineReverse","反向位置",false},
 }
 local function normalize(g)
     for _,v in ipairs(T.options) do
@@ -37,7 +38,7 @@ function M:EnsureBossTimeline(design)
     local seen={}
     for _,n in ipairs(design.nodes) do seen[n.id]=true end
     for _,n in ipairs({
-        {id="bossTimeline",compound="bossTimeline",kind="group",x=480,y=60,enabled=select(4,GetBuildInfo())==16001,layer=902,rules={},conditions={}},
+        {id="bossTimeline",compound="bossTimeline",kind="group",x=480,y=60,enabled=true,layer=902,rules={},conditions={}},
         {id="bossTimelineDisplay",parent="bossTimeline",kind="bosstimeline",internal=true,x=0,y=0,enabled=true,layer=903},
     }) do
         if not seen[n.id] then
@@ -117,11 +118,8 @@ local function slot(o,i)
     local s=o.slots[i]
     if s then return s end
     s=CreateFrame("Frame",nil,o.track)
-    s.edge=block(s,"BACKGROUND",1,1,1,1)
-    s.edge:SetAllPoints()
     s.icon=s:CreateTexture(nil,"ARTWORK")
-    s.icon:SetPoint("TOPLEFT",2,-2)
-    s.icon:SetPoint("BOTTOMRIGHT",-2,2)
+    s.icon:SetAllPoints()
     s.icon:SetTexCoord(.07,.93,.07,.93)
     s.time=label(s)
     s.time:SetPoint("CENTER")
@@ -148,6 +146,8 @@ local function draw(o,now)
             count=count+1
             t.left=math.max(0,left)
             list[count]=t
+        elseif not o.demo then
+            unmask(t)
         end
     end
     for i=#list,count+1,-1 do list[i]=nil end
@@ -159,17 +159,25 @@ local function draw(o,now)
         local left=t.left
         local urgent=g.timelineAlert>0 and left<=g.timelineAlert
         local y=(left/window-.5)*g.timelineLength
-        local extent=size*(urgent and 1.2 or 1)
+        local extent=size
         -- Stack close events upward, leaving the earliest on the exact time mark.
         y=math.max(y,previous+extent/2+3)
         previous=y+extent/2
-        if y>g.timelineLength/2+1 then s:Hide()
+        if y>g.timelineLength/2+1 then
+            s:Hide()
+            if not o.demo then unmask(t)end
         else
+            if not o.demo and not t.barFrame then mask(t)end
             if s.item~=t or s.revision~=t.revision or s.format~=o.format then
                 s.item,s.revision,s.format=t,t.revision,o.format
                 s.icon:SetTexture(t.icon or 134400)
                 s.nameText:SetText((t.name or "")..(g.timelineCount and t.count and (" ("..t.count..")") or ""))
                 s.nameText:SetShown(g.timelineNames)
+                s.nameText:ClearAllPoints()
+                local side=g.timelineReverse and "RIGHT" or "LEFT"
+                s.nameText:SetJustifyH(side)
+                s.nameText:SetPoint(side,s,g.timelineReverse and "LEFT" or "RIGHT",
+                    (g.timelineReverse and -1 or 1)*(g.timelineTicks and 42 or 8),0)
                 s.nameText:SetFont(o.font,g.timelineFont,"OUTLINE")
                 s.time:SetFont(o.font,math.min(size*.56,g.timelineFont+2),"OUTLINE")
                 s.time:SetShown(g.timelineTime)
@@ -180,14 +188,13 @@ local function draw(o,now)
                 s.second=math.ceil(left)
                 s.time:SetText(s.second)
             end
-            if urgent then
-                s.edge:SetVertexColor(1,.38+.22*math.sin(9*now),.08)
-                s.time:SetTextColor(1,.85,.3)
-            else
-                s.edge:SetVertexColor(.22,.72,.92)
-                s.time:SetTextColor(1,1,1)
+            if s.iconSize~=size then
+                s:SetSize(size,size)
+                M.MasqueIcons.Attach(s.icon,"bossTimeline",size,size)
+                s.iconSize=size
             end
-            s:SetSize(extent,extent)
+            if urgent and not s.glow then s.glow=M.CustomMonitor.CreateGlow(s,s.icon)end
+            if s.glow then M.CustomMonitor.PaintGlow(s.glow,urgent,nil,now)end
             place(s,o.track,o.x,y)
             s:Show()
         end
@@ -206,12 +213,24 @@ function T.Build(view,o)
     o.track:SetAllPoints()
     o.rail=CreateFrame("Frame",nil,o.track)
     o.rail:SetAllPoints()
-    o.line=block(o.rail,"BACKGROUND",.2,.72,.95,.75)
+    o.line=block(o.rail,"BACKGROUND",.78,.76,.68,.78)
+    o.lineCore=block(o.rail,"ARTWORK",1,.97,.86,.54)
+    local atlas=C_Texture and C_Texture.GetAtlasInfo or GetAtlasInfo
+    if atlas and atlas("combattimeline-line-left") and atlas("combattimeline-line-right") then
+        o.nativeRail={}
+        for i,name in ipairs({"combattimeline-line-left","combattimeline-line-right"})do
+            local texture=o.rail:CreateTexture(nil,"ARTWORK")
+            texture:SetAtlas(name)
+            texture:SetRotation(math.pi*.5)
+            o.nativeRail[i]=texture
+        end
+        o.line:Hide();o.lineCore:Hide()
+    end
     o.ticks={}
     for i=0,6 do
         local l=label(o.rail)
-        l:SetTextColor(.75,.85,.92)
-        o.ticks[i]={mark=block(o.rail,"ARTWORK",.65,.88,1,.9),text=l}
+        l:SetTextColor(.89,.87,.8)
+        o.ticks[i]={mark=block(o.rail,"ARTWORK",.88,.86,.77,.78),text=l}
     end
     o.demo=view.preview
     o.list,o.slots,o.used={},{},0
@@ -237,9 +256,16 @@ function T.Configure(view,o)
     o.group=g
     o.format=(o.format or 0)+1
     o.font=M:EffectiveFontPath(M:DefaultFontPath())
-    o.x=g.timelineNames and -69 or 0
+    local direction=g.timelineReverse and -1 or 1
+    o.x=g.timelineNames and -direction*86 or 0
     o.line:SetSize(g.timelineWidth,g.timelineLength)
     place(o.line,o.rail,o.x,0)
+    o.lineCore:SetSize(1,g.timelineLength)
+    place(o.lineCore,o.rail,o.x,0)
+    for i,texture in ipairs(o.nativeRail or {})do
+        texture:SetSize(g.timelineLength*.5,g.timelineWidth)
+        place(texture,o.rail,o.x,(2*i-3)*g.timelineLength*.25)
+    end
     local divisions=g.timelineWindow%6==0 and 6 or 5
     for i,v in pairs(o.ticks) do
         local show=g.timelineTicks and i<=divisions
@@ -247,9 +273,9 @@ function T.Configure(view,o)
         v.text:SetShown(show)
         if show then
             local y=(i/divisions-.5)*g.timelineLength
-            v.mark:SetSize(15,2)
+            v.mark:SetSize((i==0 or i==divisions) and 13 or 7,1)
             place(v.mark,o.rail,o.x,y)
-            place(v.text,o.rail,o.x-g.timelineSize*.6-23,y)
+            place(v.text,o.rail,o.x+direction*(g.timelineSize*.5+22),y)
             v.text:SetFont(o.font,12,"OUTLINE")
             v.text:SetText(math.floor(i*g.timelineWindow/divisions+.5))
         end
@@ -257,9 +283,7 @@ function T.Configure(view,o)
     if not view.preview then
         live=o
         o.active=g.enabled~=false
-        for _,t in pairs(timers) do
-            if not o.active then unmask(t) elseif not t.barFrame then mask(t) end
-        end
+        if not o.active then for _,t in pairs(timers) do unmask(t)end end
         if o.active then wake(o) else o.track:Hide() end
     end
 end
@@ -280,7 +304,8 @@ local function begin(_,id,msg,duration,icon,kind,spell,color,modID,keep,fade,nam
     if restricted(enabled) or restricted(textOnly) or restricted(keep) or restricted(fade)
         or restricted(id) or restricted(duration) or restricted(kind) or restricted(modID)
         or not id or not accepted[kind] or not modID or type(duration)~="number" or duration<=0
-        or not (enabled or textOnly) then return end
+        or (enabled==false and not textOnly) then return end
+    if enabled==nil and not textOnly and not (DBT and DBT.GetBar and DBT:GetBar(id)) then return end
     local mod=DBM.GetModByName and DBM:GetModByName(modID)
     if mod and mod.isTrashMod then return end
     if timers[id] then remove(timers[id]) end
@@ -294,7 +319,7 @@ local function begin(_,id,msg,duration,icon,kind,spell,color,modID,keep,fade,nam
         latest=type(peak)=="number" and peak>duration and GetTime()+peak or nil,
         name=name or msg,count=name and count}
     timers[id]=t
-    if live and live.active then mask(t);wake(live)
+    if live and live.active then wake(live)
     elseif C_Timer and C_Timer.After then
         C_Timer.After(duration+1,function()
             if timers[id]==t and not t.paused and not t.keep and (t.latest or t.ends)<=GetTime() then remove(t) end
