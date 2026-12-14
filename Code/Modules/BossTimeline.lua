@@ -135,8 +135,14 @@ local function slot(o,i)
     s.icon=s:CreateTexture(nil,"ARTWORK")
     s.icon:SetAllPoints()
     s.icon:SetTexCoord(.07,.93,.07,.93)
-    s.time=label(s)
+    local countdown=CreateFrame("Frame",nil,s)
+    countdown:SetAllPoints()
+    countdown:SetFrameLevel(s:GetFrameLevel()+26)
+    s.time=label(countdown)
     s.time:SetPoint("CENTER")
+    s.time:SetTextColor(1,1,1,1)
+    s.time:SetShadowColor(0,0,0,1)
+    s.time:SetShadowOffset(0,-1)
     s.nameText=label(s)
     s.nameText:SetPoint("LEFT",s,"RIGHT",7,0)
     s.nameText:SetWidth(174)
@@ -194,8 +200,10 @@ local function draw(o,now)
                     (g.timelineReverse and -1 or 1)*8,0)
                 s.nameText:SetFont(o.font,g.timelineFont,"OUTLINE")
                 s.time:SetFont(o.font,math.min(size*.56,g.timelineFont+2),"OUTLINE")
+                s.time:SetTextColor(1,1,1,1)
                 s.time:SetShown(g.timelineTime)
-                s:SetAlpha(t.fade and .55 or 1)
+                s.icon:SetAlpha(t.fade and .55 or 1)
+                s.nameText:SetAlpha(t.fade and .55 or 1)
                 s.second=nil
             end
             if s.second~=math.ceil(left) then
@@ -244,18 +252,19 @@ function T.Build(view,o)
     for i=0,6 do
         local l=label(o.rail)
         l:SetTextColor(1,1,1)
-        local mark=block(o.rail,"ARTWORK",.88,.86,.77,.78)
+        local mark=block(o.rail,"OVERLAY",.93,.91,.85,.86)
         local function tip(side,a,b)
-            local t=block(o.rail,"ARTWORK",.88,.86,.77,.44)
+            local t=o.rail:CreateTexture(nil,"OVERLAY")
+            t:SetTexture("Interface\\Buttons\\WHITE8X8")
             t:SetPoint(side=="LEFT" and "RIGHT" or "LEFT",mark,side)
             if t.SetGradient and CreateColor then
-                t:SetGradient("HORIZONTAL",CreateColor(.88,.86,.77,a),CreateColor(.88,.86,.77,b))
+                t:SetGradient("HORIZONTAL",CreateColor(.93,.91,.85,a),CreateColor(.93,.91,.85,b))
             elseif t.SetGradientAlpha then
-                t:SetGradientAlpha("HORIZONTAL",.88,.86,.77,a,.88,.86,.77,b)
+                t:SetGradientAlpha("HORIZONTAL",.93,.91,.85,a,.93,.91,.85,b)
             end
             return t
         end
-        o.ticks[i]={mark=mark,left=tip("LEFT",0,.78),right=tip("RIGHT",.78,0),text=l}
+        o.ticks[i]={mark=mark,left=tip("LEFT",0,.86),right=tip("RIGHT",.86,0),text=l}
     end
     o.demo=view.preview
     o.list,o.slots,o.used={},{},0
@@ -300,9 +309,9 @@ function T.Configure(view,o)
         if show then
             local y=(i/divisions-.5)*g.timelineLength
             local endpoint=i==0 or i==divisions
-            v.mark:SetSize(endpoint and 9 or 5,1.5)
-            v.left:SetSize(endpoint and 5 or 3,1)
-            v.right:SetSize(endpoint and 5 or 3,1)
+            v.mark:SetSize(math.max(g.timelineWidth+2,endpoint and 8 or 5),2)
+            v.left:SetSize(endpoint and 12 or 9,1.5)
+            v.right:SetSize(endpoint and 12 or 9,1.5)
             place(v.mark,o.rail,o.x,y)
             place(v.text,o.rail,o.x-direction*(g.timelineSize*.5+18),y)
             v.text:SetFont(o.font,12,"OUTLINE")
