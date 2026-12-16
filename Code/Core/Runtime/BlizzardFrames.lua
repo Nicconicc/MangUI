@@ -2,6 +2,13 @@ local _,M=...
 local B={alpha={},mouse={},roots={},draw={},dirtyRoots={},unreadableInput={}}
 M.BlizzardFrames=B
 
+local function Accessible(object)
+    if not object then return false end
+    if not object.IsForbidden then return true end
+    local ok,forbidden=pcall(object.IsForbidden,object)
+    return ok and M.Compat.Readable(forbidden) and forbidden==false
+end
+
 -- Leave native Show/Hide, parents, anchors and event registrations intact.
 -- Suppress visual regions and input; release only the values owned here.
 local function Alpha(object,wanted)
@@ -12,7 +19,7 @@ local function Alpha(object,wanted)
         state={};B.alpha[object]=state
         if hooksecurefunc then
             hooksecurefunc(object,"SetAlpha",function(_,value)
-                if not state.active or B.applying then return end
+                if not state.active or B.applying or not Accessible(object) then return end
                 state.value=value
                 B.applying=true;object:SetAlpha(0);B.applying=nil
             end)
@@ -37,7 +44,7 @@ local function CastLayers(frame,wanted)
         state={values={}};B.draw[frame]=state
         if hooksecurefunc then
             local function Changed(layer,value)
-                if not state.active or state.writing or not M.Compat.Readable(layer) then return end
+                if not state.active or state.writing or not Accessible(frame) or not M.Compat.Readable(layer) then return end
                 if type(layer)~="string" or not M.Compat.Readable(value) or type(value)~="boolean" then return end
                 state.values[layer]=value
                 state.writing=true;frame:DisableDrawLayer(layer);state.writing=nil
@@ -102,7 +109,7 @@ local function Input(frame,wanted)
         state={properties=properties};B.mouse[frame]=state
         if hooksecurefunc then
             local function Changed(changed,value)
-                if not state.active or B.applying then return end
+                if not state.active or B.applying or not Accessible(frame) then return end
                 for _,property in ipairs(changed) do
                     local current
                     if M.Compat.Readable(value) and type(value)=="boolean" then current=value
@@ -151,7 +158,7 @@ end
 local function CollectRoots()
     local roots={}
     local function Add(frame,id,allowed)
-        if frame and frame.GetAlpha and frame.SetAlpha then
+        if Accessible(frame) and frame.GetAlpha and frame.SetAlpha then
             roots[frame]=Enabled(id) and allowed~=false
             if not B.roots[frame] then
                 B.roots[frame]=true
@@ -170,7 +177,7 @@ local function CollectRoots()
     Add(OverlayPlayerCastingBarFrame,"wa8d650f8d3a")
     Add(PetFrame,"petComposite");Add(FocusFrame,"focusComposite")
     Add(TargetFrameToT,"totComposite")
-    if TargetFrame then Add(TargetFrame.totFrame,"totComposite") end
+    if Accessible(TargetFrame) then Add(TargetFrame.totFrame,"totComposite") end
     Add(PartyFrame,"partyFrames")
     for i=1,4 do Add(_G["PartyMemberFrame"..i],"partyFrames") end
     local party=not (IsInRaid and IsInRaid())
@@ -194,7 +201,7 @@ local function ProtectedAncestors(roots)
         if not active then
             local parent=root.GetParent and root:GetParent()
             for _=1,100 do
-                if not parent then break end
+                if not Accessible(parent) then break end
                 paths[parent]=true
                 parent=parent.GetParent and parent:GetParent()
             end
@@ -207,19 +214,29 @@ local function ScanRoot(root,roots,paths)
     local objects={alpha={},mouse={},draw={}}
     local cast=root==PlayerCastingBarFrame or root==CastingBarFrame or root==OverlayPlayerCastingBarFrame
     local function Visit(frame,depth)
-        if depth>40 or (frame~=root and roots[frame]~=nil) then return end
+        if depth>40 or (frame~=root and roots[frame]~=nil) or not Accessible(frame) then return end
         objects.mouse[frame]=true
         if cast then objects.draw[frame]=true end
         if not paths[frame] then objects.alpha[frame]=true end
         if frame.GetRegions then
-            for _,region in ipairs({frame:GetRegions()}) do objects.alpha[region]=true end
+            -- The client can deny enumeration even when the frame passes IsForbidden.
+            local regions={pcall(frame.GetRegions,frame)}
+            if regions[1] then
+                for i=2,#regions do
+                    local region=regions[i]
+                    if Accessible(region) then objects.alpha[region]=true end
+                end
+            end
         end
         if frame.GetStatusBarTexture then
-            local texture=frame:GetStatusBarTexture()
-            if texture then objects.alpha[texture]=true end
+            local ok,texture=pcall(frame.GetStatusBarTexture,frame)
+            if ok and Accessible(texture) then objects.alpha[texture]=true end
         end
         if frame.GetChildren then
-            for _,child in ipairs({frame:GetChildren()}) do Visit(child,depth+1) end
+            local children={pcall(frame.GetChildren,frame)}
+            if children[1] then
+                for i=2,#children do Visit(children[i],depth+1) end
+            end
         end
     end
     Visit(root,0)
@@ -289,14 +306,22 @@ function B.Apply(force)
     local ok,err=pcall(function()
         for _,kind in ipairs(propertyOrder) do
             local set=setters[kind]
-            for object in pairs(wanted[kind]) do set(object,true) end
+            for object in pairs(wanted[kind]) do
+                if Accessible(object) then set(object,true) end
+            end
             if full then
                 for object,state in pairs(B[kind]) do
-                    if state.active and not wanted[kind][object] then set(object,false) end
+                    if state.active and not wanted[kind][object] then
+                        if Accessible(object) then set(object,false)
+                        else B.scanDirty=true end
+                    end
                 end
             else
                 for object in pairs(released[kind]) do
-                    if not StillOwned(coverage,kind,object) then set(object,false) end
+                    if not StillOwned(coverage,kind,object) then
+                        if Accessible(object) then set(object,false)
+                        else B.scanDirty=true end
+                    end
                 end
             end
         end
@@ -342,7 +367,7 @@ function B.Start()
         if event=="PLAYER_REGEN_ENABLED" then
             if B.pending then Schedule() end
         elseif event=="PLAYER_TARGET_CHANGED" then
-            B.QueueRoot(TargetFrame,TargetFrameToT,TargetFrame and TargetFrame.totFrame)
+            B.QueueRoot(TargetFrame,TargetFrameToT,Accessible(TargetFrame) and TargetFrame.totFrame or nil)
         elseif event=="PLAYER_FOCUS_CHANGED" then
             B.QueueRoot(FocusFrame)
         elseif event=="UNIT_PET" then
