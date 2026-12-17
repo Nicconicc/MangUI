@@ -454,7 +454,13 @@ local function AuraInstanceOrder(a,b)
     if a.auraInstanceID==b.auraInstanceID then return a.auraIndex<b.auraIndex end
     return a.auraInstanceID<b.auraInstanceID
 end
-function C.Auras(unit,filter,count,out,hideUntimed,onlyPlayer,strictTiming,sortByInstance)
+function C.PartyBuffSourceException()
+    if C.interface==16001 then
+        local _,class=UnitClass("player")
+        if class=="PRIEST" then return 1240849 end
+    end
+end
+function C.Auras(unit,filter,count,out,hideUntimed,onlyPlayer,strictTiming,sortByInstance,sourceException)
     local result=out or {};local used=0
     local now=strictTiming and GetTime()
     local sortable=sortByInstance
@@ -475,7 +481,8 @@ function C.Auras(unit,filter,count,out,hideUntimed,onlyPlayer,strictTiming,sortB
         -- Unknown protected values are retained rather than treated as permanent.
         local own=not onlyPlayer or (C.Readable(a.sourceUnit) and
             (a.sourceUnit=="player" or (a.sourceUnit and UnitIsUnit and C.Bool(UnitIsUnit(a.sourceUnit,"player")))))
-        if own and (not hideUntimed or not untimed) then
+        if (own or (sourceException and (C.Number(a.spellId) or C.Number(a.spellID))==sourceException))
+            and (not hideUntimed or not untimed) then
             -- Keep the original filtered-list index for tooltip APIs. Display
             -- slots can differ after permanent/other-caster auras are skipped.
             a.auraIndex=i

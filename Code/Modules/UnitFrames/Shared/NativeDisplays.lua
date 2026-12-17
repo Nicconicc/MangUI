@@ -98,6 +98,7 @@ function N.ConfigureAuras(view,o)
     -- The native PLAYER filter includes the player's pet and vehicle. Keep
     -- exact character-only filtering when caster tokens can be read in Lua.
     o.partyAuraPlayerOnly=party and n.partyBuffs and party.partyBuffsOnlyPlayer==true
+    local sourceException=party and n.partyBuffs and M.Compat.PartyBuffSourceException()
     if not AuraSupport() then return end
     local parent=view.nodes[n.parent] and view.nodes[n.parent].spec
     local debuff=parent and parent.id=="wa026b04c50e"
@@ -115,6 +116,10 @@ function N.ConfigureAuras(view,o)
         o.nativeAuras=container;o.nativeAuraFrames={}
         container:SetEnabled(false)
         container:SetUnit(n.unit)
+        if sourceException then
+            container:AddAuraGroup("prayerOfMending","HELPFUL",{maxFrameCount=0,
+                initializeFrame=function(frame)StyleAura(view,o,frame)end})
+        end
         container:AddAuraGroup("main",n.filter or "HARMFUL",{maxFrameCount=0,sortMethod=o.partyAuraSortMethod,initializeFrame=function(frame)
             if not party then o.nativeAuraFrames[#o.nativeAuraFrames+1]=frame end
             StyleAura(view,o,frame)
@@ -131,11 +136,21 @@ function N.ConfigureAuras(view,o)
     local direction=AnchorUtil.FlowDirection
     container:SetFlowLayoutGrowthDirection(direction.Right,minimalBuff and direction.Up or direction.Down)
     container:SetFlowLayoutMaximumLineSize(perRow*n.width+(perRow-1)*gap+.001)
-    container:SetAuraGroupLayout("main",{elementSpacing=gap,lineSpacing=gap,elementWidth=n.width,elementHeight=n.height})
+    local layout={elementSpacing=gap,lineSpacing=gap,elementWidth=n.width,elementHeight=n.height}
+    container:SetAuraGroupLayout("main",layout)
     local playerOnly=o.partyAuraPlayerOnly or (debuff and parent.onlyPlayerDebuffs==true)
     container:SetAuraGroupFilterString("main",(n.filter or "HARMFUL")..(playerOnly and "|PLAYER" or ""))
     local timedOnly=(buff and parent.hideUntimedBuffs==true) or (party and n.partyBuffs and party.partyBuffsTimedOnly==true)
     local candidates=timedOnly and {maxDuration=math.huge} or {}
+    if sourceException then
+        local spellIDs={[sourceException]=true}
+        container:SetAuraGroupLayout("prayerOfMending",layout)
+        container:SetAuraGroupCandidateFilters("prayerOfMending",{
+            includeSpellIDs=spellIDs,maxDuration=candidates.maxDuration,
+        })
+        container:SetAuraGroupMaxFrameCount("prayerOfMending",o.partyAuraPlayerOnly and 1 or 0)
+        if o.partyAuraPlayerOnly then candidates.excludeSpellIDs=spellIDs end
+    end
     if pet then
         candidates,o.nativePetFilterKey=M.PetBuffs.NativeFilters(parent,CanStyleAuras())
         o.nativePetFilterAt=GetTime()+1
