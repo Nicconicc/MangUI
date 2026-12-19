@@ -533,6 +533,7 @@ function M:FitPreview()
     if PreviewModuleID(selected)=="partyFrames" or PreviewModuleID(selected)=="bossFrames"or PreviewModuleID(selected)=="playerSkillMonitor" or PreviewModuleID(selected)=="playerSkillMonitor2"or PreviewModuleID(selected)=="raidBuffs"or PreviewModuleID(selected)=="receivedBuffs"or PreviewModuleID(selected)=="raidVulnerability"or PreviewModuleID(selected)=="commonItems" or PreviewModuleID(selected)=="targetDistance" then cast=nil end
     e.centerX,e.centerY=portrait and portrait.x or (cast and cast.x or (minx+maxx)/2),
         portrait and portrait.y or (cast and cast.y or (miny+maxy)/2)
+    if e.mainPreview then e.centerX=e.centerX+3*private.previewGridStep/e.fit end
     e.view.root:SetScale(e.fit);e.view.root:ClearAllPoints()
     e.view.root:SetPoint("CENTER",e.canvas,"CENTER",-e.centerX+(e.panX or 0)/e.fit,-e.centerY+(e.panY or 0)/e.fit)
 end

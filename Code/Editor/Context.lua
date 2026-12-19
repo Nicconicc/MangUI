@@ -334,6 +334,7 @@ local function SetSelection(id)
     M:RefreshEditor(true)
 end
 
+local previewGridStep=10
 local function UpdatePreviewGrid(e,width,height)
     width,height=math.max(1,width or e.canvas:GetWidth()),math.max(1,height or e.canvas:GetHeight())
     local index=0
@@ -345,21 +346,23 @@ local function UpdatePreviewGrid(e,width,height)
             e.gridLines[index]=line
         end
         line:ClearAllPoints()
-        if vertical then line:SetSize(1,height);line:SetPoint("CENTER",e.gridFrame,"CENTER",step*10,0)
-        else line:SetSize(width,1);line:SetPoint("CENTER",e.gridFrame,"CENTER",0,step*10) end
+        if vertical then line:SetSize(1,height);line:SetPoint("CENTER",e.gridFrame,"CENTER",step*previewGridStep,0)
+        else line:SetSize(width,1);line:SetPoint("CENTER",e.gridFrame,"CENTER",0,step*previewGridStep) end
         if step==0 then line:SetColorTexture(1,1,1,.1375)
         elseif step%5==0 then line:SetColorTexture(1,1,.5,.1125)
         else line:SetColorTexture(.5,.5,.5,.0875) end
         line:Show()
     end
-    for step=-math.ceil(width/20),math.ceil(width/20) do Line(true,step) end
-    for step=-math.ceil(height/20),math.ceil(height/20) do Line(false,step) end
+    local columns,rows=math.ceil(width/(2*previewGridStep)),math.ceil(height/(2*previewGridStep))
+    for step=-columns,columns do Line(true,step) end
+    for step=-rows,rows do Line(false,step) end
     for i=index+1,#e.gridLines do e.gridLines[i]:Hide() end
     e.gridCount=index
 end
 
 
 M.EditorInternals={}
+M.EditorInternals.previewGridStep=previewGridStep
 M.EditorInternals.topLevelFrames=topLevelFrames
 M.EditorInternals.ModuleAvailable=ModuleAvailable
 M.EditorInternals.unlockExcluded=unlockExcluded
