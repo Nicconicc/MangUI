@@ -159,7 +159,7 @@ local function draw(o,now)
     local window,size=g.timelineWindow,g.timelineSize
     local count=0
     for _,t in pairs(o.source) do
-        local left=o.demo and (t.offset*window-(now-o.started))%window or t.paused or t.ends-now
+        local left=o.demo and (t.offset*window-(now-o.demoStarted))%window or t.paused or t.ends-now
         if left<=0 and not o.demo and not t.keep and not (t.latest and now<t.latest) then
             remove(t)
         elseif left<=window then
@@ -271,6 +271,7 @@ function T.Build(view,o)
     o.list,o.slots,o.used={},{},0
     o.source=timers
     if o.demo then
+        o.demoStarted=GetTime()
         o.source={}
         local ids={133,116,122,118}
         for i,id in ipairs(ids) do
@@ -328,7 +329,7 @@ function T.Paint(view,o)
     if not o.group then return end
     local visible=not (view.hidden and view.hidden[o.spec.id]) and (view.preview or o.group.enabled~=false)
     o.frame:SetShown(visible)
-    if view.preview and visible and not o.active then o.started=GetTime();o.active=true;wake(o)
+    if view.preview and visible and not o.active then o.demoStarted=GetTime();o.active=true;wake(o)
     elseif view.preview and not visible then o.active=false;o.track:Hide() end
 end
 
