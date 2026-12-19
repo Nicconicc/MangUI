@@ -13,6 +13,19 @@ local OverlapMenu=private.OverlapMenu
 local UpdateModuleColors=private.UpdateModuleColors
 local BuildProperties=private.BuildProperties
 
+local function BindPreviewWheel(input,canvas,preview,onZoom)
+    input:EnableMouseWheel(true)
+    input:SetScript("OnMouseWheel",function(_,delta)
+        if not canvas:IsVisible() or not M.Compat.MouseOver(canvas)
+            or preview.drag or preview.monitorDrag or preview.pendingOverlap then return end
+        local old=preview.previewZoom or 1
+        local zoom=M.Clamp(old*1.15^delta,.5,2)
+        if zoom==old then return end
+        preview.previewZoom=zoom
+        onZoom()
+    end)
+end
+
 function M:OpenDesigner()
     if self.moveMode then self:StopFrameMoveMode(true);return end
     if self.editor then
@@ -116,6 +129,7 @@ function M:OpenDesigner()
         grid:SetPoint("BOTTOMRIGHT",canvas,"BOTTOMRIGHT",-5,5)
         grid:SetClipsChildren(true);grid:EnableMouse(false)
         local gridView={canvas=grid,gridFrame=grid,gridLines={}}
+        card.previewGrid=gridView
         grid:SetScript("OnSizeChanged",function(_,width,height)UpdatePreviewGrid(gridView,width,height)end)
         grid:SetScript("OnShow",function()UpdatePreviewGrid(gridView)end)
         local art=CreateFrame("Frame",nil,canvas)
@@ -125,6 +139,10 @@ function M:OpenDesigner()
         stage:SetPoint("CENTER",canvas,"CENTER")
         stage:SetFrameLevel(grid:GetFrameLevel()+1)
         stage:EnableMouse(false);canvas:SetClipsChildren(true)
+        BindPreviewWheel(canvas,canvas,gridView,function()
+            UpdatePreviewGrid(gridView)
+            if card.previewFit then stage:SetScale(card.previewFit*gridView.previewZoom) end
+        end)
         -- The two cards use the same scene, viewport and renderer as Design.
         -- Wait for the card's measured width before setting its viewport.
         canvas:SetScript("OnUpdate",function(_,elapsed)
@@ -134,7 +152,8 @@ function M:OpenDesigner()
                 card.previewDirty=nil
                 local reference=math.max(1,e.canvas:GetWidth())
                 local fit=math.min((width-10)/reference,(canvas:GetHeight()-10)/200)
-                stage:SetSize(reference,200);stage:SetScale(fit)
+                card.previewFit=fit
+                stage:SetSize(reference,200);stage:SetScale(fit*(gridView.previewZoom or 1))
                 local design=M.DisplayModes.MainPreviewDesign(mode)
                 if not design then return end
                 local view=card.previewView
@@ -243,6 +262,7 @@ function M:OpenDesigner()
     BuildProperties(e)
     -- The main player/target composite supports local preview dragging.
     e.input=CreateFrame("Frame",nil,e.canvas);e.input:SetAllPoints();e.input:SetFrameLevel(5000);e.input:EnableMouse(true)
+    BindPreviewWheel(e.input,e.canvas,e,function()M:RefreshPreviewZoom()end)
     e.input:RegisterEvent("GLOBAL_MOUSE_DOWN")
     e.input:RegisterEvent("GLOBAL_MOUSE_UP")
     e.input:SetScript("OnEvent",function(_,event,button)
@@ -438,6 +458,10 @@ function M:OpenDesigner()
         if M.fontWindow then M.fontWindow:Hide() end
         if M.general then M.general:Hide() end
         if M.configDialog then M.configDialog:Hide() end
+        e.previewZoom=nil;e.refit=true
+        for _,card in ipairs({e.standardMode,e.minimalMode})do
+            card.previewGrid.previewZoom=nil;card.previewDirty=true
+        end
         M.EditorUndo.Clear()
     end)
     self.selection=self.selection or "mainComposite";f:Show();self:RefreshEditor()

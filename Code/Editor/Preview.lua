@@ -285,6 +285,7 @@ local function MonitorCanvasMouseEvent(e,event,button)
 end
 
 local function RefreshChatToggles(e,group)
+    local zoom=e.previewZoom or 1
     e.chatToggles=e.chatToggles or {}
     e.chatDragButtons=e.chatDragButtons or {}
     local row=group and e.view.nodes.chatButtonsRow
@@ -327,6 +328,7 @@ local function RefreshChatToggles(e,group)
             button:SetFrameLevel(e.input:GetFrameLevel()+2)
             e.chatToggles[index]=button
         end
+        button:SetScale(zoom)
         button:ClearAllPoints()
         button:SetPoint("TOP",slot.frame,"BOTTOM",0,-2)
         button:SetChecked(group.disabledButtons[key]~=true)
@@ -352,9 +354,10 @@ local function BuffCanvasSlots(e,group,object,config)
     local count=#entries
     local size=S.IconSize(group)
     local pitch=S.IconPitch(group)
-    local scale=math.min(object.frame:GetEffectiveScale()/e.input:GetEffectiveScale(),
+    local zoom=e.previewZoom or 1
+    local scale=math.min(object.frame:GetEffectiveScale()/e.input:GetEffectiveScale()/zoom,
         math.max(1,e.input:GetWidth()-24)/((count+1)*pitch),
-        math.max(1,e.input:GetHeight()-64)/size)
+        math.max(1,e.input:GetHeight()-64)/size)*zoom
     for i,entry in ipairs(entries)do
         local slot=slots[i]
         if not slot then
@@ -362,11 +365,11 @@ local function BuffCanvasSlots(e,group,object,config)
             slot:EnableMouse(false)
             slot.texture=slot:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
             slot.time=slot:CreateFontString(nil,"OVERLAY")
-            slot.time:SetPoint("BOTTOM",slot,"TOP",0,4)
         end
         local spell=MonitorAPI(group).Resolve(entry)
         slot.texture:SetTexture(M:TextureFile(spell.icon or 134400))
         slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),math.max(1,16*scale),"OUTLINE")
+        slot.time:ClearAllPoints();slot.time:SetPoint("BOTTOM",slot,"TOP",0,4*zoom)
         slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or "")
         slot.entry=entry;slot:SetSize(size*scale,size*scale)
         local column=S.Direction(group)=="LEFT" and count-i or i-1
@@ -440,7 +443,7 @@ local function RefreshSkillButtons(e,group)
     else width=S.IconSize(group);height=width end
     add:SetSize(width*iconScale,height*iconScale)
     add:ClearAllPoints()
-    if rightSlot then add:SetPoint("LEFT",rightSlot,"RIGHT",6,0)
+    if rightSlot then add:SetPoint("LEFT",rightSlot,"RIGHT",6*(e.previewZoom or 1),0)
     else add:SetPoint("CENTER",object.frame,"CENTER",0,0)end
     add:Show()
     for i=1,math.max(#entries,#e.skillDeletes)do
@@ -471,6 +474,7 @@ local function RefreshSkillButtons(e,group)
                 e.skillDeletes[i]=button
             end
             button.owner,button.entry=group,list[index]
+            button:SetScale(e.previewZoom or 1)
             button:SetFrameLevel(e.input:GetFrameLevel()+5)
             button:ClearAllPoints();button:SetPoint("TOP",slot,"BOTTOM",0,-4);button:Show()
         else
@@ -534,8 +538,21 @@ function M:FitPreview()
     e.centerX,e.centerY=portrait and portrait.x or (cast and cast.x or (minx+maxx)/2),
         portrait and portrait.y or (cast and cast.y or (miny+maxy)/2)
     if e.mainPreview then e.centerX=e.centerX+3*private.previewGridStep/e.fit end
+    e.fit=e.fit*(e.previewZoom or 1)
     e.view.root:SetScale(e.fit);e.view.root:ClearAllPoints()
     e.view.root:SetPoint("CENTER",e.canvas,"CENTER",-e.centerX+(e.panX or 0)/e.fit,-e.centerY+(e.panY or 0)/e.fit)
+end
+
+function M:RefreshPreviewZoom()
+    local e=self.editor
+    local selected=Selected()
+    UpdatePreviewGrid(e)
+    self:FitPreview()
+    RefreshChatToggles(e,selected and selected.id=="chatButtons" and selected)
+    RefreshSkillButtons(e,HasIconEditor(selected) and selected)
+    self:UpdateSelectionOutline()
+    UpdateMonitorHighlight(e)
+    if e.mainPreview then self:RefreshProperties() end
 end
 
 function M:UpdateSelectionOutline()

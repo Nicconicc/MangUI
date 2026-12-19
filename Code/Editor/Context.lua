@@ -337,6 +337,7 @@ end
 local previewGridStep=10
 local function UpdatePreviewGrid(e,width,height)
     width,height=math.max(1,width or e.canvas:GetWidth()),math.max(1,height or e.canvas:GetHeight())
+    local spacing=previewGridStep*(e.previewZoom or 1)
     local index=0
     local function Line(vertical,step)
         index=index+1
@@ -346,14 +347,14 @@ local function UpdatePreviewGrid(e,width,height)
             e.gridLines[index]=line
         end
         line:ClearAllPoints()
-        if vertical then line:SetSize(1,height);line:SetPoint("CENTER",e.gridFrame,"CENTER",step*previewGridStep,0)
-        else line:SetSize(width,1);line:SetPoint("CENTER",e.gridFrame,"CENTER",0,step*previewGridStep) end
+        if vertical then line:SetSize(1,height);line:SetPoint("CENTER",e.gridFrame,"CENTER",step*spacing,0)
+        else line:SetSize(width,1);line:SetPoint("CENTER",e.gridFrame,"CENTER",0,step*spacing) end
         if step==0 then line:SetColorTexture(1,1,1,.1375)
         elseif step%5==0 then line:SetColorTexture(1,1,.5,.1125)
         else line:SetColorTexture(.5,.5,.5,.0875) end
         line:Show()
     end
-    local columns,rows=math.ceil(width/(2*previewGridStep)),math.ceil(height/(2*previewGridStep))
+    local columns,rows=math.ceil(width/(2*spacing)),math.ceil(height/(2*spacing))
     for step=-columns,columns do Line(true,step) end
     for step=-rows,rows do Line(false,step) end
     for i=index+1,#e.gridLines do e.gridLines[i]:Hide() end
