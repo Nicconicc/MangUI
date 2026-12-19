@@ -177,17 +177,18 @@ local function ToggleChannel(frame,name,joined)
 end
 function B.Context()
     local raid=IsInRaid and IsInRaid() or false
+    local party=raid or (IsInGroup and IsInGroup() or false)
+    local leader=party and UnitIsGroupLeader and UnitIsGroupLeader("player") or false
     local inside,instanceType=false,nil
     if IsInInstance then inside,instanceType=IsInInstance() end
     local maxPlayers
     if GetInstanceInfo then maxPlayers=select(5,GetInstanceInfo()) end
     return {
         guild=IsInGuild and IsInGuild() or false,
-        party=raid or (IsInGroup and IsInGroup() or false),raid=raid,
+        party=party,raid=raid,
         battle=inside and (instanceType=="pvp" or instanceType=="arena"),
         instance=inside and instanceType=="party" and (maxPlayers==5 or not maxPlayers),
-        officer=raid and ((UnitIsGroupLeader and UnitIsGroupLeader("player")) or
-            (UnitIsGroupAssistant and UnitIsGroupAssistant("player"))) or false,
+        officer=leader or (raid and UnitIsGroupAssistant and UnitIsGroupAssistant("player")) or false,
     }
 end
 function B.IsVisible(def,context)
