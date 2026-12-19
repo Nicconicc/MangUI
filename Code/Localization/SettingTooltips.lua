@@ -1,6 +1,8 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"仅满足层数时启用","Require exact stacks","Exakte Stapelzahl","Nombre de charges exact","Exigir acumulaciones exactas","Richiedi accumuli esatti","Exigir acúmulos exatos","Точное число зарядов","정확한 중첩 수 필요","僅符合層數時啟用"},
+    {"层数=","Stacks =","Stapel =","Charges =","Acumulaciones =","Accumuli =","Acúmulos =","Заряды =","중첩 =","層數＝"},
     {"Buff图标缩放","Buff icon scale","Buff-Symbolgröße","Échelle des icônes de buffs","Escala de iconos de beneficios","Scala icone benefici","Escala de ícones de bônus","Масштаб значков усилений","강화 효과 아이콘 크기","Buff 圖示縮放"},
     {"DeBuff图标缩放","Debuff icon scale","Debuff-Symbolgröße","Échelle des icônes de débuffs","Escala de iconos de perjuicios","Scala icone penalità","Escala de ícones de penalidades","Масштаб значков ослаблений","약화 효과 아이콘 크기","DeBuff 圖示縮放"},
     {"显示生命值","Show health","Lebenspunkte anzeigen","Afficher les points de vie","Mostrar salud","Mostra salute","Mostrar vida","Показывать здоровье","생명력 표시","顯示生命值"},
@@ -28,6 +30,8 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["仅满足层数时启用"]={"勾选后，任一备选法术达到指定的精确层数时显示图标。","Show the icon when any listed spell has exactly the specified number of stacks.","Zeigt das Symbol, wenn einer der Zauber genau die angegebene Stapelzahl hat.","Affiche l’icône si un des sorts a exactement le nombre de charges indiqué.","Muestra el icono si algún hechizo tiene el número exacto de acumulaciones.","Mostra l’icona quando uno degli incantesimi ha il numero esatto di accumuli.","Mostra o ícone quando um dos feitiços tem o número exato de acúmulos.","Показывает значок, когда у одного из заклинаний ровно указанное число зарядов.","목록의 주문 중 하나가 지정한 중첩 수와 정확히 일치할 때 아이콘을 표시합니다.","勾選後，任一備選法術符合指定的精確層數時顯示圖示。"},
+    ["层数="]={"输入要匹配的正整数层数。","Enter a positive whole number of stacks to match.","Gib eine positive ganze Stapelzahl ein.","Saisissez un nombre entier positif de charges.","Introduce un número entero positivo de acumulaciones.","Inserisci un numero intero positivo di accumuli.","Digite um número inteiro positivo de acúmulos.","Введите положительное целое число зарядов.","일치시킬 중첩 수를 양의 정수로 입력합니다.","輸入要比對的正整數層數。"},
     ["Buff图标缩放"]={"调整队伍 Buff 图标大小，固定左下角。","Resize party buff icons from the bottom-left corner.","Skaliert Gruppen-Buffsymbole mit fester linker unterer Ecke.","Redimensionne les icônes de buffs du groupe depuis le coin inférieur gauche.","Ajusta los iconos de beneficios del grupo desde la esquina inferior izquierda.","Ridimensiona le icone dei benefici del gruppo dall’angolo inferiore sinistro.","Redimensiona os ícones de bônus do grupo a partir do canto inferior esquerdo.","Меняет размер значков усилений группы от нижнего левого угла.","왼쪽 아래 모서리를 기준으로 파티 강화 효과 아이콘 크기를 조절합니다.","調整隊伍 Buff 圖示大小，固定左下角。"},
     ["DeBuff图标缩放"]={"调整队伍 DeBuff 图标大小，固定左侧中点。","Resize party debuff icons from the middle of the left edge.","Skaliert Gruppen-Debuffsymbole mit festem Mittelpunkt am linken Rand.","Redimensionne les icônes de débuffs du groupe depuis le milieu du bord gauche.","Ajusta los iconos de perjuicios del grupo desde el centro del borde izquierdo.","Ridimensiona le icone delle penalità del gruppo dal centro del bordo sinistro.","Redimensiona os ícones de penalidades do grupo a partir do centro da borda esquerda.","Меняет размер значков ослаблений группы от середины левого края.","왼쪽 가장자리의 중앙을 기준으로 파티 약화 효과 아이콘 크기를 조절합니다.","調整隊伍 DeBuff 圖示大小，固定左側中點。"},
     ["显示生命值"]={
