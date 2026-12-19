@@ -221,7 +221,7 @@ M:EnsureBossFramesModule(M.defaults)
 if M.recordedDefaults then M:EnsureBossFramesModule(M.recordedDefaults) end
 function B.Visibility(view,o,state)
     local wanted=(view.preview or o.spec.enabled~=false) and not (view.hidden and view.hidden[o.spec.id])
-        and (view.preview or state.exists and state.classification=="worldboss") or false
+        and (view.preview or state.exists and (state.isBoss or state.classification=="worldboss")) or false
     if wanted~=o.bossWanted then
         if wanted then
             o.bossExiting=nil;o.bossStarted=GetTime()

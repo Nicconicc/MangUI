@@ -6,6 +6,35 @@ C.retail=WOW_PROJECT_ID and WOW_PROJECT_MAINLINE and WOW_PROJECT_ID==WOW_PROJECT
 function C.Readable(v) return not (issecretvalue and issecretvalue(v)) end
 function C.Number(v,default) if C.Readable(v) and type(v)=="number" then return v end; return default end
 function C.Bool(v) if C.Readable(v) then return not not v end; return false end
+-- Encounter bosses need not have the worldboss classification on every client.
+-- Keep this separate from classification so other unit-frame rules retain the
+-- actual classification reported by the game.
+function C.IsBossUnit(unit,classification)
+    if not C.Bool(UnitExists(unit)) then return false end
+    if type(classification)=="nil" and UnitClassification then classification=UnitClassification(unit) end
+    if C.Readable(classification) and classification=="worldboss" then return true end
+    if UnitIsBossMob then
+        local ok,isBoss=pcall(UnitIsBossMob,unit)
+        if ok and C.Bool(isBoss) then return true end
+    end
+    local guid
+    if UnitGUID then
+        local ok,value=pcall(UnitGUID,unit)
+        if ok and C.Readable(value) and type(value)=="string" then guid=value end
+    end
+    for index=1,C.Number(MAX_BOSS_FRAMES,5) do
+        local boss="boss"..index
+        if UnitIsUnit then
+            local ok,same=pcall(UnitIsUnit,unit,boss)
+            if ok and C.Bool(same) then return true end
+        end
+        if guid then
+            local ok,bossGUID=pcall(UnitGUID,boss)
+            if ok and C.Readable(bossGUID) and bossGUID==guid then return true end
+        end
+    end
+    return false
+end
 function C.RaidTargetIndex(unit)
     if not GetRaidTargetIndex then return end
     local ok,index=pcall(GetRaidTargetIndex,unit)
@@ -388,6 +417,7 @@ function C.State(unit,preview,scene,out,fields,bossHealth)
     out.isPlayer,out.reaction=player,reaction
     out.friendly,out.dead,out.connected=C.Bool(UnitIsFriend("player",unit)),C.Bool(UnitIsDeadOrGhost(unit)),C.Bool(UnitIsConnected(unit))
     out.classification,out.raid=classification,C.RaidTargetIndex(unit)
+    if unit=="target" then out.isBoss=C.IsBossUnit(unit,classification) end
     out.leader,out.afk=UnitIsGroupLeader and C.Bool(UnitIsGroupLeader(unit)),UnitIsAFK and C.Bool(UnitIsAFK(unit))
     out.tapped=UnitIsTapDenied and C.Bool(UnitIsTapDenied(unit)) and not C.Bool(UnitPlayerControlled(unit))
     out.cast,out.petStatus=C.GetCast(unit,cast),petStatus

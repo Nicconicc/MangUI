@@ -16,14 +16,7 @@ local function EnemyBossTarget()
         attackable=C.Readable(friendly) and friendly==false
     end
     if not attackable then return false end
-    local classification=UnitClassification and UnitClassification("target")
-    if C.Readable(classification) and classification=="worldboss" then return true end
-    if UnitIsUnit then
-        for i=1,5 do
-            if C.Bool(UnitIsUnit("target","boss"..i)) then return true end
-        end
-    end
-    return false
+    return C.IsBossUnit("target")
 end
 -- Cold login can report font assignment success before glyph assets settle.
 -- Finite refreshes rebuild glyphs after loading; never retry healthy fonts forever.
@@ -245,7 +238,7 @@ function M:StartLive()
                     bossHealthDue=GetTime()+bossHealthInterval
                 end
             end
-            Unit("target","health")
+            Unit("target")
         end
     end
     RefreshBossMode(true)
