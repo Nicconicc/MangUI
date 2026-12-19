@@ -9,7 +9,7 @@ function B.ChannelInput(value)
     return (value:gsub("[\r\n]",""):gsub("^%s+",""):gsub("%s+$",""))
 end
 function B.Countdown(group)
-    return M.Clamp(math.floor((tonumber(group and group.pullSeconds) or 10)+.5),10,60)
+    return M.Clamp(math.floor((tonumber(group and group.pullSeconds) or 10)+.5),3,60)
 end
 -- Reviewed actions and appearance from the supplied WA; no imported code runs.
 B.definitions={

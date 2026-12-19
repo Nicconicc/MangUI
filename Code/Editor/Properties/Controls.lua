@@ -497,7 +497,7 @@ local function BuildProperties(e)
     end
     e.threatInstanceOnly=W.Check(content,"仅在副本中显示",function(enabled)Change("instanceOnly",enabled)end)
     Row(32,{{e.threatInstanceOnly,-4,0}},{},"threatInstanceOnly");y=y-32
-    masks.pullSeconds={};Field("倒计时时间（秒）","pullSeconds",true,10,60,1)
+    masks.pullSeconds={};Field("倒计时时间（秒）","pullSeconds",true,3,60,1)
     local channelLabel=W.Label(content,"自定义频道名")
     local channelInput=W.Edit(content,propertyWidth-4);channelInput:SetMaxLetters(128);channelInput:SetTextInsets(4,4,0,0)
     e.fields.customChannelName=channelInput
