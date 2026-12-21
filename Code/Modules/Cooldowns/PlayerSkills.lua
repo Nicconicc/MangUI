@@ -1024,16 +1024,20 @@ local function BindNativeStackGlow(slot,display)
 end
 -- Let the native button and application bar carry the glow visibility.
 -- Their children inherit show/hide even if Lua cannot query the aura in combat.
-local function BindNativeAuraGlow(slot,tracker)
+local function BindNativeTriggerGlow(slot,tracker,icon)
     local entry=slot.entry
     local enabled=TriggerGlowEnabled(entry)
     if enabled and not tracker.triggerGlow then
-        tracker.triggerGlow=M.CustomMonitor.CreateGlow(tracker.auraFrame,slot.texture)
+        tracker.triggerGlow=M.CustomMonitor.CreateGlow(tracker.auraFrame,icon)
     end
     if tracker.triggerGlow then
         Safe(PaintSkillGlow,tracker.triggerGlow,enabled,entry.triggerGlowColor,0)
     end
+end
 
+local function BindNativeAuraGlow(slot,tracker)
+    BindNativeTriggerGlow(slot,tracker,slot.texture)
+    local entry=slot.entry
     local threshold=StackGlowThreshold(entry)
     local frame=tracker.auraFrame
     if threshold and (tracker.stackBar or frame.SetApplicationBar) then
@@ -1478,7 +1482,23 @@ local function BindAura(slot,enabled)
     slot.resettingSoundTimer=nil
 end
 local effectVariantFields={"effectNative","effectNativeSingle","effectNativeIcon","effectPresence",
-    "effectNativeGlow","effectNativeStack","effectNativeSwipe","effectTimerAnchor","effectNativeTrackers","effectNativeCompact"}
+    "effectNativeGlow","effectNativeStack","effectNativeSwipe","effectTimerAnchor","effectNativeTrackers",
+    "effectNativeCompact","effectTimerHeight","effectTimerClip"}
+local function BindCDMTimerLayout(slot,native)
+    local clip=CreateFrame("Frame",nil,slot,auraLayoutTemplate)
+    clip:SetSize(112,84)
+    clip:SetPoint("CENTER",slot,"TOP",0,0)
+    clip:SetClipsChildren(true)
+    clip:EnableMouse(false)
+    local anchor=CreateFrame("Frame",nil,slot,auraLayoutTemplate)
+    anchor:SetSize(40,40)
+    anchor:EnableMouse(false)
+    if not pcall(anchor.SetPoint,anchor,"TOPLEFT",native,"BOTTOMLEFT",0,1) then return end
+    -- The empty native layout is one unit high. An active aura expands it
+    -- downwards, moving the cooldown entirely below the clip. The aura timer
+    -- remains on the native button and no protected visibility read is needed.
+    slot.effectTimerAnchor,slot.effectTimerClip,slot.effectTimerHeight=anchor,clip,128
+end
 local function BindEffect(slot)
     if InCombatLockdown() then return end
     local native=slot.effectNative
@@ -1488,10 +1508,14 @@ local function BindEffect(slot)
     slot.boundEffect=nil
     if not effect or not next(effect.ids) or not NativeAurasAvailable() then slot.resettingSoundTimer=nil;return end
     local compact=slot.nativeRowLayout and slot.entry.onlyWhenTriggered==true and slot.entry.type~="usable"
+    local isCDM=slot.entry.type=="blizzard"
+    local useCDMLayout=isCDM and M.Compat.interface==16001
+        and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate)~=nil
     local useLayout=not compact and effect.timedOnly==true and M.Compat.interface==16001 and C_XMLUtil.GetTemplateInfo(auraLayoutTemplate)~=nil
     local tracksStacks=TracksStacks(slot.entry) or slot.entry.type=="blizzard"
     local reverse=slot.entry.reverseDisplay==true
     local variant=(useLayout and 1 or 0)+(tracksStacks and 2 or 0)+(compact and 4 or 0)+(reverse and 8 or 0)
+        +(isCDM and 16 or 0)+(useCDMLayout and 32 or 0)
     if slot.effectVariant~=variant then
         slot.effectVariants=slot.effectVariants or {}
         if native then
@@ -1508,18 +1532,19 @@ local function BindEffect(slot)
         slot.effectVariant=variant
         native=slot.effectNative
     end
+    local filters={includeSpellIDs=effect.ids,maxDuration=(effect.timedOnly or isCDM) and math.huge or nil}
     if not native then
         native=CreateFrame("AuraContainer",nil,slot,"CustomAuraContainerTemplate")
         slot.effectNative=native
         native:SetEnabled(false);native:SetPoint("TOPLEFT",slot,"TOPLEFT",0,0)
-        if useLayout then slot.effectTimerAnchor=S.CreateAuraBackdrop(slot,native)end
-        local layout=slot.effectTimerAnchor~=nil
-        local single=not compact and not layout and type(native.AddAuraSlot)=="function"
+        if useCDMLayout then BindCDMTimerLayout(slot,native)
+        elseif useLayout then slot.effectTimerAnchor=S.CreateAuraBackdrop(slot,native)end
+        local single=not compact and not slot.effectTimerAnchor and type(native.AddAuraSlot)=="function"
         slot.effectNativeSingle=single
         slot.effectNativeCompact=compact
         local trackers={}
         slot.effectNativeTrackers=trackers
-        local options={candidateFilters={includeSpellIDs=effect.ids,maxDuration=effect.timedOnly and math.huge or nil},initializeFrame=function(frame)
+        local options={candidateFilters=filters,initializeFrame=function(frame)
             frame:SetSize(40,40);frame:EnableMouse(false)
             frame:SetFrameLevel(slot.baseIconFrame:GetFrameLevel()+2)
             if single then frame:SetPoint("TOPLEFT",slot,"TOPLEFT")end
@@ -1529,11 +1554,11 @@ local function BindEffect(slot)
             icon:SetDesaturated(reverse);icon:SetAlpha(reverse and reversedOpacity or 1)
             frame:SetIcon(icon)
             local presence=AuraVisibilityMarker(frame)
-            local tracker={marker=presence,auraFrame=frame}
+            local tracker={marker=presence,auraFrame=frame,icon=icon}
             if compact then tracker.shortcut=NativeShortcut(slot,presence,frame)end
             trackers[#trackers+1]=tracker
             slot.effectPresence=presence
-            slot.effectNativeGlow=CreateNativeGlowDisplay(slot,presence)
+            if not isCDM then slot.effectNativeGlow=CreateNativeGlowDisplay(slot,presence)end
             if tracksStacks then
                 slot.effectNativeStack={frame=frame}
                 BindNativeStackGlow(slot,slot.effectNativeStack)
@@ -1555,6 +1580,7 @@ local function BindEffect(slot)
                 frame:SetDurationCooldown(swipe)
             end
             M.MasqueIcons.AttachSwipes(icon,slot.masqueGroup,40,40,swipe)
+            if isCDM then BindNativeTriggerGlow(slot,tracker,icon)end
             if tracksStacks then
                 local count=frame:CreateFontString(nil,"OVERLAY");CountFont(count)
                 count:SetPoint("BOTTOMRIGHT",frame,"TOPLEFT",39,-39);frame:SetApplicationCount(count,{})
@@ -1563,17 +1589,16 @@ local function BindEffect(slot)
         if single then
             native:AddAuraSlot("effect",effect.filter,options)
         else
-            local width=layout and S.auraBackdropLayoutWidth or 40
+            local width=slot.effectTimerAnchor and not slot.effectTimerClip and S.auraBackdropLayoutWidth or 40
             options.maxFrameCount=1
             native:AddAuraGroup("effect",effect.filter,options)
             native:SetFlowLayoutAnchorPoint("TOPLEFT")
             native:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right,AnchorUtil.FlowDirection.Down)
             native:SetFlowLayoutMaximumLineSize(width+.001)
-            native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=40})
+            native:SetAuraGroupLayout("effect",{elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=slot.effectTimerHeight or 40})
         end
     end
     native:SetUnit(effect.unit)
-    local filters={includeSpellIDs=effect.ids,maxDuration=effect.timedOnly and math.huge or nil}
     if slot.effectNativeSingle then
         native:SetAuraSlotFilterString("effect",effect.filter)
         native:SetAuraSlotCandidateFilters("effect",filters)
@@ -1584,6 +1609,7 @@ local function BindEffect(slot)
     if slot.effectNativeStack then BindNativeStackGlow(slot,slot.effectNativeStack)end
     for _,tracker in ipairs(slot.effectNativeTrackers)do
         if tracker.shortcut then Safe(tracker.shortcut.SetText,tracker.shortcut,slot.shortcut:GetText())end
+        if slot.entry.type=="blizzard" then Safe(BindNativeTriggerGlow,slot,tracker,tracker.icon)end
     end
     if slot.effectNativeIcon then
         local reversed=slot.entry.reverseDisplay==true
@@ -1604,6 +1630,8 @@ local function AnchorSkillTimer(slot,anchor)
         anchor=slot
         slot.timerGate:SetPoint("TOPLEFT",slot,"TOPLEFT")
     end
+    local parent=anchor~=slot and slot.effectTimerClip or slot
+    if slot.timerGate:GetParent()~=parent then slot.timerGate:SetParent(parent)end
     slot.timerGateAnchor=anchor
 end
 
@@ -2572,7 +2600,7 @@ local function PaintEffect(slot,now,reversed)
     if useNative and slot.timerGateAnchor==slot and slot.effectPresence then
         present=Safe(slot.effectPresence.IsVisible,slot.effectPresence)
     end
-    local preferAura=slot.auraBeforeCooldownName~=nil
+    local preferAura=slot.auraBeforeCooldownName~=nil or slot.entry.type=="blizzard"
     local nativeTimed=preferAura and useNative and Readable(present) and present==true
     local protectedTimer=preferAura and useNative and type(present)=="boolean" and not Readable(present)
     local gatePresence
@@ -2584,7 +2612,7 @@ local function PaintEffect(slot,now,reversed)
         if reversed then basePresence=gatePresence end
         SetGateAlpha(slot.baseIconFrame,1,basePresence)
     end
-    if preferAura or (useNative and effect.timedOnly and type(gatePresence)=="boolean") then
+    if slot.auraBeforeCooldownName or (useNative and effect.timedOnly and type(gatePresence)=="boolean") then
         local gcdPresence
         if useNative and effect.timedOnly then gcdPresence=gatePresence end
         SetGateAlpha(slot.gcd,(timed or nativeTimed) and 0 or 1,gcdPresence)
@@ -2951,8 +2979,15 @@ local function LayoutNativeSkillRow(o,entries,group,direction,count,pitch)
                     -- displayed AuraButton advances the next icon by a pitch.
                     local width=step+1
                     aura:SetFlowLayoutMaximumLineSize(width+.001)
-                    aura:SetAuraGroupLayout(aura==slot.effectNative and "effect" or "monitor",
-                        {elementSpacing=0,lineSpacing=0,elementWidth=width,elementHeight=40})
+                    local effect=aura==slot.effectNative
+                    aura:SetAuraGroupLayout(effect and "effect" or "monitor",
+                        {elementSpacing=0,lineSpacing=0,elementWidth=width,
+                            elementHeight=effect and slot.effectTimerHeight or 40})
+                    if effect and slot.effectTimerClip then
+                        local edge=left and "RIGHT" or "LEFT"
+                        slot.effectTimerAnchor:ClearAllPoints()
+                        slot.effectTimerAnchor:SetPoint("TOP"..edge,aura,"BOTTOM"..edge,0,1)
+                    end
                     slot.rowLayoutAura,slot.rowLayoutPoint,slot.rowLayoutPitch=aura,near,step
                 end
                 previous,offset=aura,-sign
@@ -3182,8 +3217,14 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         end
         local numeric=Number(count)
         if Readable(count) and type(count)=="string" then numeric=tonumber(count)end
-        local proc=trigger and effectVisible==true
-        if trigger and not isSpellCooldown then
+        local isCDM=entry.type=="blizzard"
+        local proc=trigger and effectVisible==true and (not isCDM or slot.effectExpires~=nil)
+        if trigger and isCDM then
+            -- CDM can supply an aura label when there is no native provider.
+            -- Cooldown activity and action-bar procs are separate signals.
+            proc=proc or (slot.blizzardAuraActive==true and slot.blizzardTimer~=nil
+                and not (slot.boundEffect and slot.effectNative and not slot.effectNeedsBind))
+        elseif trigger and not isSpellCooldown then
             proc=proc or slot.effectGlow==true or slot.blizzardAuraActive==true
                 or ((isAura or entry.type=="stance" or entry.type=="equipment") and active)
         end
@@ -3192,7 +3233,7 @@ local function PaintSkillIcon(view,o,slot,group,now,i)
         local full=threshold and numeric and numeric>=threshold
         local color=full and (entry.maxStackGlowColor or whiteGlow) or entry.triggerGlowColor
         PaintTriggerGlow(slot,not useNative and (proc or full) or false,
-            trigger and isSpell and not isSpellCooldown and not isUsable,now,color)
+            trigger and isSpell and not isSpellCooldown and not isUsable and not isCDM,now,color)
         if usableGlow then M.CustomMonitor.SetVisual(slot.customGlow,"SetAlpha",slot.usableAlpha)end
         PaintRestrictedStackGlow(slot,count,threshold,now)
         local useNativeEffect=isSpell and slot.boundEffect and slot.effect and not slot.effectNeedsBind and not effectVisible
