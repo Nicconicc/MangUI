@@ -86,7 +86,7 @@ function R.UpdateUnitMenuBounds(view)
         end
     end
     local target=view.minimalTargetMenu
-    R.SyncMinimalTargetHover(view,target and target:IsVisible() and C.MouseOver(target))
+    if R.SyncMinimalTargetHover then R.SyncMinimalTargetHover(view,target and target:IsVisible() and C.MouseOver(target)) end
     view.menuBoundsGeneration=view.applyGeneration
 end
 local function UpdateFocusMenuBounds(view)R.UpdateUnitMenuBounds(view)end
@@ -115,7 +115,7 @@ function R.RefreshTarget(view,moduleID)
     if threat then threat.nextThreatUpdate=nil end
     view.targetRefreshing=true
     view.targetRefreshGeneration=(view.targetRefreshGeneration or 0)+1
-    M.Portraits.SwitchCenterSource(view)
+    if M.Portraits then M.Portraits.SwitchCenterSource(view) end
     R.InvalidateAuras(view,"target");R.InvalidateAuras(view,"targettarget")
     for _,o in ipairs(view.targetRefreshNodes or view.ordered or {}) do
         local n=o.spec

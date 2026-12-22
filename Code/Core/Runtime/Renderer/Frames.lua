@@ -333,94 +333,7 @@ local function Build(view,n)
         o.cooldownIcons={}
         f:SetScript("OnHide",function()M.CooldownMonitor.Reset(o)end)
     elseif n.kind=="resources" then
-        o.resourceSlots={}
-        local _,class,classID=UnitClass("player")
-        local forever=WOW_PROJECT_CAMELOT~=nil and WOW_PROJECT_ID==WOW_PROJECT_CAMELOT
-        if WOW_PROJECT_CAMELOT==nil then forever=tonumber(C.interface)==16001 end
-        o.foreverComboPoints=forever and (class=="ROGUE" or class=="DRUID" or classID==4 or classID==11)
-        for i=1,6 do
-            local slot=CreateFrame("Frame",nil,f);slot:SetSize(50,50);slot:EnableMouse(false)
-            -- All five combo slots on Forever can flash when an
-            -- animation changes the model viewport.
-            slot.fixedModelViewport=o.foreverComboPoints and i<=5
-            slot.visual=CreateFrame("Frame",nil,slot);slot.visual:SetSize(50,50);slot.visual:SetPoint("CENTER")
-            slot.visual:EnableMouse(false)
-            slot.base=slot.visual:CreateTexture(nil,"ARTWORK");slot.base:SetSize(50,50)
-            slot.base:SetPoint("CENTER",0,-5)
-            slot.base:SetTexture(M:TextureFile(M:TexturePath(n,M.ART.."Frame_Bar","resourceBase"..i)),"CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
-            -- Match WA's 45-degree texture rotation, which uses UV coordinates.
-            slot.base:SetTexCoord(.5,-.5,-.5,.5,1.5,.5,.5,1.5)
-            slot.base:SetAlpha(.8)
-            slot.models={};slot.modelReady={}
-            -- Isolate the flash reported on Forever by keeping these slots texture-only.
-            local modelCount=o.foreverComboPoints and 0 or 2
-            for j=1,modelCount do
-                local model=CreateFrame("PlayerModel",nil,slot.visual);model:SetPoint("CENTER")
-                model:EnableMouse(false)
-                if slot.fixedModelViewport and model.SetIgnoreParentScale then
-                    model:SetIgnoreParentScale(true)
-                    model:SetScale(1)
-                    model.resourceIndependentViewport=true
-                end
-                if model.SetPortraitZoom then model:SetPortraitZoom(0) end
-                local keepModel=slot.fixedModelViewport and model.SetKeepModelOnHide~=nil
-                if model.SetKeepModelOnHide then model:SetKeepModelOnHide(keepModel) end
-                model:SetScript("OnModelLoaded",ResourceModelLoaded)
-                if not keepModel then model:SetScript("OnShow",ResourceModelRestart) end
-                model:Hide();slot.models[j]=model
-            end
-            slot.artFrame=CreateFrame("Frame",nil,slot.visual)
-            slot.artFrame:SetSize(40,40);slot.artFrame:SetPoint("CENTER")
-            slot.artFrame:EnableMouse(false)
-            slot.art=slot.artFrame:CreateTexture(nil,"ARTWORK");slot.art:SetSize(40,40)
-            slot.art:SetPoint("CENTER")
-            if o.foreverComboPoints and i<=5 then
-                slot.comboGlow=slot.artFrame:CreateTexture(nil,"OVERLAY")
-                slot.comboGlow:SetPoint("CENTER",slot.art,"CENTER")
-                slot.comboGlow:SetSize(64,64)
-                slot.comboGlow:SetTexture(M:TextureFile(M.ART.."UI\\ComboSealSoftGlow.tga"),"CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
-                slot.comboGlow:SetBlendMode("ADD")
-                slot.comboGlow:SetVertexColor(1,.78,.36)
-                -- Keep both sides of the breathing outline moving at subpixel precision.
-                if slot.comboGlow.SetSnapToPixelGrid then slot.comboGlow:SetSnapToPixelGrid(false) end
-                if slot.comboGlow.SetTexelSnappingBias then slot.comboGlow:SetTexelSnappingBias(0) end
-                slot.comboFace=slot.artFrame:CreateTexture(nil,"OVERLAY",nil,1)
-                slot.comboFace:SetAllPoints(slot.art)
-                slot.comboFace:SetBlendMode("ADD")
-                slot.comboFace:SetVertexColor(1,.84,.48)
-                slot.comboBreathHalfPeriod=i%2==0 and 1.04 or .9
-                local faceBreath=slot.comboFace:CreateAnimationGroup()
-                faceBreath:SetLooping("BOUNCE")
-                local faceAlpha=faceBreath:CreateAnimation("Alpha")
-                faceAlpha:SetOrder(1)
-                faceAlpha:SetFromAlpha(.28)
-                faceAlpha:SetToAlpha(.68)
-                faceAlpha:SetDuration(slot.comboBreathHalfPeriod)
-                faceAlpha:SetSmoothing("IN_OUT")
-                slot.visual:SetScript("OnShow",function()
-                    slot.comboBreathAt=GetTime()
-                    o.resourceAnimating=true
-                    faceBreath:Play()
-                end)
-                slot.visual:SetScript("OnHide",function()
-                    slot.comboBreathAt=nil
-                    faceBreath:Stop()
-                end)
-                slot.visual:Hide()
-                slot.comboRing=slot.artFrame:CreateTexture(nil,"OVERLAY",nil,1)
-                slot.comboRing:SetPoint("CENTER",slot.art,"CENTER")
-                slot.comboRing:SetTexture(M:TextureFile(M.ART.."UI\\MonitorInnerGlow.tga"),"CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
-                slot.comboRing:SetTexCoord(.5,-.5,-.5,.5,1.5,.5,.5,1.5)
-                slot.comboRing:SetBlendMode("ADD")
-                slot.comboRing:SetVertexColor(1,.72,.24)
-                slot.comboRing:Hide()
-            end
-            slot.cooldown=CreateFrame("StatusBar",nil,slot)
-            slot.cooldown:SetSize(44,4);slot.cooldown:SetPoint("BOTTOM",0,-8)
-            slot.cooldown:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-            slot.cooldown:SetMinMaxValues(0,1);slot.cooldown:Hide()
-            o.resourceSlots[i]=slot
-        end
+        R.BuildResourceSlots(o,n,f)
     elseif n.kind=="border" or n.kind=="glow" then
         o.edges={}
         for i=1,4 do o.edges[i]=f:CreateTexture(nil,"OVERLAY");o.edges[i]:SetColorTexture(1,1,1) end
@@ -436,93 +349,6 @@ local function Border(o,n)
     e[2]:SetPoint("BOTTOMLEFT");e[2]:SetPoint("BOTTOMRIGHT");e[2]:SetHeight(w)
     e[3]:SetPoint("TOPLEFT");e[3]:SetPoint("BOTTOMLEFT");e[3]:SetWidth(w)
     e[4]:SetPoint("TOPRIGHT");e[4]:SetPoint("BOTTOMRIGHT");e[4]:SetWidth(w)
-end
-function R.SyncMinimalTargetHover(view,hovered)
-    local layer=view.minimalTargetHoverLayer
-    if not layer then return end
-    local group=view.byID.mainComposite
-    local alpha=group and not group.minimalTargetHidden and (not group.minimalTargetHoverOnly or hovered) and 1 or 0
-    if layer.minimalHoverAlpha~=alpha then
-        layer.minimalHoverAlpha=alpha
-        layer:SetAlpha(alpha)
-    end
-end
-
-local function EnsureMinimalUnitMenu(view,active,unit,field,healthID,powerID)
-    if view.preview or InCombatLockdown() then return end
-    local bar=active[healthID]
-    local power=active[powerID]
-    local group=active.mainComposite
-    local enabled=group and group.enabled~=false and
-        ((bar and bar.enabled~=false) or (power and power.enabled~=false))
-    if unit=="target" then
-        local value,percent=active.minimalTargetHealthValue,active.minimalTargetHealthPercent
-        local textEnabled=(value and value.enabled~=false) or (percent and percent.enabled~=false)
-        local buffs=active.minimalTargetBuffs
-        local hoverBuffs=group and group.minimalTargetHoverOnly and buffs and buffs.enabled~=false
-        enabled=group and group.enabled~=false and not group.minimalTargetHidden and (enabled or textEnabled or hoverBuffs)
-    end
-    local button=view[field]
-    if not enabled then
-        if button and button.manguiVisibility then
-            UnregisterStateDriver(button,"visibility");button.manguiVisibility=nil;button:Hide()
-        end
-        if unit=="player" then
-            local standard=view.nodes.wab9dab4b3b1
-            if standard and not standard.removed then M.playerButton=standard.frame end
-        end
-        return
-    end
-    if not button then
-        -- Keep the secure click region separate from the animated visual layers.
-        button=C.CreateUnitButton(view.root)
-        button:SetFrameLevel(view.root:GetFrameLevel()+400)
-        C.Menu(button,unit)
-        view[field]=button
-        if unit=="target" then
-            button:HookScript("OnEnter",function()R.SyncMinimalTargetHover(view,true)end)
-            local function Leave()R.SyncMinimalTargetHover(view,false)end
-            button:HookScript("OnLeave",Leave)
-            button:HookScript("OnHide",Leave)
-        end
-    end
-    if unit=="player" then M.playerButton=button end
-    local condition=(unit=="target" or M.db.hideWithoutTarget) and "[@target,exists] show; hide" or "show"
-    if button.manguiVisibility~=condition then
-        RegisterStateDriver(button,"visibility",condition);button.manguiVisibility=condition
-    end
-end
-local function EnsureFocusMenu(view,active)
-    if view.preview then return end
-    local group=active.focusComposite and view.nodes.focusComposite
-    if not group or group.spec.enabled==false then
-        if view.focusMenu and view.focusMenuRegistered then
-            UnregisterUnitWatch(view.focusMenu);view.focusMenuRegistered=false;view.focusMenu:Hide()
-        end
-        return
-    end
-    if not view.focusMenu then
-        local button=C.CreateUnitButton(group.frame)
-        button:SetFrameLevel(view.root:GetFrameLevel()+400)
-        C.Menu(button,"focus")
-        view.focusMenu=button
-    elseif view.focusMenu:GetParent()~=group.frame then view.focusMenu:SetParent(group.frame) end
-    if not view.focusMenuRegistered then RegisterUnitWatch(view.focusMenu);view.focusMenuRegistered=true end
-end
-local function EnsureUnitPingRegions(view,active)
-    if view.preview or not C.UnitPingSupported()then return end
-    -- The shared portrait switches between two independently visible nodes.
-    for _,id in ipairs({"wa88b1376baa","wa0b0b0540c7"})do
-        local portrait=active[id] and view.nodes[id]
-        if portrait and not portrait.pingRegion then
-            portrait.pingRegion=C.CreateUnitPingRegion(portrait.frame,active[id].unit)
-            portrait.pingRegion:SetAllPoints(portrait.frame)
-        end
-    end
-    if active.bossFrames and not view.bossPing then
-        view.bossPing=C.CreateUnitPingRegion(view.nodes.bossFrames.frame,"target")
-        view.bossPing:Hide()
-    end
 end
 -- Rebuild glyph runs when reapplying a face, even if the text did not change.
 -- A failed startup load keeps the chosen face and can recover after login.
@@ -1061,10 +887,7 @@ function R.Apply(view,design,unchanged)
         spark.thirdResourceMask=M.ThirdResource.MaskSpark(spark.frame,spark.texture,
             view.nodes.playerThirdResourceFill,spark.thirdResourceMask)
     end
-    EnsureMinimalUnitMenu(view,active,"player","minimalPlayerMenu","minimalHealth","minimalPower")
-    EnsureMinimalUnitMenu(view,active,"target","minimalTargetMenu","minimalTargetHealth","minimalTargetPower")
-    EnsureFocusMenu(view,active)
-    EnsureUnitPingRegions(view,active)
+    if R.SetupUnitMenus then R.SetupUnitMenus(view,active) end
     if M.Packages.active.Frames and M.AttackProgress then M.AttackProgress.Configure(view) end
     if M.Packages.active.Utilities and M.AttackVoice then M.AttackVoice.Configure(view) end
     -- Parenting/entry-animation frames can shift descendants' native levels.
@@ -1143,4 +966,3 @@ end
 M.RendererInternals.NativeModelPose=NativeModelPose
 M.RendererInternals.Build=Build
 M.RendererInternals.Border=Border
-M.RendererInternals.EnsureFocusMenu=EnsureFocusMenu

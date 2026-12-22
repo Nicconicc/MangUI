@@ -1665,6 +1665,23 @@ local converted = {
     ["wacontrols\\unloaded"] = "WAControls\\unloaded.blp",
 }
 
+-- Saved designs keep logical paths. Only native I/O sees the package name.
+local owners={
+    boss="Frames", focus="Frames", party="Frames", pet="Frames", player="Frames",
+    playerresources="Frames", portrait="Frames", target="Frames", targettarget="Frames",
+    effects="Frames", library="Frames", targetdistance="Monitors",
+    chatbuttons="Utilities", combatnotices="Utilities", mousecircle="Utilities", systemmenu="Utilities",
+    ["ui\\markerwheelrim.blp"]="Utilities", ["ui\\combosealsoftglow.blp"]="Frames",
+}
+local function Physical(relative)
+    local lower=relative:lower()
+    if lower:find("^party\\member0\\party0_party0class_") or lower:gsub("%.blp$","")=="portrait\\frame\\portrait_profile_frame_circle_centerlight" then
+        return assets..relative
+    end
+    local owner=owners[lower] or owners[lower:match("^[^\\]+")]
+    if owner then return "Interface\\AddOns\\MangUI_"..owner.."\\Assets\\"..relative end
+    return assets..relative
+end
 local resolved = {}
 function M:TextureFile(path)
     if type(path) ~= "string" or (issecretvalue and issecretvalue(path)) then
@@ -1682,11 +1699,13 @@ function M:TextureFile(path)
         local alias = aliases[relative]
         local target = (alias and converted[alias:lower()]) or converted[relative] or alias
         if target then
-            cached = assets .. target
+            cached = Physical(target)
             resolved[path] = cached
             return cached
         end
-        resolved[path] = path
+        cached = Physical(normalized:sub(-#relative))
+        resolved[path] = cached
+        return cached
     end
     return path
 end

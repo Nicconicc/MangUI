@@ -291,10 +291,10 @@ function C.GetCast(unit,out)
     out.active,out.name,out.icon,out.start,out.finish=true,name,icon,s and s/1000,e and e/1000
     out.channel,out.duration,out.uninterruptible=channel,duration,C.Bool(uninterruptible)
     if (C.interface==16001 or C.interface==38001) and channel and unit=="player"then
-        out.channelTicks,out.channelFirstTick=M.EmpowerCast.ChannelTicks(C.Number(channelSpellID),name)
+        if M.EmpowerCast then out.channelTicks,out.channelFirstTick=M.EmpowerCast.ChannelTicks(C.Number(channelSpellID),name) end 
     end
     if C.retail and channel and(unit=="player"or unit=="vehicle")and C.Bool(empowered)then
-        M.EmpowerCast.Decorate(out,unit,stages)
+        if M.EmpowerCast then M.EmpowerCast.Decorate(out,unit,stages) end 
     end
     return out
 end
@@ -375,7 +375,7 @@ function C.State(unit,preview,scene,out,fields,bossHealth)
         if unit=="pet" then out.petHappiness=C.PetHappiness(true) end
         Clear(cast);cast.active=scene=="cast" or unit=="focus" or unit=="target"
         cast.name,cast.icon,cast.start,cast.finish,cast.channel=M:T("施法预览"),136048,GetTime()-1.5,GetTime()+1.5,false
-        if unit=="player"then M.EmpowerCast.Preview(cast)end
+        if unit=="player"then if M.EmpowerCast then M.EmpowerCast.Preview(cast) end end
         return out
     end
     local exists=C.Bool(UnitExists(unit))

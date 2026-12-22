@@ -1,5 +1,5 @@
 local _,M=...
-local P={groups={},owner={},ids={},active={}}
+local P={schema={},groups={},owner={},ids={},active={}}
 M.Packages=P
 local function Define(key,label,ids)
     P.groups[#P.groups+1]={key=key,label=label,ids=ids}

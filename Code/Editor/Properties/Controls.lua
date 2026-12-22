@@ -19,14 +19,6 @@ local CompositeName=private.CompositeName
 local AvatarXRange=private.AvatarXRange
 local Change=private.Change
 
-local mouseoverCastCVar="enableMouseoverCast"
-local function MouseoverCastState()
-    local get=C_CVar and C_CVar.GetCVar or GetCVar
-    if not get then return end
-    local ok,value=pcall(get,mouseoverCastCVar)
-    if ok and (value=="0" or value=="1") then return value=="1" end
-end
-
 local function BuildProperties(e)
     e.right.controlPanelTextSize=12
     local propertyWidth=470
@@ -94,372 +86,17 @@ local function BuildProperties(e)
     end)
     W.SetControlTooltip(e.minimalTargetBarHidden,"隐藏","极简目标单项隐藏")
     Row(32,{{e.minimalTargetBarHidden,-4,0}},{},"minimalTargetBarHidden");y=y-32
-    local mouseShortcutsTitle=W.Label(content,"鼠标快捷功能",12)
-    Row(24,{{mouseShortcutsTitle,0,-2}},{},"mouseShortcutsTitle")
-    mouseShortcutsTitle:SetTextColor(1,.82,0)
-    e.mouseShortcutChecks={}
-    for _,entry in ipairs({
-        {"mouseUnitMenu","Alt+右键友方玩家打开菜单"},
-        {"mouseUnitMarks","鼠标左键双击角色选择标记"},
-        {"mouseAltInvite","Alt+左键点击角色邀请组队"},
-        {"mouseChatAltInvite","Alt+左键点击聊天窗口角色名邀请组队"},
-    }) do
-        local key,label=entry[1],entry[2]
-        local check=W.Check(content,label,function(checked)
-            if Selected() and Selected().id=="mouseCircle" then Change(key,checked==true) end
-        end)
-        e.mouseShortcutChecks[key]=check
-        Row(32,{{check,-4,0}},{},key)
-    end
-    local _,markerKey=Field("战斗标记快捷键（例如 ALT-F8）","mouseCombatMarkerKey")
-    markerKey:SetMaxLetters(40)
-    markerKey:SetScript("OnEnterPressed",function(self)
-        local key=M:NormalizeCombatMarkerKey(self:GetText())
-        self:ClearFocus()
-        if not key then
-            M:Print("请输入字母、数字或 F1–F12，可加 Alt、Ctrl、Shift。留空可清除快捷键。")
-            M:RefreshProperties()
-            return
-        end
-        if Selected() and Selected().id=="mouseCircle" then Change("mouseCombatMarkerKey",key) end
-    end)
+    if M.Packages.active.Utilities then y=private.ShortcutControls(e,content,Row,Field,masks,propertyWidth,y) end
     Field("名称","label")
     e.coordXLabel=Field("X偏移","x",true);e.coordYLabel=Field("Y偏移","y",true)
     Field("宽度","width",true,1,4000);Field("高度","height",true,1,4000)
-    e.showMouseCircle=W.Check(content,"显示鼠标光圈",function(enabled)
-        Change("showMouseCircle",enabled==true)
-    end)
-    Row(32,{{e.showMouseCircle,-4,0}},{},"showMouseCircle");y=y-32
+    if M.Packages.active.Utilities then y=private.CircleControls(e,content,Row,Field,masks,propertyWidth,y) end
     e.scaleLabel=Field("缩放","scale",true,.05,10,.05)
-    e.skillMonitorHideWithoutTarget=W.Check(content,"无目标时隐藏",function(hidden)
-        if Selected() and (Selected().compound=="playerSkillMonitor"or Selected().compound=="playerOtherMonitor"or Selected().compound=="raidBuffs"or Selected().compound=="receivedBuffs"or Selected().compound=="raidVulnerability"or Selected().compound=="commonItems")then Change("hideWithoutTarget",hidden==true)end
-    end)
-    Row(32,{{e.skillMonitorHideWithoutTarget,-4,0}},{},"skillMonitorHideWithoutTarget");y=y-32
-    e.receivedBuffCooldownSwipe=W.Check(content,"显示冷却刷",function(checked)
-        local owner=Selected()
-        if owner and owner.compound=="receivedBuffs" then Change("skillCooldownSwipe",checked==true)end
-    end)
-    Row(32,{{e.receivedBuffCooldownSwipe,-4,0}},{},"receivedBuffCooldownSwipe");y=y-32
-    e.raidBuffsOnlyRaid=W.Check(content,"仅团队时显示",function(checked)
-        if Selected()and (Selected().compound=="raidBuffs"or Selected().compound=="raidVulnerability")then Change("raidOnly",checked==true)end
-    end)
-    Row(32,{{e.raidBuffsOnlyRaid,235,0}},{},"raidBuffsOnlyRaid");y=y-32
-    e.skillMonitorDirection=W.MediaSelect(content,"排列方向",(propertyWidth-4)/2,"choice",function()
-        local owner=Selected();if not owner or (owner.compound~="playerSkillMonitor"and owner.compound~="playerOtherMonitor"and owner.compound~="raidBuffs"and owner.compound~="receivedBuffs"and owner.compound~="raidVulnerability"and owner.compound~="commonItems")then return end
-        local drop=e.skillMonitorDirection
-        if drop.menu then drop.menu:Hide();return end
-        W.MediaMenu(drop,M.PlayerSkillMonitor.directionChoices,"choice",M.PlayerSkillMonitor.Direction(owner),function(choice)
-            if Selected()==owner then Change("growthDirection",choice.path)end
-        end)
-    end)
-    function e.skillMonitorDirection:SetValue(value)
-        self.value=value
-        for _,choice in ipairs(M.PlayerSkillMonitor.directionChoices)do
-            if choice.path==value then self:SetMedia(choice.name,value);return end
-        end
-    end
-    Row(53,{{e.skillMonitorDirection,0,0}},{},"skillMonitorDirection");y=y-53
-    e.partyFields={}
-    e.partyHideInRaid=W.Check(content,"在团队时隐藏",function(hidden)
-        if Selected() and Selected().compound=="partyFrames"then Change("hidePartyInRaid",hidden)end
-    end)
-    Row(32,{{e.partyHideInRaid,-4,0}},{},"partyHideInRaid");y=y-32
-    local function PartyField(label,key,minimum,maximum,step)
-        local caption=W.Label(content,label)
-        local edit=W.SpinBox(content,propertyWidth-4,minimum,maximum,step)
-        edit:SetScript("OnValueChanged",function(self,value)
-            if not self.updating and Selected() and Selected().compound=="partyFrames"then
-                if key=="partyNameSize" then Change(key,M.Clamp(value,self:GetMinMaxValues()))
-                else Change(key,M.Clamp(value,minimum,maximum))end
-            end
-        end)
-        e.partyFields[key]=edit
-        Row(53,{{caption,0,-3},{edit,2,-22}},{},key);y=y-53
-    end
-    PartyField("队员纵向间距","partySpacing",45,150,1)
-    e.partyHideNumbers=W.Check(content,"隐藏队伍编号",function(hidden)
-        if Selected() and Selected().compound=="partyFrames"then Change("hidePartyNumbers",hidden)end
-    end)
-    Row(32,{{e.partyHideNumbers,-4,0}},{},"partyHideNumbers");y=y-32
-    e.partyHidePlayer=W.Check(content,"隐藏玩家自己",function(hidden)
-        if Selected() and Selected().compound=="partyFrames"then Change("hidePartyPlayer",hidden)end
-    end)
-    Row(32,{{e.partyHidePlayer,-4,0}},{},"partyHidePlayer");y=y-32
-    e.partyShowHealth=W.Check(content,"显示生命值",function(enabled)
-        if Selected() and Selected().compound=="partyFrames"then Change("partyShowHealth",enabled)end
-    end)
-    Row(32,{{e.partyShowHealth,-4,0}},{},"partyShowHealth");y=y-32
-    e.partyShowHealthPercent=W.Check(content,"显示生命百分比",function(enabled)
-        if Selected() and Selected().compound=="partyFrames"then Change("partyShowHealthPercent",enabled)end
-    end)
-    Row(32,{{e.partyShowHealthPercent,-4,0}},{},"partyShowHealthPercent");y=y-32
-    e.partyBuffsTimedOnly=W.Check(content,"仅显示有倒计时的Buff",function(enabled)
-        if Selected() and Selected().compound=="partyFrames"then Change("partyBuffsTimedOnly",enabled)end
-    end)
-    Row(32,{{e.partyBuffsTimedOnly,-4,0}},{},"partyBuffsTimedOnly");y=y-32
-    e.partyBuffsOnlyPlayer=W.Check(content,"仅显示来源于玩家的Buff",function(enabled)
-        if Selected() and Selected().compound=="partyFrames"then Change("partyBuffsOnlyPlayer",enabled)end
-    end)
-    Row(32,{{e.partyBuffsOnlyPlayer,-4,0}},{},"partyBuffsOnlyPlayer");y=y-32
-    -- This is a Blizzard game setting shared by both layouts, outside MangUI profiles.
-    e.partyMouseoverCast=W.Check(content,"鼠标指向施法（游戏全局）",function(enabled)
-        local set=C_CVar and C_CVar.SetCVar or SetCVar
-        if set and MouseoverCastState()~=nil and not InCombatLockdown() then
-            pcall(set,mouseoverCastCVar,enabled and "1" or "0","ENABLE_MOUSEOVER_CAST")
-        end
-        e.partyMouseoverCast:UpdateState()
-    end)
-    function e.partyMouseoverCast:UpdateState()
-        local enabled=MouseoverCastState()
-        local set=C_CVar and C_CVar.SetCVar or SetCVar
-        self:SetChecked(enabled==true)
-        self:SetEnabled(enabled~=nil and set~=nil)
-    end
-    Row(32,{{e.partyMouseoverCast,-4,0}},{},"partyMouseoverCast");y=y-32
-    PartyField("玩家框体X偏移","partyPlayerX",-150,150,1)
-    e.partyMaterialButton=W.MediaSelect(content,"生命与能量条材质",propertyWidth,"statusbar",function()M:OpenBarMaterialPicker()end)
-    Row(53,{{e.partyMaterialButton,0,0}},{},"partyMaterial");y=y-53
-    local function PartyColor(label,field)
-        local caption=W.Label(content,label)
-        local swatch=W.ColorSwatch(content,function(color)
-            if Selected() and Selected().compound=="partyFrames"then Change(field,M.Copy(color))end
-        end)
-        if field=="partyHealthEndColor"then
-            e.partyHPEndLabel=caption
-            e.partyGradient=W.Check(content,"启用渐变",function(enabled)
-                if Selected() and Selected().compound=="partyFrames"then Change("partyHealthGradient",enabled)end
-            end)
-            Row(32,{{e.partyGradient,-4,0},{caption,0,-32,e.partyHPColorLabel,"RIGHT"},{swatch,0,0,caption}},{},field)
-        else
-            e.partyHPColorLabel=caption
-            Row(32,{{caption,0,-3},{swatch,0,0,caption}},{},field)
-        end
-        y=y-32
-        return swatch
-    end
-    e.partyHPColor=PartyColor("生命进度条颜色/渐变开始颜色","partyHealthColor")
-    e.partyHPEndColor=PartyColor("渐变结束颜色","partyHealthEndColor")
-    e.partyFontButton=W.MediaSelect(content,"字体",propertyWidth,"font",function()M:OpenFocusFontPicker()end)
-    Row(53,{{e.partyFontButton,0,0}},{},"partyFont");y=y-53
-    PartyField("名称字体大小","partyNameSize",4,48,1)
-    PartyField("Buff图标缩放","partyBuffScale",.5,1.5,.05)
-    PartyField("DeBuff图标缩放","partyDebuffScale",.5,1.5,.05)
-    e.bossHideAvatar=W.Check(content,"隐藏头像",function(hidden)
-        local n=Selected();if n and n.compound=="bossFrames" then Change("hideAvatar",hidden) end
-    end)
-    Row(32,{{e.bossHideAvatar,-4,0}},{},"bossHideAvatar");y=y-32
-    e.bossMaterialButton=W.MediaSelect(content,"生命进度条材质",propertyWidth,"statusbar",function()M:OpenBarMaterialPicker()end)
-    Row(53,{{e.bossMaterialButton,0,0}},{},"bossHPMaterial");y=y-53
-    local function BossColor(label,id,key)
-        local caption=W.Label(content,label)
-        local swatch=W.ColorSwatch(content,function(color)
-            local n=Selected();local target=M.byID[id]
-            if n and n.compound=="bossFrames" and target and M:CanEdit() then target.color=M.Copy(color);M:Commit() end
-        end)
-        Row(32,{{caption,0,-3},{swatch,0,0,caption}},{},key);y=y-32
-        return swatch
-    end
-    local function BossField(label,key,id,field,minimum,maximum,step)
-        local caption=W.Label(content,label)
-        local edit=W.SpinBox(content,(propertyWidth-4)/2,minimum,maximum,step)
-        edit:SetScript("OnValueChanged",function(self,value)
-            if self.updating then return end
-            local n=Selected();local target=M.byID[id]
-            if n and n.compound=="bossFrames" and target and M:CanEdit() then
-                if field=="fontSize" then M:SetFontDisplaySize(target,M.Clamp(value,self:GetMinMaxValues()))
-                else target[field]=M.Clamp(value,minimum,maximum)end
-                M:Commit()
-            end
-        end)
-        e.bossFields[key]=edit
-        Row(53,{{caption,0,-3},{edit,2,-22}},{},key);y=y-53
-    end
-    e.bossFields={}
-    e.bossHPColor=BossColor("生命进度条颜色","bossHPFill","bossHPColor")
-    BossField("生命百分比X偏移","bossPercentX","bossHPPercent","x",-300,300,1)
-    BossField("生命百分比Y偏移","bossPercentY","bossHPPercent","y",-60,60,1)
-    e.bossFontButton=W.MediaSelect(content,"字体",propertyWidth,"font",function()M:OpenFocusFontPicker()end)
-    Row(53,{{e.bossFontButton,0,0}},{},"bossFont");y=y-53
-    BossField("字体大小","bossPercentSize","bossHPPercent","fontSize",4,150,1)
-    BossField("施法条Y偏移","bossCastY","bossCast","y",-160,40,1)
-    e.bossCastColor=BossColor("施法条颜色","bossCastFill","bossCastColor")
+    if M.Packages.active.Monitors then y=private.ArrangementControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if M.Packages.active.Frames then y=private.UnitControls(e,content,Row,Field,masks,propertyWidth,y) end
     masks.experienceHeight={};Field("经验条高度","experienceHeight",true,1,100,1)
-    e.distanceRingCheck=W.Check(content,"在旋转内环上显示",function(enabled)
-        local n=Selected();if n and n.compound=="targetDistance" then Change("showOnRing",enabled) end
-    end)
-    Row(32,{{e.distanceRingCheck,-4,0}},{},"showOnRing");y=y-32
-    e.distanceNameplateCheck=W.Check(content,"在姓名板上显示",function(enabled)
-        local n=Selected();if n and n.compound=="targetDistance" then Change("showOnNameplate",enabled) end
-    end)
-    Row(32,{{e.distanceNameplateCheck,-4,0}},{},"showOnNameplate");y=y-32
-    masks.distanceIconSize={};Field("姓名板标记大小","distanceIconSize",true,1,256,1)
-    masks.distanceX={};Field("姓名板标记X偏移","distanceX",true,-150,150,1)
-    masks.distanceY={};Field("姓名板标记Y偏移","distanceY",true,-40,40,1)
-    e.distanceNumberCheck=W.Check(content,"启动距离数字显示",function(enabled)
-        if Selected() and Selected().compound=="targetDistance" then Change("showDistanceNumber",enabled) end
-    end)
-    Row(32,{{e.distanceNumberCheck,-4,0}},{},"showDistanceNumber");y=y-32
-    e.distanceFriendlyCheck=W.Check(content,"目标为友方时隐藏",function(enabled)
-        if Selected() and Selected().compound=="targetDistance" then Change("hideFriendlyDistanceNumber",enabled) end
-    end)
-    Row(32,{{e.distanceFriendlyCheck,-4,0}},{},"hideFriendlyDistanceNumber");y=y-32
-    local distanceColorLabel=W.Label(content,"颜色")
-    e.distanceNumberColor=W.ColorSwatch(content,function(color)
-        if Selected() and Selected().compound=="targetDistance" then Change("distanceNumberColor",M.Copy(color)) end
-    end)
-    Row(32,{{distanceColorLabel,0,-3},{e.distanceNumberColor,0,0,distanceColorLabel}},{},"distanceNumberColor");y=y-32
-    local distanceTitle=W.Label(content,"判定距离设置",13)
-    Row(30,{{distanceTitle,0,-3}},{},"distanceTitle");y=y-30
-    e.rangeManualChecks={}
-    e.rangeClasses=M.TargetDistance.AvailableClasses()
-    for _,class in ipairs(e.rangeClasses) do
-        local token=class[1];local key="range"..token
-        local spellKey="rangeSpell"..token;local manualKey="rangeManual"..token
-        local caption=W.Label(content,class[2]);caption:SetWidth(80);caption:SetWordWrap(false)
-        local icon=content:CreateTexture(nil,"ARTWORK");icon:SetSize(22,22);icon:SetTexture(M:TextureFile(M.TargetDistance.ClassIcon(token)))
-        local edit=W.Edit(content,(propertyWidth-166)/2-28);edit:SetMaxLetters(128);edit:SetTextInsets(4,4,0,0)
-        local skillIcon=CreateFrame("Button",nil,content);skillIcon:SetSize(22,22)
-        skillIcon.texture=skillIcon:CreateTexture(nil,"ARTWORK");skillIcon.texture:SetAllPoints()
-        edit.rangeSkillIcon=skillIcon
-        function edit:UpdateRangeSpellIcon()
-            local value=M.TargetDistance.SpellInput(W.InputValue(self))
-            local name,id,texture
-            if value~="" then name,id,texture=M.PetBuffs.SpellInfo(value)end
-            skillIcon.texture:SetTexture(M:TextureFile(name and texture or 134400))
-            W.SetIconTooltip(skillIcon,name and {name=name,id=tonumber(value)or id,icon=texture}or nil)
-        end
-        local placeholder=W.Label(edit,"技能名称/技能ID",11)
-        placeholder:SetPoint("LEFT",edit,"LEFT",4,0);placeholder:SetPoint("RIGHT",edit,"RIGHT",-4,0)
-        placeholder:SetTextColor(.5,.5,.5);placeholder:SetWordWrap(false)
-        edit.rangePlaceholder=placeholder
-        local function UpdatePlaceholder(self)placeholder:SetShown(self:GetText()=="")end
-        edit:HookScript("OnTextChanged",UpdatePlaceholder);UpdatePlaceholder(edit)
-        e.fields[spellKey]=edit
-        local function SaveSpell(self)
-            local selected=Selected()
-            local n=self.rangeOwner or (selected and selected.compound=="targetDistance" and selected)
-            if not n or M.byID[n.id]~=n or n[manualKey]==true or not M:CanEdit() then return end
-            local value=M.TargetDistance.SpellInput(W.InputValue(self))
-            if n[spellKey]~=value then n[spellKey]=value;M:Commit() end
-        end
-        edit:SetScript("OnEditFocusGained",function(self)
-            local n=Selected();self.rangeOwner=n and n.compound=="targetDistance" and n or nil
-        end)
-        edit:SetScript("OnEditFocusLost",function(self)SaveSpell(self);self.rangeOwner=nil end)
-        edit:SetScript("OnEnterPressed",function(self)SaveSpell(self);self:ClearFocus()end)
-        edit:SetScript("OnEscapePressed",function(self)
-            if self.rangeOwner then W.SetInputValue(self,self.rangeOwner[spellKey] or "") end
-            self:ClearFocus()
-        end)
-        W.NamedInput(edit,"spell")
-        edit:HookScript("OnTextChanged",function(self)self:UpdateRangeSpellIcon()end)
-        edit:HookScript("OnHide",function(self)self:ClearFocus()end)
-        Row(32,{{icon,-6,0,caption,"RIGHT","LEFT"},{caption,28,-4},{skillIcon,122,0},{edit,150,0}},{},spellKey);y=y-32
-        caption:SetTextColor(M.TargetDistance.ClassColor(token))
-        local check=W.Check(content,"手动距离（码）",function(enabled)
-            local n=Selected();if not n or n.compound~="targetDistance" then return end
-            if not M:CanEdit() then M:RefreshProperties();return end
-            if enabled then edit:ClearFocus() end
-            Change(manualKey,enabled)
-        end)
-        e.rangeManualChecks[manualKey]=check
-        local slider=W.SpinBox(content,(propertyWidth-4)/2,1,100,1)
-        slider:SetScript("OnValueChanged",function(self,value)
-            local n=Selected()
-            if not self.updating and self:IsEnabled() and n and n.compound=="targetDistance" and n[manualKey]==true then Change(key,value) end
-        end)
-        e.fields[key]=slider
-        Row(42,{{check,-4,0},{slider,170,-3}},{},manualKey);y=y-42
-    end
-    local distanceHint=W.Label(content,"按职业填写技能名称或ID，以技能射程判断距离；勾选手动距离后使用设定码数。无法判定时不提示。",11)
-    distanceHint:SetWidth(propertyWidth-4);distanceHint:SetWordWrap(true)
-    Row(70,{{distanceHint,0,-3}},{},"distanceHint");y=y-70
-    e.mouseColors={}
-    local mouseColorControls={}
-    e.mouseColorControls=mouseColorControls
-    for i,entry in ipairs({{"outerColor","外圈颜色"},{"innerColor","内圈颜色"},{"gcdColor","GCD圈颜色"}}) do
-        local key=entry[1];local caption=W.Label(content,entry[2]);caption.whitePropertyLabel=true
-        local swatch=W.ColorSwatch(content,function(color)
-            local n=Selected();if not n or n.compound~="mouseCircle" or n.showMouseCircle==false or not M:CanEdit() then return end
-            n[key]=M.Copy(color);M:Commit()
-        end)
-        e.mouseColors[key]=swatch
-        caption:SetWidth(124);caption:SetWordWrap(false)
-        mouseColorControls[#mouseColorControls+1]={swatch,(i-1)*156,-2}
-        mouseColorControls[#mouseColorControls+1]={caption,0,0,swatch}
-    end
-    Row(32,mouseColorControls,{},"mouseColors");y=y-32
-    Field("图标间距","menuIconSpacing",true,0,50)
-    e.menuAlwaysVisible=W.Check(content,"图标常驻显示",function(enabled)
-        Change("menuAlwaysVisible",enabled)
-    end)
-    Row(32,{{e.menuAlwaysVisible,-4,0}},{},"menuAlwaysVisible");y=y-32
-    e.menuCornerSocial=W.Check(content,"鼠标悬浮屏幕左上角显示好友及公会成员",function(enabled)Change("menuCornerSocial",enabled)end)
-    Row(32,{{e.menuCornerSocial,-4,0}},{},"menuCornerSocial");y=y-32
-    local voicePackNotice=W.Label(content,"安装并启用 MangUI Voice Pack 后即可播放人声。",13)
-    voicePackNotice:SetWidth(propertyWidth-8);voicePackNotice:SetWordWrap(true)
-    Row(44,{{voicePackNotice,0,-3}},{},"attackVoicePackNotice");y=y-44
-    local voiceSelect
-    voiceSelect=W.MediaSelect(content,"音色选择",(propertyWidth-4)/2,"choice",function()
-        if voiceSelect.menu and voiceSelect.menu:IsShown() then voiceSelect.menu:Hide();return end
-        local node=Selected()
-        if not node or node.compound~="attackVoice" or not M:CanEdit() then return end
-        W.MediaMenu(voiceSelect,M.AttackVoice.VoiceChoices(),"choice",M.AttackVoice.SelectedVoice(),function(item)
-            if Selected()==node and M:CanEdit() then M.AttackVoice.SetVoice(item.path) end
-        end)
-    end)
-    e.attackVoiceSelect=voiceSelect
-    local languageSelect
-    languageSelect=W.MediaSelect(content,"语言选择",188,"choice",function()
-        if languageSelect.menu and languageSelect.menu:IsShown() then languageSelect.menu:Hide();return end
-        local node=Selected()
-        if not node or node.compound~="attackVoice" or not M:CanEdit() then return end
-        local items={{path="zhCN",name=M:T("中文")},{path="enUS",name=M:T("英文")}}
-        W.MediaMenu(languageSelect,items,"choice",M.AttackVoice.DialogueLanguage(node),function(item)
-            if Selected()==node and M:CanEdit() then Change("attackVoiceLanguage",item.path) end
-        end)
-    end)
-    e.attackVoiceLanguage=languageSelect
-    Row(53,{{voiceSelect,0,-3},{languageSelect,256,-3}},{},"attackVoiceSelect");y=y-53
-    e.attackVoiceChannels={}
-    local channelItems,channelLabels={},{}
-    for _,choice in ipairs(M.AttackVoice.channelChoices) do
-        channelItems[#channelItems+1]={path=choice[1],name=choice[2]}
-        channelLabels[choice[1]]=choice[2]
-    end
-    local function VoiceChance(label,key,stage,tip)
-        local _,control=Field(label,key,true,0,1,.01)
-        control:SetIsPercent(true)
-        control.editbox.settingsTooltipDescriptionOverride=true
-        control:SetHoverTooltip(label,tip or "百分比表示此功能在满足触发条件时播放音效的概率。")
-        local button=W.Button(content,"试听",76,function()M.AttackVoice.Preview(Selected(),stage)end)
-        local dropdown
-        dropdown=W.MediaSelect(content,"",112,"choice",function()
-            if dropdown.menu and dropdown.menu:IsShown() then dropdown.menu:Hide();return end
-            local node=Selected()
-            if not node or node.compound~="attackVoice" or not M:CanEdit() then return end
-            local items={}
-            for index,item in ipairs(channelItems) do
-                items[index]={path=item.path,name=M:T(item.name)}
-            end
-            W.MediaMenu(dropdown,items,"choice",M.AttackVoice.Channel(node,stage),function(item)
-                if Selected()==node then Change("attackVoiceChannel"..stage,item.path) end
-            end)
-        end)
-        function dropdown:SetValue(value) self:SetMedia(M:T(channelLabels[value]),nil) end
-        e.attackVoiceChannels[stage]=dropdown
-        local controls=e.propRows[#e.propRows].controls
-        controls[#controls+1]={button,256,-20}
-        controls[#controls+1]={dropdown,342,1}
-    end
-    VoiceChance("攻击音效增强","attackVoiceChance","Attack")
-    VoiceChance("对白增强（选中敌对目标）","attackVoiceDialogueTarget","Target")
-    VoiceChance("对白增强（近战攻击）","attackVoiceDialogueCombat","Combat","百分比表示符合条件的近战攻击或瞬发技能触发对白的概率。")
-    VoiceChance("对白增强（施放法术）","attackVoiceDialogueCast","Cast","百分比表示开始读条时触发对白的概率。")
-    VoiceChance("对白增强（战斗后）","attackVoiceDialogueAfter","After")
-    VoiceChance("对白增强（死亡）","attackVoiceDialogueDeath","Death")
-    e.combatNoticeHold=W.Check(content,"战斗中显示提示",function(enabled)Change("showDuringCombat",enabled)end)
-    Row(32,{{e.combatNoticeHold,-4,0}},{},"combatNoticeHold");y=y-32
+    if M.Packages.active.Monitors then y=private.DistanceControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if M.Packages.active.Utilities then y=private.MouseVoiceControls(e,content,Row,Field,masks,propertyWidth,y) end
     e.combatSound=W.Check(content,"播放音效",function(enabled)Change("soundEnabled",enabled)end)
     Row(32,{{e.combatSound,-4,0}},{},"combatSound");y=y-32
     Field("图标大小","iconSize",true,1,256)
@@ -467,75 +104,10 @@ local function BuildProperties(e)
     Field("文字Y偏移","fontYOffset",true,-40,32)
     e.chatTextLabels=W.Check(content,"文本显示",function(enabled)Change("textLabels",enabled)end)
     Row(32,{{e.chatTextLabels,-4,0}},{},"chatTextLabels");y=y-32
-    e.timelineFields={}
-    for _,v in ipairs(M.BossTimeline.options) do
-        local key,title=v[1],v[2]
-        local rowKey=key=="scale" and "timelineScale" or key
-        local function apply(value)
-            if Selected() and Selected().id=="bossTimeline" then Change(key,value) end
-        end
-        if v[4] then
-            local caption=W.Label(content,title)
-            local edit=W.SpinBox(content,propertyWidth-4,v[4],v[5],v[6] or 1)
-            edit:SetScript("OnValueChanged",function(self,value)
-                if not self.updating then apply(M.Clamp(value,v[4],v[5])) end
-            end)
-            e.timelineFields[key]=edit
-            edit:SetHoverTooltip(title,function()return M:SettingTooltip(key=="scale" and "首领预警缩放说明" or title)end)
-            Row(53,{{caption,0,-3},{edit,2,-22}},{},rowKey);y=y-53
-        elseif type(v[3])=="table"then
-            local caption=W.Label(content,title)
-            local swatch=W.ColorSwatch(content,function(color)apply(M.Copy(color))end)
-            W.SetControlTooltip(swatch,title)
-            e.timelineFields[key]=swatch
-            Row(32,{{caption,0,0},{swatch,propertyWidth-28,0}},{},key);y=y-32
-        else
-            local check=W.Check(content,title,apply)
-            e.timelineFields[key]=check
-            Row(32,{{check,-4,0}},{},key);y=y-32
-        end
-    end
-    e.threatInstanceOnly=W.Check(content,"仅在副本中显示",function(enabled)Change("instanceOnly",enabled)end)
-    Row(32,{{e.threatInstanceOnly,-4,0}},{},"threatInstanceOnly");y=y-32
-    masks.pullSeconds={};Field("倒计时时间（秒）","pullSeconds",true,3,60,1)
-    local channelLabel=W.Label(content,"自定义频道名")
-    local channelInput=W.Edit(content,propertyWidth-4);channelInput:SetMaxLetters(128);channelInput:SetTextInsets(4,4,0,0)
-    e.fields.customChannelName=channelInput
-    e.chatChannelPlaceholder=W.Label(channelInput,"寻求组队",11)
-    e.chatChannelPlaceholder:SetPoint("LEFT",channelInput,"LEFT",4,0)
-    e.chatChannelPlaceholder:SetPoint("RIGHT",channelInput,"RIGHT",-4,0)
-    e.chatChannelPlaceholder:SetTextColor(.5,.5,.5);e.chatChannelPlaceholder:SetWordWrap(false)
-    channelInput:HookScript("OnTextChanged",function(self)
-        e.chatChannelPlaceholder:SetShown(M.ChatButtons.ChannelInput(self:GetText())=="")
-    end)
-    local function SaveChannel(self)
-        local n=self.chatOwner or Selected()
-        if not n or n.compound~="chatButtons" or M.byID[n.id]~=n or not M:CanEdit() then return end
-        local value=M.ChatButtons.ChannelInput(self:GetText())
-        if n.customChannelName~=value then n.customChannelName=value;M:Commit() end
-    end
-    channelInput:SetScript("OnEditFocusGained",function(self)
-        local n=Selected();self.chatOwner=n and n.compound=="chatButtons" and n or nil
-    end)
-    channelInput:SetScript("OnEditFocusLost",function(self)SaveChannel(self);self.chatOwner=nil end)
-    channelInput:SetScript("OnEnterPressed",function(self)SaveChannel(self);self:ClearFocus()end)
-    channelInput:SetScript("OnEscapePressed",function(self)
-        local n=self.chatOwner or Selected();if n and n.compound=="chatButtons" then self:SetText(n.customChannelName or "") end
-        self:ClearFocus()
-    end)
-    channelInput:HookScript("OnHide",function(self)self:ClearFocus()end)
-    Row(53,{{channelLabel,0,-3},{channelInput,2,-22}},{},"customChannelName");y=y-53
-    Field("最短冷却时间监控（秒）","minCooldown",true,0,86400,.5)
-    Field("最长冷却时间监控（秒）","maxCooldown",true,0,86400,.5)
-    local blacklistLabel=W.Label(content,"不监控的技能／物品")
-    e.cooldownBlacklist=W.BlacklistEditor(content,propertyWidth-4,function(text)
-        local n=Selected()
-        if not n or n.compound~="cooldownMonitor" or not M:CanEdit() then return false end
-        n.blacklist=text;M:Commit();return true
-    end)
-    local blacklistHint=W.Label(content,"输入技能／物品名称或 ID，点击＋添加。",11)
-    blacklistHint:SetWidth(propertyWidth-4);blacklistHint:SetWordWrap(true)
-    Row(285,{{blacklistLabel,0,-3},{e.cooldownBlacklist,2,-22},{blacklistHint,2,-264}},{},"blacklist");y=y-285
+    if M.Packages.active.Boss then y=private.TimelineControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if M.Packages.active.Monitors then y=private.ThreatControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if M.Packages.active.Utilities then y=private.ChatControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if M.Packages.active.Monitors then y=private.BlacklistControls(e,content,Row,Field,masks,propertyWidth,y) end
     Field("元素间距","resourceSpacing",true,-20,20)
     e.resourceHideWithoutTarget=W.Check(content,"无目标时隐藏",function(hidden)
         local n=Selected();if n and n.id=="playerResources"then Change("hideWithoutTarget",hidden==true)end
@@ -734,29 +306,7 @@ local function BuildProperties(e)
         frame.scale=scale;M:Commit()
     end)
     Row(49,{{portraitOuterScaleLabel,0,-3},{e.portraitOuterScaleSlider,4,-20}},{},"portraitOuterScale");y=y-49
-    local portraitTextureLabel=W.Label(content,"头像框体贴图")
-    local portraitTextureChoices={}
-    local portraitTextureNames={
-        "01_BattleMaster","02_Champion","03_EldritchKnight","04_PsiWarrior",
-        "05_Banneret","06_ArcaneArcher","07_Cavalier","08_EchoKnight",
-        "08B_EchoKnightAlt","09_RuneKnight","10_Samurai","11_Frostiron",
-    }
-    for _,name in ipairs(portraitTextureNames) do
-        local label=name:gsub("_"," ")
-        portraitTextureChoices[#portraitTextureChoices+1]={
-            M:ResolveAssetPath("Interface\\AddOns\\MangUI\\Assets\\TokenFrame\\TokenFrame_"..name),
-            label,
-        }
-    end
-    e.portraitFrameTexture=W.TextureGrid(content,propertyWidth,portraitTextureChoices,function(file)
-        local group=Selected();local frame=M.byID.wa92712c7b3d
-        if not group or group.id~="wabc757f81ee" or not frame or frame.parent~=group.id or not M:CanEdit() then
-            M:RefreshProperties();return
-        end
-        frame.file=file;M:Commit()
-    end)
-    local portraitTextureHeight=e.portraitFrameTexture:GetHeight()+30
-    Row(portraitTextureHeight,{{portraitTextureLabel,0,-3},{e.portraitFrameTexture,0,-22}},{},"portraitFrameTexture");y=y-portraitTextureHeight
+    if M.Packages.active.Frames then y=private.PortraitControls(e,content,Row,Field,masks,propertyWidth,y) end
     e.avatarScaleSlider,e.avatarScaleLabel=ScaleSlider("头像缩放","avatarScale",function(group,scale)
         local avatar=CompositeAvatar(group);if not avatar then return end
         avatar.scale=M:ScaleInputValue(avatar,scale)
@@ -896,12 +446,14 @@ local function BuildProperties(e)
     end)
     e.petNameEnabled:SetPoint("TOPLEFT",-4,y);e.petNameEnabled.label:SetTextColor(1,1,1)
     Row(30,{{e.petNameEnabled,-4,0}},{},"petNameEnabled");y=y-30
+    if M.Packages.active.Monitors then
     M.PlayerSkillMonitor.BuildControls(e,content,Row)
     M.MonitorSharing.BuildAppearance(e,content,Row)
     M.CommonItems.BuildControls(e,content)
     M.RaidVulnerability.BuildControls(e,content)
     M.ReceivedBuffs.BuildControls(e,content)
     M.RaidBuffMonitor.BuildControls(e,content)
+    end
     M.ModuleGuides.BuildControls(e,content)
     local petBuffTitle=W.Label(content,"宠物Buff监控",13)
     Row(28,{{petBuffTitle,0,-3}},{},"petBuffTitle");y=y-28

@@ -215,274 +215,13 @@ local function EndMonitorDrag(e)
     M:Commit()
 end
 
-local function StartChatDrag(e,handle)
-    local group=Selected()
-    if e.monitorDrag or not group or group.id~="chatButtons" then return end
-    local item=handle and handle.chatSlot
-    if item then
-        local list=group.buttonOrder
-        local key=item.definition.key
-        for index,entry in ipairs(list) do
-            if entry==key then
-                if M:CanEdit() then
-                    BeginMonitorDrag(e,{group=group,list=list,entry=key,slot=item.frame,index=index,texture=item.texture})
-                end
-                return
-            end
-        end
-    else
-        local target=MonitorTarget(e)
-        if target and M:CanEdit() then BeginMonitorDrag(e,target) end
-    end
-end
-
-local function ChatDragMouseEvent(e,event,button)
-    if button~="LeftButton" or not e.input:IsVisible() or M.selection~="chatButtons" then return end
-    if event=="GLOBAL_MOUSE_UP" then
-        EndMonitorDrag(e)
-        return
-    end
-    if e.monitorDrag then return end
-    for _,toggle in ipairs(e.chatToggles or {}) do
-        if toggle:IsVisible() and toggle.IsMouseOver and toggle:IsMouseOver() then return end
-    end
-    for _,handle in ipairs(e.chatDragButtons or {}) do
-        if handle:IsVisible() and handle.IsMouseOver and handle:IsMouseOver() then
-            StartChatDrag(e,handle)
-            return
-        end
-    end
-    StartChatDrag(e)
-end
-
-local function UsesMonitorCanvasInput()
-    return monitorPreview[M.selection]~=nil
-end
-
-local function MonitorCanvasMouseEvent(e,event,button)
-    if button~="LeftButton" or not UsesMonitorCanvasInput() or not e.input:IsVisible()then return end
-    if event=="GLOBAL_MOUSE_UP"then
-        EndMonitorDrag(e)
-        return
-    end
-    if e.monitorDrag or (e.overlap and e.overlap:IsShown()) then return end
-    if e.restoreGroup:IsShown() and M.Compat.MouseOver(e.restoreGroup) then return end
-    local focus
-    if GetMouseFoci then
-        local ok,frames=pcall(GetMouseFoci)
-        if ok and M.Compat.Readable(frames) and type(frames)=="table" then focus=frames[1]end
-    elseif GetMouseFocus then
-        local ok,frame=pcall(GetMouseFocus)
-        if ok then focus=frame end
-    end
-    while M.Compat.Readable(focus) and focus and focus~=e.canvas and focus~=e.window and focus.GetParent do
-        local parent=focus:GetParent()
-        if parent==e.window then return end
-        focus=parent
-    end
-    local target=MonitorTarget(e)
-    if target then BeginMonitorDrag(e,target)end
-end
-
-local function RefreshChatToggles(e,group)
-    local zoom=e.previewZoom or 1
-    e.chatToggles=e.chatToggles or {}
-    e.chatDragButtons=e.chatDragButtons or {}
-    local row=group and e.view.nodes.chatButtonsRow
-    for index,slot in ipairs(row and row.chatButtons or {}) do
-        local key=slot.definition.key
-        local handle=e.chatDragButtons[index]
-        if not handle then
-            handle=CreateFrame("Button",nil,e.input)
-            handle:SetFrameLevel(e.input:GetFrameLevel()+1)
-            handle:EnableMouse(true)
-            if handle.SetMouseClickEnabled then handle:SetMouseClickEnabled(true) end
-            handle:SetScript("OnMouseDown",function(self,mouseButton)
-                if mouseButton=="LeftButton" then StartChatDrag(e,self) end
-            end)
-            handle:SetScript("OnMouseUp",function(_,mouseButton)
-                if mouseButton=="LeftButton" then EndMonitorDrag(e) end
-            end)
-            e.chatDragButtons[index]=handle
-        end
-        handle.chatSlot=slot
-        local ratio=slot.frame:GetEffectiveScale()/e.input:GetEffectiveScale()
-        local size=group.iconSize or 64
-        local pitch=size+(group.buttonSpacing or -20)
-        handle:ClearAllPoints()
-        handle:SetSize(math.max(1,math.min(size,pitch)*ratio),math.max(1,size*ratio))
-        handle:SetPoint("CENTER",slot.frame,"CENTER")
-        handle:Show()
-        local button=e.chatToggles[index]
-        if not button then
-            button=W.Check(e.input,"",function(checked)
-                if M:CanEdit() then
-                    local current=M.byID.chatButtons
-                    current.disabledButtons[key]=not checked or nil
-                    M:Commit()
-                else
-                    e.chatToggles[index]:SetChecked(not checked)
-                end
-            end)
-            button:SetSize(18,18)
-            button:SetFrameLevel(e.input:GetFrameLevel()+2)
-            e.chatToggles[index]=button
-        end
-        button:SetScale(zoom)
-        button:ClearAllPoints()
-        button:SetPoint("TOP",slot.frame,"BOTTOM",0,-2)
-        button:SetChecked(group.disabledButtons[key]~=true)
-        button:Show()
-    end
-    if not row then
-        for _,button in ipairs(e.chatToggles) do button:Hide() end
-        for _,handle in ipairs(e.chatDragButtons) do handle:Hide() end
-    end
-end
-
--- Canvas buttons bind directly to editable entries. Live aura slots can be
--- filtered or rebuilt independently of the editor (including by class).
-local function BuffCanvasSlots(e,group,object,config)
-    local list=group[config.list]
-    local entries=M.PlayerSkillMonitor.PreviewEntries(list,e.skillEntry,function(entry)
-        return entry.value~="" or (entry.alternative or "")~="" or
-            (group.id=="raidBuffs" and M.RaidBuffMonitor.Kind(entry)~="buff")
-    end)
-    local slots=e.buffCanvasSlots or {}
-    e.buffCanvasSlots=slots;e.buffCanvasGroup=group
-    local S=M.PlayerSkillMonitor
-    local count=#entries
-    local size=S.IconSize(group)
-    local pitch=S.IconPitch(group)
-    local zoom=e.previewZoom or 1
-    local scale=math.min(object.frame:GetEffectiveScale()/e.input:GetEffectiveScale()/zoom,
-        math.max(1,e.input:GetWidth()-24)/((count+1)*pitch),
-        math.max(1,e.input:GetHeight()-64)/size)*zoom
-    for i,entry in ipairs(entries)do
-        local slot=slots[i]
-        if not slot then
-            slot=CreateFrame("Frame",nil,e.input);slots[i]=slot
-            slot:EnableMouse(false)
-            slot.texture=slot:CreateTexture(nil,"ARTWORK");slot.texture:SetAllPoints()
-            slot.time=slot:CreateFontString(nil,"OVERLAY")
-        end
-        local spell=MonitorAPI(group).Resolve(entry)
-        slot.texture:SetTexture(M:TextureFile(spell.icon or 134400))
-        slot.time:SetFont(M:EffectiveFontPath(M.MYRIAD),math.max(1,16*scale),"OUTLINE")
-        slot.time:ClearAllPoints();slot.time:SetPoint("BOTTOM",slot,"TOP",0,4*zoom)
-        slot.time:SetText(group.id=="raidBuffs" and S.FormatCountdown(80) or "")
-        slot.entry=entry;slot:SetSize(size*scale,size*scale)
-        local column=S.Direction(group)=="LEFT" and count-i or i-1
-        slot:ClearAllPoints();slot:SetPoint("CENTER",e.input,"CENTER",(column-count/2)*pitch*scale,0)
-        slot:Show()
-    end
-    for i=count+1,#slots do slots[i].entry=nil;slots[i]:Hide()end
-    return entries,slots
-end
-
-local function RefreshSkillButtons(e,group)
-    if e.buffCanvasObject then
-        e.buffCanvasObject.frame:SetAlpha(e.buffCanvasAlpha)
-        e.buffCanvasObject=nil;e.buffCanvasGroup=nil
-        for _,slot in ipairs(e.buffCanvasSlots)do slot:Hide()end
-    end
-    if not group then
-        if e.skillAdd then e.skillAdd:Hide()end
-        for _,button in ipairs(e.skillDeletes or {})do button:Hide()end
-        return
-    end
-    local object=e.view.nodes[group.id.."Icons"]
-    if not object then return end
-    local S=M.PlayerSkillMonitor
-    local function Flush()
-        local owner=Selected()
-        local api=owner and MonitorAPI(owner)
-        if api and api.FlushEditor then api.FlushEditor()end
-        e.monitorEntryPanel:Flush()
-    end
-    if not e.skillAdd then
-        e.skillAdd=W.Button(e.input,"+",32,function()
-            local owner=Selected()
-            if not HasIconEditor(owner) or not M:CanEdit()then return end
-            Flush()
-            local list=owner[monitorPreview[owner.id].list]
-            local entry
-            for _,candidate in ipairs(list)do
-                if candidate.value=="" and (candidate.alternative or "")=="" and (candidate.createSpell or "")==""
-                    and (not candidate.type or candidate.type=="cooldown" or candidate.type=="buff" or candidate.type=="debuff" or candidate.type=="item") then
-                    entry=candidate;break
-                end
-            end
-            if not entry then
-                entry=MonitorAPI(owner).NewEntry()
-                list[#list+1]=entry
-            end
-            e.skillEntry=entry;e.propScroll:SetVerticalScroll(0);M:Commit()
-        end)
-        W.SetControlTooltip(e.skillAdd,"添加监控")
-        e.skillDeletes={}
-    end
-    local add=e.skillAdd
-    add:SetFrameLevel(e.input:GetFrameLevel()+5)
-    local entries=object.entries or {}
-    local config=monitorPreview[group.id]
-    local slots=object[config.slots]
-    if config.slots=="buffIcons" then
-        entries,slots=BuffCanvasSlots(e,group,object,config)
-        e.buffCanvasObject=object;e.buffCanvasAlpha=object.frame:GetAlpha()
-        object.frame:SetAlpha(0)
-    end
-    local rightIndex=S.Direction(group)=="LEFT" and 1 or #entries
-    local list=group[config.list]
-    local indices={}
-    for index,entry in ipairs(list)do indices[entry]=index end
-    local rightSlot=#entries>0 and slots and slots[rightIndex]
-    local iconScale=(rightSlot or object.frame):GetEffectiveScale()/add:GetEffectiveScale()
-    local width,height
-    if rightSlot then width,height=rightSlot:GetWidth(),rightSlot:GetHeight()
-    else width=S.IconSize(group);height=width end
-    add:SetSize(width*iconScale,height*iconScale)
-    add:ClearAllPoints()
-    if rightSlot then add:SetPoint("LEFT",rightSlot,"RIGHT",6*(e.previewZoom or 1),0)
-    else add:SetPoint("CENTER",object.frame,"CENTER",0,0)end
-    add:Show()
-    for i=1,math.max(#entries,#e.skillDeletes)do
-        local slot=slots and slots[i]
-        local entry=entries[i]
-        local button=e.skillDeletes[i]
-        local index=entry and (indices[entry] or indices[entry.source])
-        if index and slot then
-            if not button then
-                button=CreateFrame("Button",nil,e.input);button:SetSize(18,16)
-                button:RegisterForClicks("LeftButtonUp")
-                local label=W.Label(button,"×",15);label:SetPoint("CENTER");label:SetTextColor(1,.22,.22)
-                button:SetScript("OnEnter",function()label:SetTextColor(1,.72,.64)end)
-                local function Dim()label:SetTextColor(1,.22,.22)end
-                button:SetScript("OnLeave",Dim);button:SetScript("OnHide",Dim)
-                W.SetControlTooltip(button,"删除")
-                button:SetScript("OnClick",function(self)
-                    local owner=Selected()
-                    if owner~=self.owner or not M:CanEdit()then return end
-                    Flush()
-                    local list=owner[monitorPreview[owner.id].list]
-                    local index
-                    for i,entry in ipairs(list)do if entry==self.entry then index=i;break end end
-                    if not index then return end
-                    if e.skillEntry==self.entry then e.skillEntry=nil end
-                    table.remove(list,index);M:Commit()
-                end)
-                e.skillDeletes[i]=button
-            end
-            button.owner,button.entry=group,list[index]
-            button:SetScale(e.previewZoom or 1)
-            button:SetFrameLevel(e.input:GetFrameLevel()+5)
-            button:ClearAllPoints();button:SetPoint("TOP",slot,"BOTTOM",0,-4);button:Show()
-        else
-            if button then button:Hide()end
-        end
-    end
-end
-
+private.monitorPreview,private.MonitorAPI,private.HasIconEditor=monitorPreview,MonitorAPI,HasIconEditor
+local function inactive() return false end
+private.RefreshChatToggles=inactive
+private.RefreshSkillButtons=inactive
+private.ChatDragMouseEvent=inactive
+private.UsesMonitorCanvasInput=inactive
+private.MonitorCanvasMouseEvent=inactive
 function M:FitPreview()
     local e=self.editor;local geo=self:Geometry();e.geometry=geo
     local minx,miny,maxx,maxy
@@ -548,8 +287,8 @@ function M:RefreshPreviewZoom()
     local selected=Selected()
     UpdatePreviewGrid(e)
     self:FitPreview()
-    RefreshChatToggles(e,selected and selected.id=="chatButtons" and selected)
-    RefreshSkillButtons(e,HasIconEditor(selected) and selected)
+    private.RefreshChatToggles(e,selected and selected.id=="chatButtons" and selected)
+    private.RefreshSkillButtons(e,HasIconEditor(selected) and selected)
     self:UpdateSelectionOutline()
     UpdateMonitorHighlight(e)
     if e.mainPreview then self:RefreshProperties() end
@@ -694,8 +433,8 @@ function M:RefreshEditor(unchanged)
     e.view.previewScope=focusID or e.scope
     R.Apply(e.view,self.db.design,unchanged==true)
     if e.mainPreview or HasDedicatedPreview(selected) or not e.fit or e.refit then self:FitPreview();e.refit=false end
-    RefreshChatToggles(e,chatPreview and selected)
-    RefreshSkillButtons(e,HasIconEditor(selected) and selected)
+    private.RefreshChatToggles(e,chatPreview and selected)
+    private.RefreshSkillButtons(e,HasIconEditor(selected) and selected)
     if e.previewXYIcon then
         local occupied=false
         for _,hint in ipairs({e.previewDragHint,e.previewDistanceHint,e.previewThreatHint,e.previewChatHint,e.previewSystemHint})do
@@ -783,9 +522,6 @@ M.EditorInternals.LayoutEditorPanels=LayoutEditorPanels
 M.EditorInternals.HitCandidates=HitCandidates
 M.EditorInternals.OverlapMenu=OverlapMenu
 M.EditorInternals.MonitorTarget=MonitorTarget
-M.EditorInternals.ChatDragMouseEvent=ChatDragMouseEvent
-M.EditorInternals.UsesMonitorCanvasInput=UsesMonitorCanvasInput
-M.EditorInternals.MonitorCanvasMouseEvent=MonitorCanvasMouseEvent
 M.EditorInternals.BeginMonitorDrag=BeginMonitorDrag
 M.EditorInternals.CancelMonitorDrag=CancelMonitorDrag
 M.EditorInternals.UpdateMonitorHighlight=UpdateMonitorHighlight

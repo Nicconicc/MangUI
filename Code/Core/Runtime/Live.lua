@@ -105,7 +105,7 @@ function M:ApplyLive()
     if not self.live then return end
     R.Apply(self.live,self.db.design)
     if M.Packages.active.Utilities then self:RefreshTargetMouseShortcuts() end
-    if M.Packages.active.Frames then self:BlizzardVisibility() end
+    if self.BlizzardVisibility then self:BlizzardVisibility() end
 end
 local targetTooltipAlpha
 local function RestoreTargetTooltipAlpha(tip)
@@ -382,7 +382,7 @@ function M:StartLive()
         end
         local profile=M.ModuleProfiler
         local started=profile and profile.active and debugprofilestop()
-        if portraitEvents[event] then
+        if M.Portraits and portraitEvents[event] then
             local portraitUnit=event:find("^UNIT_") and unit or nil
             M.Portraits.Invalidate(M.live,portraitUnit,event)
             local preview=M.editor and M.editor.view
@@ -390,7 +390,7 @@ function M:StartLive()
                 M.Portraits.Invalidate(preview,portraitUnit)
                 if M.editor.window:IsShown() then M:Safe("头像预览刷新",R.Update,preview) end
             end
-        elseif event=="GROUP_ROSTER_UPDATE" then
+        elseif M.Portraits and event=="GROUP_ROSTER_UPDATE" then
             view.partyRosterRefresh=true
             for member in pairs(partyUnits) do
                 M.Portraits.Invalidate(M.live,member,event)
@@ -422,7 +422,7 @@ function M:StartLive()
         local combatEvent=event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED"
         if M.CombatNotices and combatEvent then Dispatch("combatNotices",M.CombatNotices.Event,M.live,event) end
         if M.MouseCircle and (independentEvents[event] or castEvents[event] or event=="PLAYER_ENTERING_WORLD") then Dispatch("mouseCircle",M.MouseCircle.Event,M.live,event,unit) end
-        if castEvents[event] or event=="PLAYER_ENTERING_WORLD" then
+        if M.EmpowerCast and (castEvents[event] or event=="PLAYER_ENTERING_WORLD") then
             Dispatch("wa8d650f8d3a",M.EmpowerCast.InterruptEvent,M.live,event,unit,...)
         end
         if M.ExperienceBar and xpEvents[event] then Dispatch("experienceBar",M.ExperienceBar.Event,M.live,event,unit,...) end
@@ -537,7 +537,7 @@ function M:StartLive()
             local row=sample.refreshCauses[cause] or {calls=0,ms=0}
             row.calls=row.calls+1;row.ms=row.ms+elapsed;sample.refreshCauses[cause]=row
         end
-        if M.RaidBuffMonitor then
+        if M.RaidBuffMonitor.FlushAuraNames then
             M.RaidBuffMonitor.FlushAuraNames(view)
         end
         M:RuntimeCall(view,"animate","动画刷新",R.Animate,M.live)

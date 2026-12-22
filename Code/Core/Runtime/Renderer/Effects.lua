@@ -558,7 +558,7 @@ end
 function R.UpdateDecorationRange(view,force)
     if not view or not view.rangeDecorations or #view.rangeDecorations==0 then return end
     if not view.root:IsVisible() then return end
-    local outside=M.TargetDistance and M.TargetDistance.DecorationState(view,force) or false
+    local outside=M.TargetDistance.DecorationState and M.TargetDistance.DecorationState(view,force) or false
     if view.decorationTintState==outside and not force then return end
     view.decorationTintState=outside;view.decorationOutOfRange=outside
     for _,o in ipairs(view.rangeDecorations) do

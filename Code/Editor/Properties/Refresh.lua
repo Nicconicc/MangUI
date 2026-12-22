@@ -87,7 +87,7 @@ local function RefreshProperties(self)
             e.mainShakeEnabled:SetChecked(mainRoot.shakeEnabled~=false)
         end
     end
-    if e.monitorEntryPanel:Refresh(n) then ShowMonitorEntry(e);return end
+    if e.monitorEntryPanel and e.monitorEntryPanel:Refresh(n) then ShowMonitorEntry(e);return end
     if n and n.noProperties then
         ResetDividers(e);e.propertyLayoutSignature=nil
         e.props:Hide();e.propTitle:Hide();e.empty:SetText("");e.empty:Show()
@@ -279,7 +279,7 @@ local function RefreshProperties(self)
     end
     local circleAlpha=circleControlsEnabled and 1 or .45
     e.scaleLabel:SetAlpha(circleAlpha)
-    for _,control in ipairs(e.mouseColorControls) do control[1]:SetAlpha(circleAlpha) end
+    for _,control in ipairs(e.mouseColorControls or {}) do control[1]:SetAlpha(circleAlpha) end
     if isMouseCircle then
         e.showMouseCircle:SetChecked(circleControlsEnabled)
         for key,swatch in pairs(e.mouseColors) do
@@ -454,8 +454,10 @@ local function RefreshProperties(self)
     local rules={}
     for _,rule in ipairs(n.rules or {}) do rules[#rules+1]=(rule.invert and "非 " or "")..(rule.unit or "player").." · "..({casting="施法中",exists="单位存在",classification="分类",isPlayer="玩家",friendly="友方",leader="队长",afk="暂离",dead="死亡",hearth="炉石",raid="团队标记"})[rule.test] end
     e.ruleText:SetText(#rules>0 and table.concat(rules,"\n") or "跟随所属单位显示")
-    M.MonitorSharing.RefreshControls(e,n)
-    M.MonitorSharing.RefreshAppearance(e,n)
+    if M.Packages.active.Monitors then
+        M.MonitorSharing.RefreshControls(e,n)
+        M.MonitorSharing.RefreshAppearance(e,n)
+    end
     if n.id=="playerResources"then e.resourceHideWithoutTarget:SetChecked(n.hideWithoutTarget==true)end
     if M.ModuleGuides.Supports(n)and n.id~="raidBuffs"then e.moduleGuidePanel:Refresh(n)end
     if n.compound=="raidBuffs"then
