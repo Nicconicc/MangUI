@@ -123,7 +123,7 @@ function R.SyncPreviewLayers(view,force)
             if strata and child.GetFrameStrata and child:GetFrameStrata()~=strata then child:SetFrameStrata(strata) end
             if child:GetFrameLevel()~=level+1 then child:SetFrameLevel(level+1) end
         end
-        M.HealthAbsorbs.SyncPartyLayers(o)
+        if M.HealthAbsorbs then M.HealthAbsorbs.SyncPartyLayers(o) end
         if o.portraitViewport and o.portraitViewport:GetFrameLevel()~=level then
             o.portraitViewport:SetFrameLevel(level)
         end
@@ -624,7 +624,7 @@ function R.PrepareDesign(design,unchanged)
     if prepared and (unchanged or (batch and prepared.batch==batch)) then return prepared end
     M:NormalizeCenterDecoration(design)
     M:SyncCenterLevelFonts(design)
-    if M.EnsureAttackProgress then M:EnsureAttackProgress(design) end
+    if M.Packages.active.Frames and M.EnsureAttackProgress then M:EnsureAttackProgress(design) end
     if M.MainBarLayout then M.MainBarLayout.SyncNodes(design) end
     if M.ChatButtons then M.ChatButtons.SyncNodes(design) end
     if M.ExperienceBar then M.ExperienceBar.SyncNodes(design) end
@@ -658,7 +658,7 @@ end
 
 function R.Apply(view,design,unchanged)
     view.runtimeFailures=nil
-    design=M.DisplayModes.RenderDesign(design)
+    design=M.Packages.Project(M.DisplayModes.RenderDesign(design))
     local prepared=R.PrepareDesign(design,unchanged)
     local selectionChanged=view.renderSelection~=view.selected or view.renderScene~=view.scene
         or view.renderScope~=view.previewScope
@@ -1065,8 +1065,8 @@ function R.Apply(view,design,unchanged)
     EnsureMinimalUnitMenu(view,active,"target","minimalTargetMenu","minimalTargetHealth","minimalTargetPower")
     EnsureFocusMenu(view,active)
     EnsureUnitPingRegions(view,active)
-    if M.AttackProgress then M.AttackProgress.Configure(view) end
-    if M.AttackVoice then M.AttackVoice.Configure(view) end
+    if M.Packages.active.Frames and M.AttackProgress then M.AttackProgress.Configure(view) end
+    if M.Packages.active.Utilities and M.AttackVoice then M.AttackVoice.Configure(view) end
     -- Parenting/entry-animation frames can shift descendants' native levels.
     -- Restore every requested level after all parents have been configured,
     -- then place native models on their portrait's final layer and strata.

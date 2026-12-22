@@ -53,6 +53,7 @@ local partyUnits={party1=true,party2=true,party3=true,party4=true}
 local function Clear(t) for key in pairs(t) do t[key]=nil end end
 local dispatchKeys={}
 local function Dispatch(id,fn,...)
+    if not M.Packages.active[M.Packages.owner[id]] then return end
     local key=dispatchKeys[id];if not key then key="event:"..id;dispatchKeys[id]=key end
     local group=M.byID and M.byID[id];local label=group and group.label or id
     local profile=M.ModuleProfiler
@@ -67,6 +68,7 @@ end
 local waUIScale=768/1440
 local function SameScale(a,b)return b and math.abs(a-b)<.0000001 end
 function M:ApplyUIScale()
+    if not M.Packages.active.Frames then return end
     if not self.db or self.applyingUIScale then return end
     local enabled=self.db.adapt4KUIScale==true
     local state=self.uiScaleOverride
@@ -99,9 +101,11 @@ function M:QueueUIScale()
 end
 function M:ApplyLive()
     if InCombatLockdown() then self.pending=true;return end
-    self:ApplyUIScale()
+    if M.Packages.active.Frames then self:ApplyUIScale() end
     if not self.live then return end
-    R.Apply(self.live,self.db.design);self:RefreshTargetMouseShortcuts();self:BlizzardVisibility()
+    R.Apply(self.live,self.db.design)
+    if M.Packages.active.Utilities then self:RefreshTargetMouseShortcuts() end
+    if M.Packages.active.Frames then self:BlizzardVisibility() end
 end
 local targetTooltipAlpha
 local function RestoreTargetTooltipAlpha(tip)
@@ -113,7 +117,7 @@ end
 
 function M:RefreshCombatTargetTooltip(unitTooltip)
     local tip=GameTooltip
-    if not (self.db and self.db.hideCombatTargetTooltip~=false and InCombatLockdown()
+    if not (M.Packages.active.Frames and self.db and self.db.hideCombatTargetTooltip~=false and InCombatLockdown()
         and tip and tip:IsShown() and tip.GetUnit) then
         if tip then RestoreTargetTooltipAlpha(tip) end
         return
@@ -150,10 +154,10 @@ function M:StartLive()
         self.live=R.New(UIParent,false);self.live.root:SetFrameStrata("LOW")
         self.live.root:ClearAllPoints();self.live.root:SetPoint("CENTER",UIParent,"CENTER")
     end
-    M.TargetDistance.WatchActionRange()
+    if M.Packages.active.Monitors then M.TargetDistance.WatchActionRange() end
     self:ApplyLive()
-    if self.liveEvents then return end
-    if GameTooltip then
+    if self.liveEvents or not next(M.Packages.active) then return end
+    if M.Packages.active.Frames and GameTooltip then
         local function Refresh(tip)
             if tip==GameTooltip then M:RefreshCombatTargetTooltip(true) end
         end

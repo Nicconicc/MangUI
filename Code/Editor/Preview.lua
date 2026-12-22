@@ -627,6 +627,15 @@ function M:RefreshEditor(unchanged)
     local e=self.editor;if not e or not e.window:IsShown() or not e.canvas:IsShown() then return end
     e.scope="all";e.view.hidden={}
     local selected=Selected()
+    local module=selected and PreviewModuleID(selected)
+    local section=M.Packages.owner[module]
+    if section and e.tabs[section] then
+        e.lastSelection[section]=module
+        if e.section~=section then
+            e.section=section;e.activate(section)
+            for index,g in ipairs(M.Packages.groups) do if g.key==section then e.sectionIndex=index end end
+        end
+    end
     if e.monitorDrag and e.monitorDrag.group~=selected then CancelMonitorDrag(e);e.monitorGlow:Hide()end
     e.bossPreview=selected and PreviewModuleID(selected)=="bossFrames" or false
     e.partyPreview=selected and PreviewModuleID(selected)=="partyFrames" or false

@@ -1,4 +1,5 @@
 local _,M=...
+if not M.Packages.bundled then return end
 local C,B,R=M.Compat,M.MainBarLayout,M.Renderer
 local unpack=unpack or table.unpack
 local private=M.RendererInternals

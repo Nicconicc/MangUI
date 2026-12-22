@@ -1,5 +1,6 @@
 -- English dialogue clips and their durations in seconds.
 local _,M=...
+if not M.Packages.bundled then return end
 M.AttackVoiceDialogue.enUS={
     Human={
         [2]={folder="humanvocalmale",

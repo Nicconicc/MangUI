@@ -1,14 +1,15 @@
 local _,M=...
 local W,R=M.Widgets,M.Renderer
 local unpack=unpack or table.unpack
-local topLevelFrames={"mainComposite","wa8d650f8d3a","petComposite","totComposite","focusComposite","partyFrames","bossFrames","bossTimeline","playerSkillMonitor","playerSkillMonitor2","cooldownMonitor","receivedBuffs","raidVulnerability","raidBuffs","commonItems","targetDistance","targetThreat","chatButtons","systemMenu","experienceBar","mouseCircle","combatNotices","attackVoice"}
+local topLevelFrames=M.Packages.ids
 local unlockExcluded={mouseCircle=true,systemMenu=true,attackVoice=true}
 local function ModuleAvailable(id)
+    if not M.Packages.active[M.Packages.owner[id]] then return false end
     local interface=M.Compat.interface or 0
     local classicEra=interface>=10000 and interface<20000 and interface~=16001
     return not (classicEra and id=="focusComposite")
 end
-local moduleGroupBreaks={bossFrames=true,targetThreat=true,experienceBar=true}
+local moduleGroupBreaks={bossFrames=true,targetThreat=true,attackVoice=true}
 local moduleGroupColors={{.35,.95,1,1},{1,.82,.3,1},{.8,.65,1,1},{.55,1,.55,1}}
 local moduleColorPalette={moduleGroupColors[1],moduleGroupColors[2],moduleGroupColors[3],moduleGroupColors[4],
     {1,.35,.35,1},{1,.6,.3,1},{.4,.65,1,1},{1,.5,.8,1}}

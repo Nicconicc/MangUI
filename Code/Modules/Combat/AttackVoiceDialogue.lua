@@ -1,5 +1,6 @@
 -- Bundled dialogue by race, body type, and trigger. Each clip stores its duration in seconds.
 local _,M=...
+if not M.Packages.bundled then return end
 M.AttackVoiceDialogue={
     zhCN={
         Human={

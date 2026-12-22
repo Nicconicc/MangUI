@@ -64,6 +64,7 @@ local function Capture(object,visiting,allowed)
 end
 
 function M:ApplyClientFontScale()
+    if not M.Packages.active.Frames then return end
     if not self.db then return end
     if InCombatLockdown and InCombatLockdown() then pending=true;return end
     pending=false

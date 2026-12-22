@@ -26,9 +26,6 @@ local SampleMainHealthShake=private.SampleMainHealthShake
 local RestrictedHealthColor=private.RestrictedHealthColor
 local RestrictedHealthThreshold=private.RestrictedHealthThreshold
 local Text=private.Text
-local Auras=private.Auras
-local ResourceAnimate=private.ResourceAnimate
-local ResourcePaint=private.ResourcePaint
 local FillStart=private.FillStart
 local CenterLogo=private.CenterLogo
 local Sprite=private.Sprite
@@ -500,9 +497,9 @@ local function Paint(view,o,animateOnly,visibleHint)
         end
     -- Explicit timer labels keep their own clock; aura queries still use the
     -- event-invalidated cache instead of scanning on every animation frame.
-    elseif o.icons and (not animateOnly or o.auraClock) then Auras(view,o,s)
+    elseif o.icons and (not animateOnly or o.auraClock) then private.Auras(view,o,s)
     elseif o.resourceSlots then
-        if animateOnly then ResourceAnimate(o) else ResourcePaint(view,o) end
+        if animateOnly then private.ResourceAnimate(o) else private.ResourcePaint(view,o) end
     end
     if n.kind=="glow" then CachedValue(o,"frameAlpha",f,"SetAlpha",alpha*(.65+.35*math.sin(GetTime()*3)^2)) end
 end

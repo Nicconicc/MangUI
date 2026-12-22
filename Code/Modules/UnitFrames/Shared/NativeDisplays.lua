@@ -1,4 +1,5 @@
 local _,M=...
+if not M.Packages.bundled then return end
 local N={};M.NativeDisplays=N
 local P=M.RendererInternals
 local unpack=unpack or table.unpack

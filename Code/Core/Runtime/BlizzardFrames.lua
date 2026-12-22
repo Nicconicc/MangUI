@@ -385,5 +385,6 @@ function B.Start()
     end
 end
 function M:BlizzardVisibility()
+    if not M.Packages.active.Frames then return end
     B.Start();B.Apply()
 end

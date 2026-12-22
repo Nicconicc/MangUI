@@ -1,7 +1,7 @@
 local name, M = ...
 _G.MangUIUF = M
-M.name, M.version = name, "1214"
-M.optionsTitle = "MangUI - V1214 2026/12/21 0942"
+M.name, M.version = name, "1215"
+M.optionsTitle = "MangUI - V1215 2026/12/22 1902"
 M.errors, M.status = {}, "等待初始化"
 M.ART = "Interface\\AddOns\\MangUI\\Assets\\"
 M.MYRIAD = "Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"
@@ -136,7 +136,7 @@ local function Start()
     local ok=M:Safe("创建单位框体",M.StartLive,M)
     if ok then
         M.started=true
-        if M.CornerSocial then M:Safe("社交列表",M.CornerSocial.Start) end
+        if M.Packages.active.Utilities and M.CornerSocial then M:Safe("社交列表",M.CornerSocial.Start) end
         M.status=#M.errors==0 and "运行中" or "运行中（有错误）"
     end
 end

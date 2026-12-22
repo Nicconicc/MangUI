@@ -134,18 +134,20 @@ local function UpdateModuleColors(e,elapsed)
     if e.groupColorTransition>=3.5 then e.groupColorTransition=nil end
 end
 
-function M:RefreshTree()
-    local e=self.editor;local entries={}
+function private.BindMoveTooltip(e)
     if not e.unlockMove.moduleTipBound then
         e.unlockMove.moduleTipBound=true
         e.unlockMove:HookScript("OnEnter",function(self)ShowModuleTip(self,"unlockMove","解锁移动模式")end)
         e.unlockMove:HookScript("OnLeave",HideModuleTip)
         e.unlockMove:HookScript("OnHide",HideModuleTip)
     end
+end
+function M:RefreshTree()
+    local e=self.editor;local entries={}
     if tooltipOwner==e.unlockMove then ShowModuleTip(e.unlockMove,"unlockMove","解锁移动模式")end
     for _,id in ipairs(topLevelFrames) do
         local n=self.byID[id]
-        if n and private.ModuleAvailable(id) then entries[#entries+1]=n end
+        if n and M.Packages.owner[id]==e.section and private.ModuleAvailable(id) then entries[#entries+1]=n end
     end
     local treeKey={tostring(self.selection),tostring(e.treeContent:GetWidth()),M:EffectiveLanguage()}
     local selected={};for id,on in pairs(self.multi or {}) do if on then selected[#selected+1]=id end end
@@ -157,7 +159,7 @@ function M:RefreshTree()
         return
     end
     e.treeSignature=signature
-    local offset,groupIndex=0,1
+    local offset,groupIndex=0,e.sectionIndex or 1
     for i=1,math.max(#entries,#e.rows) do
         local row=e.rows[i]
         if not row then
@@ -231,14 +233,6 @@ function M:RefreshTree()
         end
     end
     e.treeRowCount=#entries;e.treeContent:SetHeight(math.max(2,offset))
-    local reference=e.rows[1]
-    if reference then
-        local font,size,flags=reference.label:GetFont()
-        for _,tab in ipairs({e.designTab,e.generalTab}) do
-            tab.label:SetFont(M:ResolveFontPath(font),size*reference:GetEffectiveScale()/tab:GetEffectiveScale(),flags)
-        end
-    end
 end
-
 
 M.EditorInternals.UpdateModuleColors=UpdateModuleColors

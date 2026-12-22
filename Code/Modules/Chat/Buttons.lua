@@ -1,5 +1,7 @@
 local _,M=...
 local B={};M.ChatButtons=B
+-- Bindings.xml belongs to the core, even when the launcher is not installed.
+function B.ToggleAddonLauncher() end
 local ART="Interface\\AddOns\\MangUI\\Assets\\ChatButtons\\"
 local bagIconScale=.84
 local launcherIconScale=.80

@@ -1,4 +1,5 @@
 local _,M=...
+if not M.Packages.bundled then return end
 local O,S=M.PlayerOtherMonitor,M.PlayerSkillMonitor
 local Safe,Number,Readable=O.Safe,O.Number,O.Readable
 local samples={{type="buffFound",value="139",glow=true,glowColor={1,.82,0,1}},

@@ -1,4 +1,5 @@
 local _,M=...
+if not M.Packages.bundled then return end
 local I,S=M.CommonItems,M.PlayerSkillMonitor
 local Safe,Number,Readable=I.Safe,I.Number,I.Readable
 -- Keep both item actions and the temporary bag-drop targets above the

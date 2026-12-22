@@ -16,6 +16,7 @@ local focusBound=false
 local combatFocusBinding
 
 local function Setting(key)
+    if not M.Packages.active.Utilities then return false end
     local node=M.byID and M.byID.mouseCircle
     return node and node.enabled~=false and node[key]~=false
 end
@@ -524,6 +525,7 @@ local function CombatPicker(key)
 end
 
 function M:RefreshTargetMouseShortcuts()
+    if not M.Packages.active.Utilities then return end
     if InCombatLockdown() then return end
     local focusEnabled=FocusUnit and Setting("mouseShiftFocus")
     ConfigureCombatFocus(focusEnabled)
@@ -843,4 +845,7 @@ listener:RegisterEvent("PLAYER_TARGET_CHANGED")
 listener:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 listener:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 listener:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-listener:SetScript("OnEvent",OnMouse)
+listener:SetScript("OnEvent",function(self,event,...)
+    if M.Packages.active.Utilities then return OnMouse(self,event,...) end
+    if event=="PLAYER_LOGIN" then self:UnregisterAllEvents() end
+end)

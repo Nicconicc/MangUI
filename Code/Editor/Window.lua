@@ -83,12 +83,29 @@ function M:OpenDesigner()
     M.ReleaseNotes.Attach(f)
     e.status=W.Label(f,"",11);e.status:SetPoint("BOTTOMLEFT",18,18);e.status:SetWidth(680);e.status:SetTextColor(.7,.75,.8)
     M.CPUUsage.Attach(e)
-    local function ShowDesign()
+    local P=M.Packages
+    e.tabs={};e.lastSelection={}
+    local function Activate(key)
+        for id,tab in pairs(e.tabs) do tab:SetActive(key==id) end
+        e.modeTab:SetActive(key=="overview");e.generalTab:SetActive(key=="general")
+    end
+    e.activate=Activate
+    local function ShowSection(group,index)
         if M.general then M.general:Hide() end
-        e.modePanel:Hide();e.modeTab:SetActive(false)
-        e.designTab:SetActive(true);e.generalTab:SetActive(false)
+        e.modePanel:Hide()
+        if e.overlap then e.overlap:Hide() end
+        local id=e.lastSelection[group.key]
+        if not id or not M.byID[id] or not private.ModuleAvailable(id) then
+            for _,candidate in ipairs(group.ids) do
+                if M.byID[candidate] and private.ModuleAvailable(candidate) then id=candidate;break end
+            end
+        end
+        if not id then return end
+        e.section=group.key;e.sectionIndex=index
+        Activate(group.key)
         e.left:Show();e.canvas:Show();e.right:Show()
-        M:RefreshEditor()
+        e.tree:SetVerticalScroll(0);e.propScroll:SetVerticalScroll(0);e.refit=true
+        private.SetSelection(id)
     end
     local function RefreshMode()
         local minimal=M.DisplayModes.Minimal()
@@ -96,19 +113,34 @@ function M:OpenDesigner()
         e.minimalMode:SetCurrent(minimal)
         e.standardMode.previewDirty=true;e.minimalMode.previewDirty=true
     end
-    e.modeTab=W.Tab(f,"模式",function()
+    local function Overview()
         if M.general then M.general:Hide() end
-        e.designTab:SetActive(false);e.generalTab:SetActive(false);e.modeTab:SetActive(true)
+        if e.overlap then e.overlap:Hide() end
+        if M.commitRefreshToken then M:FlushCommit() end
+        Activate("overview")
         e.left:Hide();e.canvas:Hide();e.right:Hide()
         e.modePanel:Show();RefreshMode()
-    end)
+    end
+    e.modeTab=W.Tab(f,"总览",Overview)
     e.modeTab:SetPoint("TOPLEFT",72,-36);e.modeTab:SetActive(false)
-    e.designTab=W.Tab(f,"设计",ShowDesign);e.designTab:SetPoint("LEFT",e.modeTab,"RIGHT",4,0);e.designTab:SetActive(true)
+    local previous,tabCount=e.modeTab,2
+    local function AddTab(group,index)
+        local tab=W.Tab(f,group.label,function()ShowSection(group,index)end)
+        tab:SetPoint("LEFT",previous,"RIGHT",3,0)
+        tabCount=tabCount+1;previous=tab;e.tabs[group.key]=tab
+    end
+    for index,group in ipairs(P.groups) do
+        if P.active[group.key] then AddTab(group,index) end
+    end
     e.modePanel=W.Panel(f)
     e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,49)
     local function ModeCard(mode,label,description)
+        if not P.active.Frames then
+            label=mode=="standard" and "标准布局" or "极简布局"
+            description=M:SettingTooltip(label)
+        end
         local card=CreateFrame("Button",nil,e.modePanel)
-        card:SetSize(365,285)
+        card:SetSize(365,285);card:SetShown(next(e.tabs)~=nil)
         card:RegisterForClicks("LeftButtonUp")
         W.SetControlTooltip(card,label,description)
         local border=card:CreateTexture(nil,"BACKGROUND")
@@ -146,6 +178,7 @@ function M:OpenDesigner()
         -- The two cards use the same scene, viewport and renderer as Design.
         -- Wait for the card's measured width before setting its viewport.
         canvas:SetScript("OnUpdate",function(_,elapsed)
+            if not P.active.Frames then return end
             if card.previewDirty then
                 local width=canvas:GetWidth()
                 if not width or width<20 or not e.canvas then return end
@@ -172,6 +205,7 @@ function M:OpenDesigner()
             end
             if card.previewView then R.Animate(card.previewView) end
         end)
+        art:SetShown(P.active.Frames==true)
         local axes=art:CreateTexture(nil,"OVERLAY")
         axes:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\PreviewXY.tga"))
         axes:SetSize(27,27);axes:SetPoint("TOPLEFT",art,"TOPLEFT",10,-10)
@@ -184,6 +218,10 @@ function M:OpenDesigner()
         local ratio=math.min(56/mw,36/mh)
         mouse:SetSize(mw*ratio,mh*ratio)
         mouse:SetPoint("BOTTOMLEFT",hint,"TOPLEFT",0,6)
+        if not P.active.Frames then
+            local text=W.Label(canvas,mode=="standard" and "01" or "02",42)
+            text:SetPoint("CENTER");text:SetTextColor(.88,.7,.36)
+        end
         local caption=W.Label(card,label,18)
         caption:SetPoint("TOP",canvas,"BOTTOM",0,-12);caption:SetJustifyH("CENTER")
         M:FitLocaleText(caption,270,12)
@@ -224,7 +262,22 @@ function M:OpenDesigner()
     e.standardMode:SetPoint("TOPRIGHT",e.modePanel,"TOP",-8,-16)
     e.minimalMode:SetPoint("TOPLEFT",e.modePanel,"TOP",8,-16)
     e.modePanel:Hide()
-    e.generalTab=W.Tab(f,"其他",function()M:OpenGeneral()end);e.generalTab:SetPoint("LEFT",e.designTab,"RIGHT",4,0)
+    e.generalTab=W.Tab(f,"其他",function()M:OpenGeneral()end);e.generalTab:SetPoint("LEFT",previous,"RIGHT",3,0)
+    local width=math.min(102,math.floor(492/tabCount)-3)
+    local function Fit(tab) tab:SetWidth(width);M:FitLocaleText(tab.label,width-12,9) end
+    Fit(e.modeTab);Fit(e.generalTab)
+    for _,tab in pairs(e.tabs) do Fit(tab) end
+    local function Shortcut(group,index)
+        local button=W.Button(e.modePanel,group.label,365,function()ShowSection(group,index)end)
+        button:SetPoint("TOPLEFT",23+((index-1)%2)*381,(next(e.tabs) and -326 or -26)-math.floor((index-1)/2)*96)
+        button:SetHeight(76)
+        if not P.active[group.key] then
+            button:Disable()
+            local state=W.Label(button,"未加载",10)
+            state:SetPoint("BOTTOM",0,9);state:SetTextColor(.6,.6,.6)
+        end
+    end
+    for index,group in ipairs(P.groups) do Shortcut(group,index) end
     e.left=W.Panel(f);e.left:SetPoint("TOPLEFT",14,-61);e.left:SetPoint("BOTTOMLEFT",14,49);e.left:SetWidth(245)
     e.left:SetBackdropColor(.12,.12,.13,.6)
     e.canvas=W.Panel(f);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-14,-61);e.canvas:SetHeight(200);e.previewHeight=200
@@ -239,7 +292,7 @@ function M:OpenDesigner()
     e.right=W.Panel(f);e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8);e.right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-14,49)
     e.right:SetBackdropColor(.12,.12,.13,.6)
     e.view=R.New(e.canvas,true)
-    e.unlockMove=CreateFrame("Button",nil,e.left);e.unlockMove:SetSize(211,32);e.unlockMove:SetPoint("TOPLEFT",9,-12)
+    e.unlockMove=CreateFrame("Button",nil,f);e.unlockMove:SetSize(190,27);e.unlockMove:SetPoint("TOPRIGHT",-61,-33);e.unlockMove:SetShown(next(e.tabs)~=nil)
     e.unlockMove.base=e.unlockMove:CreateTexture(nil,"BACKGROUND");e.unlockMove.base:SetAllPoints()
     e.unlockMove.base:SetTexture("Interface\\BUTTONS\\UI-Listbox-Highlight2.blp")
     e.unlockMove.base:SetBlendMode("ADD");e.unlockMove.base:SetVertexColor(.7,.7,.7,.18)
@@ -251,13 +304,14 @@ function M:OpenDesigner()
     e.unlockMove:SetScript("OnClick",function()M:StartUnlockedMoveMode()end)
     e.unlockMove:SetScript("OnEnter",function(self)self.base:SetVertexColor(.85,.85,.85,.28)end)
     e.unlockMove:SetScript("OnLeave",function(self)self.base:SetVertexColor(.7,.7,.7,.18)end)
+    private.BindMoveTooltip(e)
     e.unlockMove.bottomEdge=e.unlockMove:CreateTexture(nil,"BORDER")
     e.unlockMove.bottomEdge:SetColorTexture(.45,.45,.45,.075);e.unlockMove.bottomEdge:SetHeight(1)
     e.unlockMove.bottomEdge:SetPoint("BOTTOMLEFT");e.unlockMove.bottomEdge:SetPoint("BOTTOMRIGHT")
     e.unlockMove.topEdge=e.unlockMove:CreateTexture(nil,"BORDER")
     e.unlockMove.topEdge:SetColorTexture(.45,.45,.45,.075);e.unlockMove.topEdge:SetHeight(1)
     e.unlockMove.topEdge:SetPoint("TOPLEFT");e.unlockMove.topEdge:SetPoint("TOPRIGHT")
-    e.tree,e.treeContent=W.Scroll(e.left);e.tree:SetPoint("TOPLEFT",9,-56);e.tree:SetPoint("BOTTOMRIGHT",-29,12);e.treeContent:SetWidth(211)
+    e.tree,e.treeContent=W.Scroll(e.left);e.tree:SetPoint("TOPLEFT",9,-12);e.tree:SetPoint("BOTTOMRIGHT",-29,12);e.treeContent:SetWidth(211)
     e.treeContent:SetScript("OnUpdate",function(_,elapsed)UpdateModuleColors(e,elapsed)end)
     BuildProperties(e)
     -- The main player/target composite supports local preview dragging.
@@ -464,5 +518,5 @@ function M:OpenDesigner()
         end
         M.EditorUndo.Clear()
     end)
-    self.selection=self.selection or "mainComposite";f:Show();self:RefreshEditor()
+    self.selection=self.selection or "mainComposite";Overview();f:Show()
 end

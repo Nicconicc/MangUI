@@ -15,7 +15,7 @@ local function SetGroundDensity(value)
     return ok and tonumber(GroundDensity())==tonumber(value)
 end
 function M:ApplyGroundDensity()
-    if self.db and self.db.maxGroundDensity then
+    if M.Packages.active.Utilities and self.db and self.db.maxGroundDensity then
         SetGroundDensity(maximumGroundDensity)
     end
 end
@@ -172,7 +172,8 @@ function M:OpenGeneral()
         panel:SetScript("OnHide",function()
             if panel.globalFontSelect.menu then panel.globalFontSelect.menu:Hide()end
             if M.configDialog then M.configDialog:Hide() end
-            editor.designTab:SetActive(true);editor.generalTab:SetActive(false)
+            editor.activate(editor.section or "overview")
+            if not editor.section then editor.modePanel:Show();return end
             editor.canvas:Show();editor.left:Show();editor.right:Show();editor.status:Show()
             M:RefreshEditor()
         end)
@@ -180,7 +181,7 @@ function M:OpenGeneral()
     if editor.overlap then editor.overlap:Hide() end
     for _,key in ipairs({"mediaWindow","materialWindow","fontWindow"}) do if self[key] then self[key]:Hide() end end
     editor.modePanel:Hide();editor.modeTab:SetActive(false)
-    editor.designTab:SetActive(false);editor.generalTab:SetActive(true)
+    editor.activate("general")
     editor.canvas:Hide();editor.left:Hide();editor.right:Hide();editor.status:Show()
     self.general:Show();self:RefreshOtherSettings()
 end

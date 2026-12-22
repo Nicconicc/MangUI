@@ -1,4 +1,5 @@
 local _,M=...
+if not M.Packages.bundled then return end
 local B=M.ChatButtons
 local icons=[[Interface\Icons\]]
 local categories={

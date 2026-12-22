@@ -1,4 +1,5 @@
-local _, M = ...
+local _,M=...
+if not M.Packages.bundled then return end
 local A = {}
 M.HealthAbsorbs = A
 local WHITE = "Interface\\Buttons\\WHITE8X8"
