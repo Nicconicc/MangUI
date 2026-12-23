@@ -455,8 +455,7 @@ function W.Edit(parent,width)
     M:BindInputFont(e)
     e:SetScript("OnEscapePressed",function(self)self:ClearFocus()end);return e
 end
--- Appearance and drag interaction follow WeakAurasSpinBox. Textures are bundled
--- locally so these controls work without WeakAuras being installed or enabled.
+-- The bundled arrow textures retain the step buttons' hover and press states.
 function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
     local f=CreateFrame("Slider",nil,parent)
     local enabled=true
@@ -469,20 +468,27 @@ function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
         entry[1]:SetNormalTexture(M:TextureFile(skin..entry[2]));entry[1]:SetHighlightTexture(M:TextureFile(skin..entry[2].."h"))
         entry[1]:SetPushedTexture(M:TextureFile(skin..entry[2].."p"));entry[1]:SetDisabledTexture(M:TextureFile(skin..entry[2].."p"))
     end
-    local edit=CreateFrame("EditBox",nil,f,"InputBoxTemplate")
-    edit:SetAutoFocus(false);edit:SetFontObject(ChatFontNormal);edit:SetTextColor(1,1,1);edit:SetHeight(19)
+    local edit=CreateFrame("EditBox",nil,f)
+    edit:SetAutoFocus(false);edit:SetFontObject(ChatFontNormal);edit:SetTextColor(1,1,1);edit:SetHeight(22)
     M:BindInputFont(edit)
     edit:SetJustifyH("CENTER");edit:SetTextInsets(0,0,3,3);edit:EnableMouse(true);edit:EnableMouseWheel(false)
     edit:SetPoint("LEFT",left,"RIGHT",8,0);edit:SetPoint("RIGHT",right,"LEFT",-2,0)
-    local progress=not arrowsOnly and edit:CreateTexture(nil,"ARTWORK")
+    local UI=M.EditorInternals.DesignerSkin
+    UI.Rounded(edit,5,0,"BACKGROUND",0,{.35,.34,.37,1})
+    UI.Rounded(edit,4,1,"BACKGROUND",1,{.085,.085,.095,1})
+    local progress=not arrowsOnly and UI.Solid(edit,"BACKGROUND",{.49,.19,.24,1},2)
     local handle,highlight
+    local function TrackWidth()
+        -- The arrow buttons and gaps take 46 pixels, plus 3 on each track edge.
+        return math.max(1,f:GetWidth()-52)
+    end
     if progress then
-        progress:SetTexture(M:TextureFile(skin.."overlay"));progress:SetVertexColor(.5,.5,.5,1)
-        progress:SetPoint("TOPLEFT",edit,"TOPLEFT",-2,-3);progress:SetPoint("BOTTOMLEFT",edit,"BOTTOMLEFT",-2,3)
+        progress:SetPoint("TOPLEFT",edit,"TOPLEFT",3,-3);progress:SetPoint("BOTTOMLEFT",edit,"BOTTOMLEFT",3,3)
         handle=CreateFrame("Frame",nil,edit);handle:EnableMouse(true)
         handle:SetSize(28,28);handle:SetPoint("CENTER",progress,"RIGHT",0,0)
         highlight=handle:CreateTexture(nil,"ARTWORK")
-        highlight:SetAllPoints();highlight:SetTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+        highlight:SetSize(2,14);highlight:SetPoint("CENTER")
+        highlight:SetColorTexture(1,1,1,1)
         handle:Hide()
     end
     local function Update()
@@ -494,7 +500,8 @@ function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
         left:SetEnabled(enabled and value>lo);right:SetEnabled(enabled and value<hi)
         if progress then
             local p=hi>lo and M.Clamp((value-lo)/(hi-lo),0,1) or 0
-            progress:SetWidth(math.max(1,p*math.max(1,f:GetWidth()-47)));progress:SetTexCoord(0,p,0,1)
+            progress:SetWidth(math.max(1,p*TrackWidth()))
+            progress:SetShown(p>0)
         end
     end
     local function Apply(value)
@@ -530,12 +537,12 @@ function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
             if self.dragging and not IsMouseButtonDown("LeftButton") then self.dragging=false;M.EditorUndo.Finish(self) end
             if self.dragging then
                 local x=GetCursorPosition();local lo,hi=f:GetMinMaxValues();local increment=f:GetValueStep()
-                local delta=(x-self.startX)/edit:GetEffectiveScale()/math.max(1,f:GetWidth()-47)*(hi-lo)
+                local delta=(x-self.startX)/edit:GetEffectiveScale()/TrackWidth()*(hi-lo)
                 Apply(math.floor((self.original+delta)/increment+.5)*increment)
             elseif edit:HasFocus() or not M.Compat.MouseOver(f) then self:Hide() end
-            if self.dragging then highlight:SetVertexColor(1,.82,.4,1)
-            elseif M.Compat.MouseOver(self) then highlight:SetVertexColor(1,1,.75,1)
-            else highlight:SetVertexColor(1,1,1,1) end
+            if self.dragging then highlight:SetVertexColor(1,.51,.59,1)
+            elseif M.Compat.MouseOver(self) then highlight:SetVertexColor(.84,.36,.43,1)
+            else highlight:SetVertexColor(.68,.29,.35,.6) end
         end)
     end
     -- Refresh directly on programmatic changes, including while hidden. The
