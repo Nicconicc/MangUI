@@ -146,6 +146,9 @@ local function Paint(view,o,animateOnly,visibleHint)
     end
     if n.centerLogo then CenterLogo(view,o);return end
     if n.kind=="group" then
+        if n.id=="raidAlerts" and view.preview and view.unlockMode and M.RaidAlerts and M.RaidAlerts.PaintMovePreview then
+            M.RaidAlerts.PaintMovePreview(view,o)
+        end
         if n.id=="playerResources"then
             f:SetShown(n.enabled~=false and (view.preview or not n.hideWithoutTarget
                 or (M.DisplayModes.Minimal() and M.db.hideWithoutTarget) or C.Bool(UnitExists("target"))))

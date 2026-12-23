@@ -1,6 +1,12 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"首领语音提醒","Boss voice alerts","Boss-Sprachwarnungen","Alertes vocales de boss","Alertas de voz de jefe","Avvisi vocali boss","Alertas de voz de chefe","Голосовые предупреждения босса","우두머리 음성 알림","首領語音提醒"},
+    {"首领文字提示","Boss text alerts","Boss-Textwarnungen","Alertes textuelles de boss","Alertas de texto de jefe","Avvisi testuali boss","Alertas de texto de chefe","Текстовые предупреждения босса","우두머리 문구 알림","首領文字提示"},
+    {"预览试听","Preview","Vorschau","Aperçu","Vista previa","Anteprima","Prévia","Предпросмотр","미리 듣기","預覽試聽"},
+    {"选择团队副本","Select raid","Schlachtzug wählen","Choisir le raid","Elegir banda","Scegli incursione","Selecionar raide","Выбрать рейд","공격대 선택","選擇團隊副本"},
+    {"选择副本首领","Select boss","Boss auswählen","Choisir le boss","Elegir jefe","Scegli boss","Selecionar chefe","Выбрать босса","우두머리 선택","選擇副本首領"},
+
     {"团本监控","Raid alerts","Schlachtzugswarnungen","Alertes de raid","Avisos de banda","Avvisi incursione","Alertas de raide","Оповещения рейда","공격대 경보","團隊副本監控"},
     {"按首领设置团本机制语音、屏幕文字和单条提示。","Configure voice, text and individual alerts for each raid boss.","Sprache, Text und einzelne Warnungen pro Boss einstellen.","Régler la voix, le texte et chaque alerte par boss.","Configura voz, texto y avisos por jefe.","Configura voce, testo e avvisi per ogni boss.","Configure voz, texto e avisos por chefe.","Настройте голос, текст и отдельные оповещения для каждого босса.","우두머리별 음성, 문구와 개별 알림을 설정합니다.","依首領設定團隊副本機制語音、螢幕文字和個別提示。"},
     {"深穴", "Barrow Deeps", "Höhlentiefen", "Profondeurs", "Profundidades", "Profondità", "Profundezas", "Глубины", "심연", "深穴"},
@@ -69,6 +75,12 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["首领语音提醒"]={"播放首领机制和个人点名的语音。","Play voice alerts for boss mechanics and personal targeting.","Sprachwarnungen für Bossmechaniken und persönliche Ziele abspielen.","Jouer les alertes vocales des mécaniques et ciblages personnels.","Reproduce avisos de voz de mecánicas y objetivos personales.","Riproduci avvisi vocali per meccaniche e bersagli personali.","Reproduz alertas de voz de mecânicas e alvos pessoais.","Воспроизводит голосовые предупреждения механик и личных целей.","우두머리 기믹 및 개인 대상 음성 알림을 재생합니다.","播放首領機制和個人點名的語音。"},
+    ["首领文字提示"]={"显示首领机制和点名文字，可在解锁移动模式调整位置。","Show boss mechanics and targeting text. Move it in unlock mode.","Bossmechaniken und Zielwarnungen anzeigen. Im Verschiebemodus positionieren.","Afficher les mécaniques et ciblages. Déplacer en mode déverrouillé.","Muestra mecánicas y objetivos. Muévelo en el modo de desbloqueo.","Mostra meccaniche e bersagli. Sposta in modalità sbloccata.","Mostra mecânicas e alvos. Mova no modo desbloqueado.","Показывает механики и цели. Перемещайте в режиме разблокировки.","우두머리 기믹과 대상 문구를 표시합니다. 이동 모드에서 위치를 조절합니다.","顯示首領機制和點名文字，可在解鎖移動模式調整位置。"},
+    ["预览试听"]={"脱战时预览提示并播放对应语音。","Preview the alert and play its voice out of combat.","Warnung und Ansage außerhalb des Kampfes testen.","Prévisualiser l’alerte et écouter sa voix hors combat.","Previsualiza y escucha el aviso fuera de combate.","Anteprima e ascolto dell’avviso fuori combattimento.","Prévia e reprodução do alerta fora de combate.","Предпросмотр текста и голоса вне боя.","비전투 중 알림 문구와 음성을 미리 확인합니다.","脫戰時預覽提示並播放對應語音。"},
+    ["选择团队副本"]={"选择要配置的团队副本。","Choose the raid to configure.","Den zu konfigurierenden Schlachtzug auswählen.","Choisir le raid à configurer.","Elige la banda que quieres configurar.","Scegli l’incursione da configurare.","Escolha a raide a configurar.","Выберите рейд для настройки.","설정할 공격대를 선택합니다.","選擇要設定的團隊副本。"},
+    ["选择副本首领"]={"查看所选首领的全部提示项。","Browse all alerts for the selected boss.","Alle Warnungen des gewählten Bosses anzeigen.","Afficher toutes les alertes du boss choisi.","Consulta todos los avisos del jefe elegido.","Mostra tutti gli avvisi del boss scelto.","Veja todos os alertas do chefe escolhido.","Просмотр всех предупреждений выбранного босса.","선택한 우두머리의 모든 알림을 봅니다.","查看所選首領的全部提示項。"},
+
     ["查看团本提示"]={"选择此团本并查看首领提示。", "Select this raid to browse boss alerts.", "Bosswarnungen dieses Schlachtzugs anzeigen.", "Voir les alertes des boss de ce raid.", "Ver avisos de esta banda.", "Mostra gli avvisi di questa incursione.", "Ver alertas desta raide.", "Показать оповещения этого рейда.", "공격대 우두머리 알림을 봅니다.", "選擇此團隊副本並查看首領提示。"},
     ["上一首领"]={"查看上一位首领的提示。", "Show alerts for the previous boss.", "Warnungen des vorigen Bosses zeigen.", "Voir les alertes du boss précédent.", "Ver avisos del jefe anterior.", "Mostra gli avvisi del boss precedente.", "Ver alertas do chefe anterior.", "Показать оповещения предыдущего босса.", "이전 우두머리 알림을 봅니다.", "查看上一位首領的提示。"},
     ["下一首领"]={"查看下一位首领的提示。", "Show alerts for the next boss.", "Warnungen des nächsten Bosses zeigen.", "Voir les alertes du boss suivant.", "Ver avisos del siguiente jefe.", "Mostra gli avvisi del boss successivo.", "Ver alertas do próximo chefe.", "Показать оповещения следующего босса.", "다음 우두머리 알림을 봅니다.", "查看下一位首領的提示。"},

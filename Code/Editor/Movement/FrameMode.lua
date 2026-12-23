@@ -12,6 +12,7 @@ local InMainPreview=private.InMainPreview
 local MainCompositeRoots=private.MainCompositeRoots
 
 local function FrameMoveBounds(group)
+    if group.id=="raidAlerts" then return 0,0,group.width or 660,group.height or 58 end
     if group.compound=="playerSkillMonitor" then return M.PlayerSkillMonitor.MoveBounds(group) end
     if group.id=="playerOtherMonitor" then return M.PlayerOtherMonitor.MoveBounds(group) end
     if group.id=="raidBuffs"then return M.RaidBuffMonitor.MoveBounds(group)end

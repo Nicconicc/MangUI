@@ -2,7 +2,7 @@ local _,M=...
 local W,R=M.Widgets,M.Renderer
 local unpack=unpack or table.unpack
 local topLevelFrames=M.Packages.ids
-local unlockExcluded={raidAlerts=true,mouseCircle=true,systemMenu=true,attackVoice=true}
+local unlockExcluded={mouseCircle=true,systemMenu=true,attackVoice=true}
 local function ModuleAvailable(id)
     if not M.Packages.active[M.Packages.owner[id]] then return false end
     local interface=M.Compat.interface or 0

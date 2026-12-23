@@ -37,6 +37,10 @@ local function ensureRaidAlerts(design)
         if raid[key]==nil then raid[key]=timeline[key] end
         timeline[key]=nil
     end
+    if raid.raidPositionRevision~=1 then
+        if (raid.x or 0)==0 and (raid.y or 0)==0 then raid.y=174 end
+        raid.raidPositionRevision=1
+    end
     raid.raidVoice=raid.raidVoice~=false
     raid.raidText=raid.raidText~=false
     if type(raid.raidMuted)~="table" then raid.raidMuted={} end

@@ -65,6 +65,7 @@ local function CanPreviewUnlocked(group)
     local id=group.id
     return group.enabled~=false and not unlockExcluded[id] and private.ModuleAvailable(id)
         and (id~="targetDistance" or group.showDistanceNumber~=false)
+        and (id~="raidAlerts" or group.raidText~=false)
 end
 
 local function UnlockedPreviewDesign()
@@ -192,7 +193,7 @@ function M:RefreshSelectedModuleArea()
     area:ClearAllPoints()
     area:SetPoint("CENTER",stage,"CENTER",x,y)
     area:SetSize(width,height)
-    area.label:SetText(group.id=="targetDistance" and "目标距离数字" or private.ModuleName(group))
+    area.label:SetText(group.id=="raidAlerts" and "首领文字提示" or group.id=="targetDistance" and "目标距离数字" or private.ModuleName(group))
     ColorUnlockedArea(area,unlockModuleColors[group.id] or unlockGroupColors[1],false)
     local design=UnlockedPreviewDesign()
     stage.view.hidden=IsolateUnlockedPreview(design,group.id)
@@ -286,7 +287,7 @@ local function SetCentralGroup(mode,enabled)
         local grouped=mode.centralGroup and centralModules[mover.node.id]
         mover.groupColor=grouped and centralColor or unlockModuleColors[mover.node.id]
         mover.label:SetText(grouped and mover.node.id=="mainComposite" and "中间监控区" or
-            mover.node.id=="targetDistance" and "目标距离数字" or private.ModuleName(mover.node))
+            mover.node.id=="raidAlerts" and "首领文字提示" or mover.node.id=="targetDistance" and "目标距离数字" or private.ModuleName(mover.node))
         mover:SetShown(mover.available and (not grouped or mover.node.id=="mainComposite"))
         if mover:IsShown() then PositionUnlockedMover(mode,mover,geometry) end
     end
@@ -465,7 +466,7 @@ function M:StartUnlockedMoveMode()
             end
             mover.node=group;mover.groupColor=unlockModuleColors[id]
             mover.available=true
-            mover.drag=nil;mover.label:SetText(id=="targetDistance" and "目标距离数字" or private.ModuleName(group));mover:EnableMouse(false)
+            mover.drag=nil;mover.label:SetText(id=="raidAlerts" and "首领文字提示" or id=="targetDistance" and "目标距离数字" or private.ModuleName(group));mover:EnableMouse(false)
             PositionUnlockedMover(mode,mover,geometry);mover:Show()
         end
     end
