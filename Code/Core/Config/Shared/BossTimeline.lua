@@ -26,12 +26,13 @@ local function ensureRaidAlerts(design)
     end
     if not timeline then return end
     if not raid then
-        raid={id="raidAlerts",compound="raidAlerts",kind="group",label="团本监控",
+        raid={id="raidAlerts",compound="raidAlerts",kind="group",label="首领预警语音和文本提示",
             point="CENTER",anchor="CENTER",scope="player",unit="player",x=0,y=0,
             width=660,height=100,scale=1,alpha=1,locked=true,layer=904,rules={},conditions={},
             enabled=timeline.enabled~=false}
         design.nodes[#design.nodes+1]=raid
     end
+    raid.label="首领预警语音和文本提示"
     -- Existing independent settings take priority over legacy values.
     for _,key in ipairs({"raidVoice","raidText","raidMuted"}) do
         if raid[key]==nil then raid[key]=timeline[key] end
@@ -86,7 +87,7 @@ function M:EnsureBossTimeline(design)
         {id="bossTimelineDisplay",parent="bossTimeline",kind="bosstimeline",internal=true,x=0,y=0,enabled=true,layer=903},
     }) do
         if not seen[n.id] then
-            n.label="首领预警监控"
+            n.label="首领预警计时条"
             n.point,n.anchor,n.scope,n.unit="CENTER","CENTER","player","player"
             n.scale,n.alpha,n.locked=1,1,true
             design.nodes[#design.nodes+1]=n

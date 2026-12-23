@@ -1,6 +1,8 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"首领预警计时条","Boss alert timers","Bosswarnungs-Timer","Barres d’alerte de boss","Temporizadores de jefe","Timer avvisi boss","Temporizadores de chefe","Таймеры предупреждений босса","우두머리 경보 타이머","首領預警計時條"},
+    {"首领预警语音和文本提示","Boss voice and text alerts","Bosswarnungen per Sprache und Text","Alertes de boss vocales et textuelles","Avisos de jefe de voz y texto","Avvisi boss vocali e testuali","Alertas de chefe por voz e texto","Голосовые и текстовые предупреждения босса","우두머리 음성 및 문자 경보","首領預警語音和文字提示"},
     {"职业语音","Class Voice","Klassenansagen","Voix de classe","Voz de clase","Voce di classe","Voz de classe","Озвучка класса","직업 음성","職業語音"},
     {"通用语音提示","General voice alerts","Allgemeine Ansagen","Alertes vocales générales","Avisos de voz generales","Avvisi vocali generali","Alertas de voz gerais","Общие голосовые оповещения","공통 음성 알림","通用語音提示"},
     {"职业语音提示","Class voice alerts","Klassenbezogene Ansagen","Alertes vocales de classe","Avisos de voz de clase","Avvisi vocali di classe","Alertas de voz de classe","Голосовые оповещения класса","직업별 음성 알림","職業語音提示"},
