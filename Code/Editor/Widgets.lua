@@ -204,7 +204,7 @@ function W.MediaSelect(parent,label,width,kind,fn,compact)
     f.button=click
     local function paint()
         local active=f.menuOpen or click:IsMouseOver()
-        line:SetColorTexture(unpack(active and {.75,.20,.25,1} or {.35,.35,.38,1}))
+        line:SetColorTexture(unpack(active and {1,.34,.39,1} or {.75,.20,.25,1}))
         arrow:SetVertexColor(unpack(active and {.9,.30,.34,1} or {.75,.75,.78,1}))
     end
     function f:SetMenuOpen(open)

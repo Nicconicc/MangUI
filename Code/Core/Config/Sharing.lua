@@ -204,7 +204,7 @@ local function CleanClassVoice(settings)
         for key,value in pairs(settings.rules) do
             if type(key)=="string" and #key<24 and type(value)=="boolean"
                 and (key=="raid" or key=="dungeon" or key:match("^cast:%d+$")
-                    or key:match("^ready:%d+$") or key:match("^aura:%d+$")) then
+                    or key:match("^ready:%d+$") or key:match("^aura:%d+$") or key=="aura:20007:2") then
                 cleaned.rules[key]=value
                 total=total+1
                 if total>256 then return end
