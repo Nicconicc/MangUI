@@ -207,6 +207,7 @@ local function RefreshProperties(self)
         e.chatTextLabels:SetChecked(n.textLabels==true)
     end
     if n.compound=="bossTimeline" then
+        if e.raidPanel then e.raidPanel:update(n) end
         for _,v in ipairs(M.BossTimeline.options) do
             local c=e.timelineFields[v[1]]
             if type(v[3])=="table"then c:SetColor(n[v[1]])

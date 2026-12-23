@@ -83,6 +83,7 @@ local function CleanNodes(nodes)
     end
     for _,key in ipairs({"fontPath","fontName","materialPath","materialName"}) do fields[key]={string=true} end
     fields.classItems={table=true};fields.classBuffs={table=true}
+    fields.raidMuted={table=true}
     fields.raidVoice={boolean=true}
     fields.raidText={boolean=true}
     fields.timelineGlowColor={table=true}

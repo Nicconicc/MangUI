@@ -1,6 +1,14 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"深穴", "Barrow Deeps", "Höhlentiefen", "Profondeurs", "Profundidades", "Profondità", "Profundezas", "Глубины", "심연", "深穴"},
+    {"海加尔峰", "Hyjal Summit", "Hyjalgipfel", "Sommet d’Hyjal", "Cima Hyjal", "Monte Hyjal", "Monte Hyjal", "Вершина Хиджала", "하이잘 정상", "海加爾峰"},
+    {"奥妮克希亚的巢穴", "Onyxia’s Lair", "Onyxias Hort", "Repaire d’Onyxia", "Guarida de Onyxia", "Antro di Onyxia", "Covil da Onyxia", "Логово Ониксии", "오닉시아의 둥지", "奧妮克希亞的巢穴"},
+    {"上一首领", "Previous boss", "Voriger Boss", "Boss précédent", "Jefe anterior", "Boss precedente", "Chefe anterior", "Предыдущий босс", "이전 우두머리", "上一首領"},
+    {"下一首领", "Next boss", "Nächster Boss", "Boss suivant", "Siguiente jefe", "Boss successivo", "Próximo chefe", "Следующий босс", "다음 우두머리", "下一首領"},
+    {"启用此提示", "Enable alert", "Warnung aktivieren", "Activer l’alerte", "Activar aviso", "Attiva avviso", "Ativar alerta", "Включить оповещение", "알림 사용", "啟用此提示"},
+    {"试听首领提示", "Preview boss alert", "Bosswarnung testen", "Tester l’alerte", "Probar aviso", "Prova avviso", "Testar alerta", "Проверить оповещение", "경보 미리 듣기", "試聽首領提示"},
+
     {"团本机制语音", "Raid voice alerts", "Schlachtzugsansagen", "Alertes vocales de raid", "Voz de banda", "Avvisi vocali incursione", "Voz de raide", "Озвучка рейда", "공격대 음성 경보", "團隊副本語音"},
     {"团本屏幕提示", "Raid screen alerts", "Schlachtzugshinweise", "Alertes de raid à l’écran", "Avisos de banda en pantalla", "Avvisi incursione a schermo", "Avisos de raide na tela", "Оповещения рейда", "공격대 화면 알림", "團隊副本畫面提示"},
 
@@ -59,6 +67,12 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["查看团本提示"]={"选择此团本并查看首领提示。", "Select this raid to browse boss alerts.", "Bosswarnungen dieses Schlachtzugs anzeigen.", "Voir les alertes des boss de ce raid.", "Ver avisos de esta banda.", "Mostra gli avvisi di questa incursione.", "Ver alertas desta raide.", "Показать оповещения этого рейда.", "공격대 우두머리 알림을 봅니다.", "選擇此團隊副本並查看首領提示。"},
+    ["上一首领"]={"查看上一位首领的提示。", "Show alerts for the previous boss.", "Warnungen des vorigen Bosses zeigen.", "Voir les alertes du boss précédent.", "Ver avisos del jefe anterior.", "Mostra gli avvisi del boss precedente.", "Ver alertas do chefe anterior.", "Показать оповещения предыдущего босса.", "이전 우두머리 알림을 봅니다.", "查看上一位首領的提示。"},
+    ["下一首领"]={"查看下一位首领的提示。", "Show alerts for the next boss.", "Warnungen des nächsten Bosses zeigen.", "Voir les alertes du boss suivant.", "Ver avisos del siguiente jefe.", "Mostra gli avvisi del boss successivo.", "Ver alertas do próximo chefe.", "Показать оповещения следующего босса.", "다음 우두머리 알림을 봅니다.", "查看下一位首領的提示。"},
+    ["启用此提示"]={"取消后关闭此条语音和文字。", "Uncheck to mute this voice and hide its text.", "Deaktiviert diese Ansage und ihren Text.", "Décochez pour masquer le texte et couper la voix.", "Desmarca para ocultar el texto y silenciar la voz.", "Deseleziona per disattivare voce e testo.", "Desmarque para desativar voz e texto.", "Снимите флажок для отключения голоса и текста.", "해제하면 해당 음성과 문구를 끕니다.", "取消後關閉此條語音和文字。"},
+    ["试听首领提示"]={"脱战时播放侏儒女声并预览文字。", "Play the female gnome voice and show text out of combat.", "Gnomstimme und Text außerhalb des Kampfes testen.", "Tester la voix de gnome et le texte hors combat.", "Probar voz de gnoma y texto fuera de combate.", "Prova voce e testo fuori dal combattimento.", "Testar voz e texto fora de combate.", "Проверить голос и текст вне боя.", "비전투 중 노움 여성 음성과 문구를 확인합니다.", "脫戰時播放地精女聲並預覽文字。"},
+
     ["团本机制语音"]={"播放机制语音。输入 /muiboss test 试听。", "Play raid callouts. Use /muiboss test to preview.", "Spielt Ansagen ab. Vorschau mit /muiboss test.", "Annonces vocales. Essai avec /muiboss test.", "Reproduce avisos. Prueba con /muiboss test.", "Avvisi vocali. Prova con /muiboss test.", "Reproduz alertas. Teste com /muiboss test.", "Голосовые подсказки. Проверка /muiboss test.", "음성 경보를 재생합니다. /muiboss test 로 확인하세요.", "播放機制語音。輸入 /muiboss test 試聽。"},
     ["团本屏幕提示"]={"在屏幕中央显示首领机制和个人点名。", "Show boss mechanics and personal alerts in the center.", "Zeigt Bossmechaniken und persönliche Warnungen in der Mitte.", "Affiche les mécaniques et alertes personnelles au centre.", "Muestra mecánicas y avisos personales en el centro.", "Mostra meccaniche e avvisi personali al centro.", "Mostra mecânicas e avisos pessoais no centro.", "Показывает механики и личные предупреждения в центре.", "화면 중앙에 보스 기술과 개인 경보를 표시합니다.", "在畫面中央顯示首領機制和個人點名。"},
 
