@@ -93,14 +93,11 @@ function UI.NavigationRow(row)
 end
 
 function UI.ActionButtonSurface(button)
-    local fill=UI.Rounded(button,5,0,"BACKGROUND",0,{.13,.13,.14,1})
-    local accent=UI.Solid(button,"ARTWORK",UI.accent)
-    accent:SetWidth(3)
-    accent:SetPoint("TOPLEFT",0,-3)
-    accent:SetPoint("BOTTOMLEFT",0,3)
+    local border=UI.Rounded(button,5,0,"BACKGROUND",0,{.30,.30,.32,1})
+    local fill=UI.Rounded(button,4,1,"BACKGROUND",1,{.10,.10,.11,1})
     return function(enabled,hover)
-        UI.Tint(fill,enabled and (hover and {.24,.15,.18,1} or {.13,.13,.14,1}) or {.12,.12,.13,1})
-        accent:SetColorTexture(unpack(enabled and (hover and {1,.19,.25,1} or UI.accent) or {.32,.32,.34,1}))
+        UI.Tint(fill,enabled and (hover and {.23,.14,.16,1} or {.10,.10,.11,1}) or {.13,.13,.14,1})
+        UI.Tint(border,enabled and (hover and {.48,.26,.30,1} or {.30,.30,.32,1}) or {.22,.22,.24,1})
     end
 end
 

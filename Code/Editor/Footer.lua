@@ -295,7 +295,7 @@ local function createLinkPopup(parent, setHighlight, extraLinks)
     popup.fontRegions = {popup.title,popup.description,popup.hint}
     local addresses = {}
     local function addAddress(label)
-        local box = CreateFrame("EditBox", nil, popup, "InputBoxTemplate")
+        local box = M.Widgets.Edit(popup, 388)
         box:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 4, -10)
         box:SetSize(388, 23)
         box:SetFont(popupFont, popupFontSize, popupFontFlags)

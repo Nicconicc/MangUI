@@ -430,8 +430,28 @@ function W.NamedInput(edit,kind)
         if self.inputNameKind then W.SetInputValue(self,W.InputValue(self))end
     end)
 end
+function W.StyleEdit(edit,surface)
+    local UI=M.EditorInternals.DesignerSkin
+    surface=surface or edit
+    local border=UI.Rounded(surface,5,0,"BACKGROUND",0,{.35,.34,.37,1})
+    UI.Rounded(surface,4,1,"BACKGROUND",1,{.10,.10,.115,1})
+    local accent=UI.Solid(surface,"BACKGROUND",{.65,.21,.28,1},2)
+    accent:SetWidth(2)
+    accent:SetPoint("TOPLEFT",surface,"TOPLEFT",2,-4)
+    accent:SetPoint("BOTTOMLEFT",surface,"BOTTOMLEFT",2,4)
+    local function Paint()
+        local focused=edit:HasFocus()
+        UI.Tint(border,focused and {.68,.32,.39,1} or {.35,.34,.37,1})
+        if focused then accent:SetColorTexture(.95,.34,.42,1)
+        else accent:SetColorTexture(.65,.21,.28,1) end
+    end
+    edit:HookScript("OnEditFocusGained",Paint)
+    edit:HookScript("OnEditFocusLost",Paint)
+end
 function W.Edit(parent,width)
-    local e=CreateFrame("EditBox",nil,parent,"InputBoxTemplate");e:SetSize(width or 120,22);e:SetAutoFocus(false)
+    local e=CreateFrame("EditBox",nil,parent);e:SetSize(width or 120,22);e:SetAutoFocus(false)
+    e:SetFontObject(ChatFontNormal);e:SetTextInsets(7,5,0,0)
+    W.StyleEdit(e)
     M:BindInputFont(e)
     e:SetScript("OnEscapePressed",function(self)self:ClearFocus()end);return e
 end

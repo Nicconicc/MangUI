@@ -213,16 +213,14 @@ function M:ShowConfigStringDialog(mode,scope,customSkill)
         dialog:EnableMouse(true)
         dialog.title=Label(dialog,"","GameFontNormalLarge");dialog.title:SetPoint("TOP",0,-18)
         dialog.hint=Label(dialog,"");dialog.hint:SetPoint("TOP",0,-48);dialog.hint:SetWidth(670);dialog.hint:SetJustifyH("CENTER")
-        local input=CreateFrame("Frame",nil,dialog,"BackdropTemplate");dialog.input=input
+        local input=CreateFrame("Frame",nil,dialog);dialog.input=input
         input:SetPoint("TOPLEFT",28,-78);input:SetPoint("BOTTOMRIGHT",-28,70)
         local scroll=CreateFrame("ScrollFrame",nil,input,"UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT",6,-6);scroll:SetPoint("BOTTOMRIGHT",-28,6)
         local edit=CreateFrame("EditBox",nil,scroll,"BackdropTemplate")
         edit:SetPoint("TOPLEFT",0,0);edit:SetSize(630,560);edit:SetMultiLine(true);edit:SetAutoFocus(false)
         edit:SetMaxLetters(400000);edit:SetFontObject(GameFontHighlightSmall);edit:SetTextInsets(6,6,6,6)
-        input:SetBackdrop({bgFile="Interface\\ChatFrame\\ChatFrameBackground",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
-            tile=true,tileSize=16,edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
-        input:SetBackdropColor(.03,.03,.04,1);input:SetBackdropBorderColor(.34,.34,.36,1)
+        W.StyleEdit(edit,input)
         scroll:SetScrollChild(edit);dialog.edit=edit;dialog.scroll=scroll
         scroll:SetScript("OnSizeChanged",function(self,width)edit:SetWidth(math.max(100,width))end)
         edit:SetScript("OnEscapePressed",function()dialog:Hide()end)
