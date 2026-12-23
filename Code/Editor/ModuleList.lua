@@ -64,7 +64,7 @@ local function ShowModuleTip(owner,id,title)
     tooltipOwner=owner;GameTooltip:Show()
 end
 
-local function AddModuleSwitch(row)
+local function AddModuleSwitch(row,onClick)
     local button=CreateFrame("Button",nil,row)
     button:SetSize(26,24)
     button:SetPoint("RIGHT",-6,0)
@@ -80,7 +80,7 @@ local function AddModuleSwitch(row)
     function button:RefreshColor(gray)
         icon:SetVertexColor(gray,gray,gray)
     end
-    button:SetScript("OnClick",function()
+    button:SetScript("OnClick",onClick or function()
         local node=row.node
         if node then M:SetModuleEnabled(node.id,node.enabled==false) end
     end)
@@ -95,6 +95,7 @@ local function AddModuleSwitch(row)
     button:SetScript("OnHide",HideModuleTip)
     return button
 end
+private.AddModuleSwitch=AddModuleSwitch
 
 local function UpdateModuleColors(e,elapsed)
     e.groupColorClock=(e.groupColorClock or 0)+elapsed

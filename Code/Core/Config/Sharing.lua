@@ -196,6 +196,9 @@ end
 local function CleanClassVoice(settings)
     if type(settings)~="table" then return end
     local cleaned={enabled=settings.enabled~=false,rules={}}
+    for _,key in ipairs({"generalEnabled","classEnabled"}) do
+        if type(settings[key])=="boolean" then cleaned[key]=settings[key] end
+    end
     if type(settings.rules)=="table" then
         local total=0
         for key,value in pairs(settings.rules) do
