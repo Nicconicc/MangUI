@@ -327,7 +327,7 @@ end
 
 local function LayoutEditorPanels(e,party,previewHeight)
     local windowWidth,windowHeight=e.window:GetWidth(),e.window:GetHeight()
-    local cardHeight=math.max(1,windowHeight-69-private.DesignerSkin.cardBottom)
+    local cardHeight=math.max(1,windowHeight-private.DesignerSkin.cardTop-private.DesignerSkin.cardBottom)
     local height=party and cardHeight or previewHeight
     if e.partyLayout==party and e.previewHeight==height and e.layoutWidth==windowWidth and e.layoutHeight==windowHeight then return end
     e.partyLayout=party;e.previewHeight=height;e.layoutWidth=windowWidth;e.layoutHeight=windowHeight;e.refit=true
@@ -342,7 +342,7 @@ local function LayoutEditorPanels(e,party,previewHeight)
         e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-22,private.DesignerSkin.cardBottom)
         e.right:SetSize(width,height)
     else
-        e.canvas:SetPoint("TOPRIGHT",e.window,"TOPRIGHT",-22,-69)
+        e.canvas:SetPoint("TOPRIGHT",e.window,"TOPRIGHT",-22,-private.DesignerSkin.cardTop)
         e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8)
         e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-22,private.DesignerSkin.cardBottom)
         e.right:SetSize(width,math.max(1,cardHeight-height-8))

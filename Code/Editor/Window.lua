@@ -102,7 +102,7 @@ function M:OpenDesigner()
         e.modePanel:Show();RefreshMode()
     end
     e.modeTab=Skin.Tab(f,"总览","overview",Overview)
-    e.modeTab:SetPoint("TOPLEFT",58,-34);e.modeTab:SetActive(false)
+    e.modeTab:SetPoint("TOPLEFT",58,-Skin.tabTop);e.modeTab:SetActive(false)
     local previous,tabCount=e.modeTab,2
     local function AddTab(group,index)
         local tab=Skin.Tab(f,group.label,group.key,function()ShowSection(group,index)end)
@@ -113,7 +113,7 @@ function M:OpenDesigner()
         if P.active[group.key] then AddTab(group,index) end
     end
     e.modePanel=CreateFrame("Frame",nil,f)
-    e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,Skin.pageBottom)
+    e.modePanel:SetPoint("TOPLEFT",14,-Skin.pageTop);e.modePanel:SetPoint("BOTTOMRIGHT",-14,Skin.pageBottom)
     local function ModeCard(mode,label,description)
         if not P.active.Frames then
             label=mode=="standard" and "标准布局" or "极简布局"
@@ -222,8 +222,8 @@ function M:OpenDesigner()
     local function Fit(tab) tab:SetWidth(width);tab:LayoutCaption() end
     Fit(e.modeTab);Fit(e.generalTab)
     for _,tab in pairs(e.tabs) do Fit(tab) end
-    e.left=Skin.Card(f);e.left:SetPoint("TOPLEFT",22,-69);e.left:SetPoint("BOTTOMLEFT",22,Skin.cardBottom);e.left:SetWidth(237)
-    e.canvas=Skin.Card(f,true);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-22,-69);e.canvas:SetHeight(200);e.previewHeight=200
+    e.left=Skin.Card(f);e.left:SetPoint("TOPLEFT",22,-Skin.cardTop);e.left:SetPoint("BOTTOMLEFT",22,Skin.cardBottom);e.left:SetWidth(237)
+    e.canvas=Skin.Card(f,true);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-22,-Skin.cardTop);e.canvas:SetHeight(200);e.previewHeight=200
     e.canvas:SetClipsChildren(true)
     e.gridFrame=CreateFrame("Frame",nil,e.canvas)
     e.gridFrame:SetAllPoints(e.canvas);e.gridFrame:SetFrameLevel(e.canvas:GetFrameLevel()+1)

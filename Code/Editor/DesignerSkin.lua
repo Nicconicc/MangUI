@@ -6,6 +6,9 @@ local UI = {
     text={.94,.94,.95,1},
     muted={.64,.66,.69,1},
     panel={.135,.137,.15,1},
+    tabTop=42,
+    pageTop=69,
+    cardTop=77,
     pageBottom=59,
     cardBottom=67,
 }
@@ -133,7 +136,7 @@ function UI.Window(editor)
     local page=CreateFrame("Frame",nil,window)
     page:SetFrameLevel(window:GetFrameLevel())
     page:EnableMouse(false)
-    page:SetPoint("TOPLEFT",14,-61)
+    page:SetPoint("TOPLEFT",14,-UI.pageTop)
     page:SetPoint("BOTTOMRIGHT",-14,UI.pageBottom)
     UI.Rounded(page,7,0,"BACKGROUND",-4,{.31,.30,.32,1})
     UI.Rounded(page,6,1,"BACKGROUND",-3,UI.panel)

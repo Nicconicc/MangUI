@@ -254,7 +254,7 @@ function M.ReleaseNotes.Attach(window)
     local W=M.Widgets
     local button=CreateFrame("Button",nil,window)
     button:SetSize(30,27)
-    button:SetPoint("TOPRIGHT",window,"TOPRIGHT",-23,-33)
+    button:SetPoint("TOPRIGHT",window,"TOPRIGHT",-23,1-M.EditorInternals.DesignerSkin.tabTop)
     button:SetFrameStrata("FULLSCREEN_DIALOG")
     button:SetFrameLevel(20)
     local icon=button:CreateTexture(nil,"ARTWORK")
