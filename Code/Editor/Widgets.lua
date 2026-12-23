@@ -351,8 +351,8 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName,option
         if kind=="font"and path then
             text.localePreviewFont=path;text.localePreviewSize=size;text.localePreviewFlags=""
         else text:SetFont(M:ResolveFontPath(font),size,"OUTLINE")end
+        text.localeExplicitFontPath=item.fontPath
         text:SetText(item.name)
-        if item.fontPath then text:SetFont(item.fontPath,size,"") end
         M:FitLocaleText(text,math.max(1,contentWidth-(item.icon and 47 or 24)),9)
         W.SetControlTooltip(row,item.name,item.tooltip or "选择此选项。")
         row:SetScript("OnClick",function()p:Hide();onSelect(item)end)

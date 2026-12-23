@@ -86,7 +86,7 @@ end
 function M:FitLocaleText(label,width,minimum)
     if not label or not label.GetFont or not label.GetStringWidth or not width or width<=0 then return end
     local path,size,flags=label:GetFont();if not path or not size then return end
-    path=self:ResolveFontPath(path)
+    path=label.localeExplicitFontPath or self:ResolveFontPath(path)
     local cached=label.localeFitCache
     local text=label:GetText()
     if cached and cached.text==text and cached.width==width and cached.minimum==(minimum or 9)
@@ -139,7 +139,9 @@ function M:ApplyLocaleFont(object,text)
         label.localeBaseSize=label.localeBaseSize or size;label.localeBaseFlags=label.localeBaseFlags or flags
         size=label.localeBaseSize;flags=label.localeBaseFlags
     end
-    if label.localePreviewFont and text and not tostring(text):find("[\128-\255]") then
+    if label.localeExplicitFontPath then
+        desired=label.localeExplicitFontPath
+    elseif label.localePreviewFont and text and not tostring(text):find("[\128-\255]") then
         desired=self:ResolveFontPath(label.localePreviewFont)
         size=label.localePreviewSize or size;flags=label.localePreviewFlags or ""
     end
