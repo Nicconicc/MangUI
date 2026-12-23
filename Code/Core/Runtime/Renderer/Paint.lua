@@ -309,7 +309,7 @@ local function Paint(view,o,animateOnly,visibleHint)
         local nativeManaFill=s.provider=="druidFormMana" and s.powerRatio==nil
             and not M.DisplayModes.IsBar(n)
         local barColorChanged=CachedColor(o,"barColor",o.bar,"SetStatusBarColor",
-            o.nativeArt and not nativeManaFill and nativeDriverColor or col)
+            o.nativeArt and not nativeManaFill and not o.bossNativeFill and nativeDriverColor or col)
         local inset=n.alphaFill and (n.fillInset or 0) or 0
         local extent=o.minimalTrackWidth and o.minimalTrackWidth/n.width or (n.alphaFill and (n.fillExtent or 1) or 1)
         local moving=B.Moving(view,n)
@@ -373,17 +373,25 @@ local function Paint(view,o,animateOnly,visibleHint)
             end
             PaintHealthChange(view,o,s,animateOnly,inset,start,n.width*extent)
         end
-        if n.binding=="health" and s.healthRatio==nil and not (o.classHealthColor or o.customHealthStyle or o.targetHealthThreshold) and not view.preview and not animateOnly then RestrictedHealthColor(o,s) end
+        if n.binding=="health" and s.healthRatio==nil and not o.bossNativeFill and not (o.classHealthColor or o.customHealthStyle or o.targetHealthThreshold) and not view.preview and not animateOnly then RestrictedHealthColor(o,s) end
         if n.binding=="health" then
             M.HealthAbsorbs.Paint(view,o,s,inset,start,n.width*extent)
             if not animateOnly then
-                CachedPair(o,"barRange",o.bar,"SetMinMaxValues",0,s.maxHealth or 1)
+                local health,maximum=s.health,s.maxHealth
+                if o.bossNativeFill and s.healthRatio==nil and UnitHealthPercent
+                    and CurveConstants and CurveConstants.ScaleTo100 then
+                    local percent=C.HealthPercent(s,CurveConstants.ScaleTo100)
+                    if not Readable(percent) or type(percent)=="number" then
+                        health,maximum=percent,100
+                    end
+                end
+                CachedPair(o,"barRange",o.bar,"SetMinMaxValues",0,maximum or 1)
                 if not s.bossHealth or o.healthValueSample~=s.bossHealth or not o.nativeReady
                     or o.healthValueApply~=view.applyGeneration then
                     local interpolation=smooth and s.healthRatio==nil and o.nativeReady and Enum
                         and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
-                    if interpolation then o.bar:SetValue(s.health or 0,interpolation)
-                    else CachedValue(o,"barValue",o.bar,"SetValue",s.health or 0) end
+                    if interpolation then o.bar:SetValue(health or 0,interpolation);Cache(o).barValue=nil
+                    else CachedValue(o,"barValue",o.bar,"SetValue",health or 0) end
                     o.healthValueSample=s.bossHealth;o.healthValueApply=view.applyGeneration
                     o.nativeReady=true
                 end
