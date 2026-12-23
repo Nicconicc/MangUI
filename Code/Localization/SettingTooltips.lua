@@ -1,6 +1,24 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"界面模式", "Interface mode", "Oberflächenmodus", "Mode d’interface", "Modo de interfaz", "Modalità interfaccia", "Modo de interface", "Режим интерфейса", "인터페이스 모드", "介面模式"},
+    {"功能模块", "Modules", "Module", "Modules", "Módulos", "Moduli", "Módulos", "Модули", "모듈", "功能模組"},
+    {"框体模块", "Unit frames", "Einheitenfenster", "Cadres d’unité", "Marcos de unidad", "Riquadri unità", "Quadros de unidade", "Рамки юнитов", "유닛 프레임", "框體模組"},
+    {"监控模块", "Trackers", "Anzeigen", "Suivi", "Seguimiento", "Monitoraggio", "Monitores", "Отслеживание", "추적", "監控模組"},
+    {"辅助模块", "Utilities", "Extras", "Utilitaires", "Utilidades", "Utilità", "Utilitários", "Утилиты", "편의 기능", "輔助模組"},
+    {"首领模块", "Boss alerts", "Bosswarnungen", "Alertes de boss", "Alertas de jefe", "Avvisi boss", "Alertas de chefes", "Оповещения боссов", "우두머리 경보", "首領模組"},
+    {"职业语音模块", "Class voice alerts", "Klassenansagen", "Annonces de classe", "Avisos de voz de clase", "Avvisi vocali di classe", "Alertas de voz de classe", "Озвучка классов", "직업 음성 알림", "職業語音模組"},
+    {"已加载", "Loaded", "Geladen", "Chargé", "Cargado", "Caricato", "Carregado", "Загружено", "불러옴", "已載入"},
+    {"已禁用", "Disabled", "Deaktiviert", "Désactivé", "Desactivado", "Disattivato", "Desativado", "Отключено", "비활성화됨", "已停用"},
+    {"未安装", "Not installed", "Nicht installiert", "Non installé", "Sin instalar", "Non installato", "Não instalado", "Не установлено", "미설치", "未安裝"},
+    {"版本不兼容", "Incompatible version", "Inkompatible Version", "Version incompatible", "Versión incompatible", "Versione incompatibile", "Versão incompatível", "Несовместимая версия", "버전 불일치", "版本不相容"},
+    {"等待重载", "Reload pending", "Neuladen ausstehend", "À recharger", "Recarga pendiente", "Ricarica in attesa", "Recarga pendente", "Нужна перезагрузка", "새로고침 대기 중", "等待重載"},
+    {"重载界面", "Reload UI", "UI neu laden", "Recharger l’interface", "Recargar interfaz", "Ricarica interfaccia", "Recarregar interface", "Обновить интерфейс", "UI 새로고침", "重載介面"},
+    {"模块开关将在重载界面后生效", "Reload the UI to apply module changes.", "Moduländerungen werden nach dem Neuladen aktiv.", "Rechargez l’interface pour appliquer les changements.", "Recarga la interfaz para aplicar los cambios de módulos.", "Ricarica l’interfaccia per applicare le modifiche ai moduli.", "Recarregue a interface para aplicar as alterações nos módulos.", "Перезагрузите интерфейс для применения изменений модулей.", "UI를 새로고침하면 모듈 설정이 적용됩니다.", "模組開關將在重載介面後生效"},
+    {"拖动已启用的模块调整位置，按 Esc 完成。", "Drag enabled modules to reposition them. Press Esc to finish.", "Aktive Module verschieben und mit Esc abschließen.", "Déplacez les modules actifs puis appuyez sur Échap.", "Arrastra los módulos activos y pulsa Esc para terminar.", "Trascina i moduli attivi e premi Esc per terminare.", "Arraste os módulos ativos e pressione Esc para concluir.", "Перетащите активные модули и нажмите Esc для завершения.", "활성 모듈을 드래그한 후 Esc를 누르세요.", "拖曳已啟用的模組調整位置，按 Esc 完成。"},
+    {"切换当前角色的插件启用状态，重载后生效。", "Enable or disable this addon for this character. Reload to apply.", "Addon für diesen Charakter umschalten. Danach neu laden.", "Activez ou désactivez cet addon pour ce personnage, puis rechargez.", "Activa o desactiva el accesorio para este personaje y recarga.", "Attiva o disattiva il modulo per questo personaggio e ricarica.", "Ative ou desative o addon para este personagem e recarregue.", "Включите или отключите модуль для этого персонажа и перезагрузите интерфейс.", "현재 캐릭터의 애드온을 켜거나 끈 후 UI를 새로고침하세요.", "切換目前角色的插件啟用狀態，重載後生效。"},
+    {"请在插件列表中修改启用状态。", "Change this setting in the AddOns list.", "Bitte in der Addon-Liste ändern.", "Modifiez ce réglage dans la liste des addons.", "Cámbialo en la lista de accesorios.", "Modifica nell’elenco degli addon.", "Altere na lista de addons.", "Измените настройку в списке модификаций.", "애드온 목록에서 변경하세요.", "請在插件清單中修改啟用狀態。"},
+
     {"总览","Overview","Übersicht","Aperçu","Resumen","Panoramica","Visão geral","Обзор","개요","總覽"},
     {"框体","Frames","Fenster","Cadres","Marcos","Riquadri","Quadros","Рамки","프레임","框架"},
     {"监控","Trackers","Anzeigen","Suivi","Seguimiento","Monitoraggio","Monitores","Отслеживание","추적","監控"},
