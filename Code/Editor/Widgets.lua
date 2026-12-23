@@ -166,38 +166,56 @@ function W.Button(parent,text,width,fn)
     W.SetControlTooltip(b,function(self)return self.localeSource end)
     b:SetScript("OnClick",fn);return b
 end
--- Shared-media selectors use the same client textures and previews as WA's LSM widgets.
-function W.MediaSelect(parent,label,width,kind,fn)
-    local f=CreateFrame("Frame",nil,parent);f:SetSize(width or 215,44)
-    local caption=W.Label(f,label,12);caption:SetPoint("TOPLEFT",0,0);M:SetLocaleLineHeight(caption,18);f.caption=caption
-    local skin="Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame"
-    local left=f:CreateTexture(nil,"ARTWORK");left:SetSize(25,64)
-    left:SetPoint("BOTTOMLEFT",-17,-21);left:SetTexture(M:TextureFile(skin));left:SetTexCoord(0,.1953125,0,1)
-    local right=f:CreateTexture(nil,"ARTWORK");right:SetSize(25,64)
-    right:SetPoint("TOP",left,"TOP");right:SetPoint("RIGHT",f,"RIGHT",17,0)
-    right:SetTexture(M:TextureFile(skin));right:SetTexCoord(.8046875,1,0,1)
-    local middle=f:CreateTexture(nil,"ARTWORK");middle:SetHeight(64)
-    middle:SetPoint("TOP",left,"TOP");middle:SetPoint("LEFT",left,"RIGHT");middle:SetPoint("RIGHT",right,"LEFT")
-    middle:SetTexture(M:TextureFile(skin));middle:SetTexCoord(.1953125,.8046875,0,1)
-    local preview=f:CreateTexture(nil,"ARTWORK",nil,1)
-    preview:SetPoint("TOPLEFT",6,-25);preview:SetPoint("BOTTOMRIGHT",-21,5);preview:SetAlpha(.5)
+-- Use one underline selector for media, ordinary choices and compact dropdowns.
+function W.MediaSelect(parent,label,width,kind,fn,compact)
+    local f=CreateFrame("Frame",nil,parent)
+    f:SetSize(width or 215,compact and 24 or 44)
+    local caption=W.Label(f,label,12)
+    caption:SetPoint("TOPLEFT",0,0)
+    M:SetLocaleLineHeight(caption,18)
+    caption:SetShown(not compact)
+    f.caption=caption
+
+    local preview=f:CreateTexture(nil,"ARTWORK")
+    preview:SetPoint("BOTTOMLEFT",4,5)
+    preview:SetPoint("BOTTOMRIGHT",-24,21)
+    preview:SetAlpha(.5)
+    local line=f:CreateTexture(nil,"ARTWORK")
+    line:SetHeight(1.5)
+    line:SetPoint("BOTTOMLEFT",2,2)
+    line:SetPoint("BOTTOMRIGHT",-2,2)
+    local arrow=f:CreateTexture(nil,"OVERLAY")
+    arrow:SetTexture(M.ART.."UI\\Designer\\DropdownChevron.tga")
+    arrow:SetSize(13,13)
+    arrow:SetPoint("BOTTOMRIGHT",-7,6)
     local text=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     M:BindText(text)
-    text:SetPoint("RIGHT",right,"RIGHT",-43,1);text:SetPoint("LEFT",left,"LEFT",26,1)
-    text:SetJustifyH("RIGHT");M:SetLocaleLineHeight(text,18);text:SetWordWrap(false)
+    text:SetPoint("BOTTOMLEFT",6,4)
+    text:SetPoint("BOTTOMRIGHT",-27,4)
+    text:SetJustifyH("LEFT")
+    M:SetLocaleLineHeight(text,18)
+    text:SetWordWrap(false)
     f.valueText=text
     local defaultFont,defaultSize,defaultFlags=text:GetFont()
-    local click=CreateFrame("Button",nil,f);click:SetPoint("BOTTOMLEFT");click:SetPoint("BOTTOMRIGHT");click:SetHeight(24)
+    local click=CreateFrame("Button",nil,f)
+    click:SetPoint("BOTTOMLEFT")
+    click:SetPoint("BOTTOMRIGHT")
+    click:SetHeight(24)
+    f.button=click
+    local function paint()
+        local active=f.menuOpen or click:IsMouseOver()
+        line:SetColorTexture(unpack(active and {.75,.20,.25,1} or {.35,.35,.38,1}))
+        arrow:SetVertexColor(unpack(active and {.9,.30,.34,1} or {.75,.75,.78,1}))
+    end
+    function f:SetMenuOpen(open)
+        self.menuOpen=open
+        paint()
+    end
     click:SetScript("OnClick",fn)
+    click:SetScript("OnEnter",paint)
+    click:SetScript("OnLeave",paint)
     W.SetControlTooltip(click,function()return caption.localeSource end,"打开菜单选择选项。")
-    local arrow=CreateFrame("Button",nil,f);arrow:SetSize(24,24)
-    W.SetControlTooltip(arrow,function()return caption.localeSource end,"打开菜单选择选项。")
-    arrow:SetPoint("TOPRIGHT",right,"TOPRIGHT",-16,-18);arrow:SetFrameLevel(click:GetFrameLevel()+1)
-    arrow:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-    arrow:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down")
-    arrow:SetDisabledTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Disabled")
-    arrow:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
-    arrow:SetScript("OnClick",fn)
+    paint()
     function f:SetMedia(value,path)
         if kind=="statusbar" and value=="原始材质" then value="默认" end
         local language=M:EffectiveLanguage()
@@ -221,12 +239,12 @@ local function CursorInside(frame,x,y)
     return left and right and bottom and top and x>=left*scale and x<=right*scale and y>=bottom*scale and y<=top*scale
 end
 function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName,options)
-    local p=CreateFrame("Frame",nil,M.editor.window,"BackdropTemplate")
+    local p=CreateFrame("Frame",nil,M.editor.window)
     p.controlPanelTextSize=M:ControlPanelFontSize(anchor)
     p.localeTransient=true
-    p:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",tile=true,tileSize=32,edgeSize=32,
-        insets={left=11,right=12,top=12,bottom=9}})
+    local skin=M.EditorInternals.DesignerSkin
+    skin.Rounded(p,5,0,"BACKGROUND",-2,{.35,.35,.38,1})
+    skin.Rounded(p,4,1,"BACKGROUND",-1,{.09,.09,.10,1})
     p:SetFrameStrata("TOOLTIP");p:SetFrameLevel(9100);p:SetClampedToScreen(true);p:EnableMouse(true)
     local rowHeight=24
     local height=math.min(#items*rowHeight+25,390,UIParent:GetHeight()*2/5)
@@ -285,35 +303,44 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName,option
     for i,item in ipairs(items) do
         local row=CreateFrame("Button",nil,body);row:SetSize(contentWidth,rowHeight);row:SetPoint("TOPLEFT",0,-(i-1)*rowHeight)
         row:EnableMouse(true);row:RegisterForClicks("LeftButtonUp")
-        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
-        local check=row:CreateTexture(nil,"OVERLAY");check:SetSize(16,16);check:SetPoint("LEFT",1,-1)
-        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check");check:SetShown(i==selectedIndex)
+        local selected=skin.Solid(row,"BACKGROUND",{.24,.16,.19,1})
+        selected:SetAllPoints()
+        selected:SetShown(i==selectedIndex)
+        local hover=skin.Solid(row,"HIGHLIGHT",{.32,.30,.31,.65})
+        hover:SetAllPoints()
+        local check=row:CreateTexture(nil,"OVERLAY")
+        check:SetSize(14,14)
+        check:SetPoint("RIGHT",-5,0)
+        check:SetTexture(M.ART.."UI\\Designer\\DropdownCheck.tga")
+        check:SetShown(i==selectedIndex)
         local path=item.path or item.preview
         if kind=="statusbar" then
             local bar=row:CreateTexture(nil,"ARTWORK");bar:SetHeight(16)
-            bar:SetPoint("LEFT",check,"RIGHT",1,0);bar:SetPoint("RIGHT",-1,0);bar:SetTexture(M:TextureFile(path))
+            bar:SetPoint("LEFT",5,0);bar:SetPoint("RIGHT",-23,0);bar:SetTexture(M:TextureFile(path))
         end
-        local labelAnchor=check
+        local labelAnchor=row
         if item.icon then
             labelAnchor=row:CreateTexture(nil,"ARTWORK")
-            labelAnchor:SetSize(20,20);labelAnchor:SetPoint("LEFT",check,"RIGHT",3,0)
+            labelAnchor:SetSize(20,20);labelAnchor:SetPoint("LEFT",4,0)
             labelAnchor:SetTexture(M:TextureFile(item.icon))
         end
         local text=row:CreateFontString(nil,"OVERLAY","GameFontWhite")
         M:BindText(text)
-        text:SetPoint("LEFT",labelAnchor,"RIGHT",kind=="statusbar"and 3 or 1,0)
-        text:SetPoint("RIGHT",row,"RIGHT",-2,0);M:SetLocaleLineHeight(text,rowHeight)
+        text:SetPoint("LEFT",labelAnchor,item.icon and "RIGHT" or "LEFT",6,0)
+        text:SetPoint("RIGHT",row,"RIGHT",-23,0);M:SetLocaleLineHeight(text,rowHeight)
         text:SetJustifyH("LEFT");text:SetJustifyV("MIDDLE");text:SetWordWrap(false)
         local font,size=text:GetFont()
         if kind=="font"and path then
             text.localePreviewFont=path;text.localePreviewSize=size;text.localePreviewFlags=""
         else text:SetFont(M:ResolveFontPath(font),size,"OUTLINE")end
         text:SetText(item.name)
+        if item.fontPath then text:SetFont(item.fontPath,size,"") end
         M:FitLocaleText(text,math.max(1,contentWidth-(item.icon and 47 or 24)),9)
         W.SetControlTooltip(row,item.name,item.tooltip or "选择此选项。")
         row:SetScript("OnClick",function()p:Hide();onSelect(item)end)
     end
     anchor.menu=p
+    if anchor.SetMenuOpen then anchor:SetMenuOpen(true) end
     if not (options and options.hover) then W.SetEditorKeyboard(p,true,true)end
     p:SetScript("OnKeyDown",function(self,key)
         if InCombatLockdown()then if key=="ESCAPE"then self:Hide()end;return end
@@ -323,7 +350,7 @@ function W.MediaMenu(anchor,items,kind,selectedPath,onSelect,selectedName,option
     p:SetScript("OnHide",function()
         M:ReleaseLocaleScope(p)
         if dismiss then dismiss:Hide()end
-        W.SetEditorKeyboard(p,false,true);if anchor.menu==p then anchor.menu=nil end
+        W.SetEditorKeyboard(p,false,true);if anchor.menu==p then anchor.menu=nil;if anchor.SetMenuOpen then anchor:SetMenuOpen(false)end end
     end)
     return p
 end
@@ -518,26 +545,31 @@ function W.Check(parent,text,fn)
     W.SetControlTooltip(b,function()return label.localeSource end,"勾选以启用此设置。")
     b:SetScript("OnClick",function(self)fn(self:GetChecked())end);return b
 end
-function W.Drop(parent,width,choices,fn)
-    local b=W.Button(parent,"",width,function(self)
-        if self.menu then self.menu:Hide();self.menu=nil;return end
-        local menu=W.Panel(self);menu.localeTransient=true;menu:SetFrameStrata("TOOLTIP");menu:SetFrameLevel(9000);menu:SetSize(width+15,#choices*23+12)
-        menu:SetScript("OnHide",function()M:ReleaseLocaleScope(menu)end)
-        menu:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-1);self.menu=menu
-        for i,c in ipairs(choices) do
-            local row=W.Button(menu,c[2],width-1,function() self.value=c[1];self:SetText(c[2]);menu:Hide();self.menu=nil;fn(c[1]) end)
-            W.SetControlTooltip(row,c[2],c[3] or "选择此选项。")
-            row:SetPoint("TOPLEFT",8,-6-(i-1)*23)
-        end
-        menu:SetScript("OnLeave",function(self)if not self:IsMouseOver() then self:Hide();b.menu=nil end end)
-    end)
-    function b:SetValue(value)
-        self.value=value
-        for _,c in ipairs(choices) do if c[1]==value then self:SetText(c[2]);return end end
-        self:SetText(tostring(value or ""))
+function W.Drop(parent,width,choices,fn,label)
+    local drop
+    local function Entries()
+        return type(choices)=="function" and choices() or choices
     end
-    b:SetScript("OnHide",function(self)if self.menu then self.menu:Hide();self.menu=nil end end)
-    return b
+    local function Open()
+        if drop.menu then drop.menu:Hide();return end
+        local items={}
+        for _,choice in ipairs(Entries()) do
+            items[#items+1]={name=choice[2],path=choice[1],tooltip=choice[3],fontPath=choice.fontPath}
+        end
+        W.MediaMenu(drop,items,"choice",drop.value,function(item)
+            drop:SetValue(item.path)
+            fn(item.path)
+        end)
+    end
+    drop=W.MediaSelect(parent,label or "选择此选项。",width,"choice",Open,true)
+    function drop:SetValue(value)
+        self.value=value
+        for _,choice in ipairs(Entries()) do
+            if choice[1]==value then self:SetMedia(choice[2]);return end
+        end
+        self:SetMedia(tostring(value or ""))
+    end
+    return drop
 end
 function W.TextureGrid(parent,width,choices,fn)
     local grid=CreateFrame("Frame",nil,parent)

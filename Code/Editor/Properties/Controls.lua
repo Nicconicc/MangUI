@@ -589,7 +589,7 @@ local function BuildProperties(e)
     e.castHeightSlider,e.castHeightLabel=CastSlider("施法条高度","castHeight","height",4,40)
     local function Drop(label,choices,fn,key)
         local t=W.Label(content,label);t:SetPoint("TOPLEFT",0,y-3)
-        local drop=W.Drop(content,propertyWidth,choices,fn);drop:SetPoint("TOPLEFT",0,y-22)
+        local drop=W.Drop(content,propertyWidth,choices,fn,label);drop:SetPoint("TOPLEFT",0,y-22)
         local kinds
         if label=="混合" then kinds=mediaKinds elseif label=="播放方式" then kinds=spriteKinds
         elseif label=="光环类型" then kinds={auras=true}

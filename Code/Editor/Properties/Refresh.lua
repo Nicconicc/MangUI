@@ -210,6 +210,9 @@ local function RefreshProperties(self)
         e.raidVoice:SetChecked(n.raidVoice~=false)
         e.raidText:SetChecked(n.raidText~=false)
         e.raidRoleFilter:SetChecked(n.raidRoleFilter==true)
+        e.raidScale.updating=true
+        e.raidScale:SetValue(M:ScaleDisplayValue(n))
+        e.raidScale.updating=false
         e.raidPanel:update(n)
     elseif n.compound=="bossTimeline" then
         for _,v in ipairs(M.BossTimeline.options) do
@@ -548,7 +551,7 @@ local function RefreshProperties(self)
             elseif n.compound=="combatNotices" then
                 visible=row.key=="scale" or row.key=="combatNoticeHold" or row.key=="combatSound"
             elseif n.compound=="raidAlerts" then
-                visible=row.key=="raidVoice" or row.key=="raidRoleFilter" or row.key=="raidPanel"
+                visible=row.key=="raidVoice" or row.key=="raidRoleFilter" or row.key=="raidScale" or row.key=="raidPanel"
             elseif n.compound=="bossTimeline" then
                 visible=row.key=="timelineScale" or (row.key~="scale" and e.timelineFields[row.key]~=nil)
             elseif n.compound=="targetThreat" then

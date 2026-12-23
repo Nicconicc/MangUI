@@ -46,12 +46,7 @@ function M:RefreshOtherSettings()
     local panel=self.general
     if not panel then return end
     local selected=self:EffectiveLanguage()
-    local caption="English"
-    for _,option in ipairs(self.languageOptions)do if option.code==selected then caption=option.label;break end end
-    UIDropDownMenu_SetSelectedValue(panel.language,selected)
-    UIDropDownMenu_SetText(panel.language,caption)
-    local dropdownText=panel.language.Text or _G[panel.language:GetName().."Text"]
-    if dropdownText then self:SetLocaleLineHeight(dropdownText,18);self:ApplyLocaleFont(dropdownText,caption,true);self:FitLocaleText(dropdownText,145,9) end
+    panel.language:SetValue(selected)
     panel.minimapCheck:SetChecked(not self.db.minimap.hide)
     panel.targetVisibilityCheck:SetChecked(self.db.hideWithoutTarget==true)
     panel.portrait3DCheck:SetChecked(self.db.portrait3D==true)
@@ -92,31 +87,21 @@ function M:OpenGeneral()
             frame:SetVerticalScroll(M.Clamp(offset,0,frame:GetVerticalScrollRange()))
         end)
         scroll:HookScript("OnVerticalScroll",function()
-            CloseDropDownMenus()
+            if panel.language and panel.language.menu then panel.language.menu:Hide() end
             if panel.globalFontSelect and panel.globalFontSelect.menu then panel.globalFontSelect.menu:Hide() end
         end)
         Section(content,"系统",0,104)
         local row=CreateFrame("Frame",nil,content);row:SetSize(560,62);row:SetPoint("TOPLEFT",16,-30)
         local caption=Label(row,"语言版本");caption:SetTextColor(unpack(Skin.text));caption:SetPoint("TOPLEFT",0,0)
-        local dropdown=CreateFrame("Frame","MangUIUFLanguageDropdown",row,"UIDropDownMenuTemplate")
-        dropdown:SetPoint("TOPLEFT",-15,-24);dropdown:SetSize(195,32)
-        if dropdown.Button then W.SetControlTooltip(dropdown.Button,"语言版本","打开菜单选择选项。")end
-        UIDropDownMenu_SetWidth(dropdown,165);UIDropDownMenu_JustifyText(dropdown,"RIGHT")
-        UIDropDownMenu_Initialize(dropdown,function()
+        local function languageChoices()
+            local choices={}
             for _,option in ipairs(M.languageOptions) do
-                local code=option.code
-                local info=UIDropDownMenu_CreateInfo();info.text=option.label
-                info.value=code;info.checked=M.db.language==code
-                info.tooltipTitle=option.label;info.tooltipText=M:T("选择此选项。")
-                info.tooltipOnButton=true;info.tooltipWhileEnabled=true
-                local fontName="MangUILanguageFont"..code
-                local optionFont=_G[fontName]or CreateFont(fontName)
-                optionFont:SetFont(M:LanguageFontPath(code),M:ClientInterfaceFontSize(12),"")
-                info.fontObject=optionFont
-                info.func=function()M:SetLanguage(code);CloseDropDownMenus()end
-                UIDropDownMenu_AddButton(info)
+                choices[#choices+1]={option.code,option.label,"选择此选项。",fontPath=M:LanguageFontPath(option.code)}
             end
-        end)
+            return choices
+        end
+        local dropdown=W.Drop(row,195,languageChoices,function(code)M:SetLanguage(code)end,"语言版本")
+        dropdown:SetPoint("TOPLEFT",0,-24)
         panel.language=dropdown
         local check=CreateFrame("CheckButton",nil,content,"UICheckButtonTemplate")
         check:SetSize(28,28);check:SetPoint("TOPLEFT",12,-92)
