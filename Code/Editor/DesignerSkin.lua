@@ -92,11 +92,22 @@ function UI.NavigationRow(row)
     row:SetNavigationHighlight(false,false)
 end
 
+function UI.ActionButtonSurface(button)
+    local fill=UI.Rounded(button,5,0,"BACKGROUND",0,{.13,.13,.14,1})
+    local accent=UI.Solid(button,"ARTWORK",UI.accent)
+    accent:SetWidth(3)
+    accent:SetPoint("TOPLEFT",0,-3)
+    accent:SetPoint("BOTTOMLEFT",0,3)
+    return function(enabled,hover)
+        UI.Tint(fill,enabled and (hover and {.24,.15,.18,1} or {.13,.13,.14,1}) or {.12,.12,.13,1})
+        accent:SetColorTexture(unpack(enabled and (hover and {1,.19,.25,1} or UI.accent) or {.32,.32,.34,1}))
+    end
+end
+
 function UI.Button(parent,text,width,height,fn,icon)
     local button=CreateFrame("Button",nil,parent)
     button:SetSize(width,height)
-    local border=UI.Rounded(button,6,0,"BACKGROUND",0,{.34,.35,.38,1})
-    local fill=UI.Rounded(button,5,1,"BACKGROUND",1,{.17,.17,.19,1})
+    local paintSurface=UI.ActionButtonSurface(button)
     local label=W.Label(button,text,14)
     label:SetPoint("CENTER",icon and 8 or 0,0)
     label:SetJustifyH("CENTER")
@@ -107,15 +118,17 @@ function UI.Button(parent,text,width,height,fn,icon)
         glyph:SetPoint("LEFT",14,0)
     end
     button:SetScript("OnClick",fn)
-    button:SetScript("OnEnter",function()
-        if not button:IsEnabled() then return end
-        UI.Tint(border,{.62,.35,.39,1})
-        UI.Tint(fill,{.23,.19,.21,1})
-    end)
-    button:SetScript("OnLeave",function()
-        UI.Tint(border,{.34,.35,.38,1})
-        UI.Tint(fill,{.17,.17,.19,1})
-    end)
+    local function Paint(self)
+        local enabled=self:IsEnabled()
+        paintSurface(enabled,enabled and self.actionHover)
+        label:SetTextColor(unpack(enabled and UI.text or UI.muted))
+    end
+    button:HookScript("OnEnter",function(self)self.actionHover=true;Paint(self)end)
+    button:HookScript("OnLeave",function(self)self.actionHover=false;Paint(self)end)
+    button:HookScript("OnShow",function(self)self.actionHover=self:IsMouseOver();Paint(self)end)
+    button:HookScript("OnEnable",Paint)
+    button:HookScript("OnDisable",Paint)
+    Paint(button)
     return button
 end
 

@@ -85,6 +85,20 @@ end
 function W.StyleButton(b)
     if b.panelButtonStyled then return b end
     b.panelButtonStyled=true;b.panelButtonHoverColor={1,1,1}
+    local paintSurface
+    if b:GetFontString() then
+        -- Retain the native button lettering and click behavior while
+        -- replacing the native bevel and state textures.
+        for _,region in ipairs({b:GetRegions()})do
+            if region:GetObjectType()=="Texture" then region:SetAlpha(0) end
+        end
+        if b.NineSlice then b.NineSlice:Hide() end
+        for _,method in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture","GetDisabledTexture"}) do
+            local texture=b[method] and b[method](b)
+            if texture then texture:SetAlpha(0) end
+        end
+        paintSurface=M.EditorInternals.DesignerSkin.ActionButtonSurface(b)
+    end
     local function CenterText(self)
         local text=self:GetFontString();if not text then return end
         text:ClearAllPoints();text:SetPoint("CENTER",self,"CENTER",self.panelButtonTextX or 0,self.panelButtonTextY or 0)
@@ -99,11 +113,15 @@ function W.StyleButton(b)
                 if region:GetObjectType()=="Texture" then region:SetDesaturated(not (hover or self.panelButtonFullColor)) end
             end
         end
-        TintRegions(self)
-        if self.NineSlice then TintRegions(self.NineSlice) end
+        if paintSurface then
+            paintSurface(self:IsEnabled(),hover)
+        else
+            TintRegions(self)
+            if self.NineSlice then TintRegions(self.NineSlice) end
+        end
         local text=self:GetFontString()
         if text then
-            local color=hover and self.panelButtonHoverColor or self.panelButtonNormalTextColor or {1,1,1}
+            local color=not self:IsEnabled() and {.54,.54,.56} or hover and self.panelButtonHoverColor or self.panelButtonNormalTextColor or {1,1,1}
             text:SetTextColor(color[1],color[2],color[3],1)
             CenterText(self)
             local rendered=self.localeRenderedText or self:GetText()
