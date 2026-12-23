@@ -104,6 +104,7 @@ function M:ApplyLive()
     if M.Packages.active.Frames then self:ApplyUIScale() end
     if not self.live then return end
     R.Apply(self.live,self.db.design)
+    if self.RaidAlerts and self.RaidAlerts.Apply then self.RaidAlerts.Apply() end
     if M.Packages.active.Utilities then self:RefreshTargetMouseShortcuts() end
     if self.BlizzardVisibility then self:BlizzardVisibility() end
 end

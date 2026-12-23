@@ -1,6 +1,8 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"团本监控","Raid alerts","Schlachtzugswarnungen","Alertes de raid","Avisos de banda","Avvisi incursione","Alertas de raide","Оповещения рейда","공격대 경보","團隊副本監控"},
+    {"按首领设置团本机制语音、屏幕文字和单条提示。","Configure voice, text and individual alerts for each raid boss.","Sprache, Text und einzelne Warnungen pro Boss einstellen.","Régler la voix, le texte et chaque alerte par boss.","Configura voz, texto y avisos por jefe.","Configura voce, testo e avvisi per ogni boss.","Configure voz, texto e avisos por chefe.","Настройте голос, текст и отдельные оповещения для каждого босса.","우두머리별 음성, 문구와 개별 알림을 설정합니다.","依首領設定團隊副本機制語音、螢幕文字和個別提示。"},
     {"深穴", "Barrow Deeps", "Höhlentiefen", "Profondeurs", "Profundidades", "Profondità", "Profundezas", "Глубины", "심연", "深穴"},
     {"海加尔峰", "Hyjal Summit", "Hyjalgipfel", "Sommet d’Hyjal", "Cima Hyjal", "Monte Hyjal", "Monte Hyjal", "Вершина Хиджала", "하이잘 정상", "海加爾峰"},
     {"奥妮克希亚的巢穴", "Onyxia’s Lair", "Onyxias Hort", "Repaire d’Onyxia", "Guarida de Onyxia", "Antro di Onyxia", "Covil da Onyxia", "Логово Ониксии", "오닉시아의 둥지", "奧妮克希亞的巢穴"},

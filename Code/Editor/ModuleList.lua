@@ -11,6 +11,7 @@ local MainPreviewSelection=private.MainPreviewSelection
 local SetSelection=private.SetSelection
 local powerIcon=M.ART.."UI\\ModulePower.blp"
 local moduleNames={
+    raidAlerts="团本监控",
     bossTimeline="首领预警监控",
     playerSkillMonitor="职业技能监控1",
     playerSkillMonitor2="职业技能监控2",
@@ -26,6 +27,7 @@ local function ModuleName(node)
 end
 private.ModuleName=ModuleName
 local moduleTips={
+    raidAlerts="按首领设置团本机制语音、屏幕文字和单条提示。",
     mainComposite="配置玩家与目标的头像、生命、资源、姓名和光环等主要界面元素。",
     wa8d650f8d3a="显示玩家施法与引导进度，可调整施法条的位置、文字和外观。",
     petComposite="显示宠物头像、生命和资源，并可自定义追踪宠物增益。",

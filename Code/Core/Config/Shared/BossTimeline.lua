@@ -17,9 +17,29 @@ T.options={
     {"timelineCount","显示施放次数",true},
     {"timelineReverse","反向位置",false},
 }
-if select(4,GetBuildInfo())==16001 then
-    table.insert(T.options,{"raidVoice","团本机制语音",true})
-    table.insert(T.options,{"raidText","团本屏幕提示",true})
+local forever=select(4,GetBuildInfo())==16001
+if forever then M.moduleIDs.raidAlerts=true end
+local function ensureRaidAlerts(design)
+    local timeline,raid
+    for _,n in ipairs(design.nodes) do
+        if n.id=="bossTimeline" then timeline=n elseif n.id=="raidAlerts" then raid=n end
+    end
+    if not timeline then return end
+    if not raid then
+        raid={id="raidAlerts",compound="raidAlerts",kind="group",label="团本监控",
+            point="CENTER",anchor="CENTER",scope="player",unit="player",x=0,y=0,
+            width=660,height=58,scale=1,alpha=1,locked=true,layer=904,rules={},conditions={},
+            enabled=timeline.enabled~=false}
+        design.nodes[#design.nodes+1]=raid
+    end
+    -- Existing independent settings take priority over legacy values.
+    for _,key in ipairs({"raidVoice","raidText","raidMuted"}) do
+        if raid[key]==nil then raid[key]=timeline[key] end
+        timeline[key]=nil
+    end
+    raid.raidVoice=raid.raidVoice~=false
+    raid.raidText=raid.raidText~=false
+    if type(raid.raidMuted)~="table" then raid.raidMuted={} end
 end
 local function normalize(g)
     for _,v in ipairs(T.options) do
@@ -66,6 +86,7 @@ function M:EnsureBossTimeline(design)
             design.nodes[#design.nodes+1]=n
         end
     end
+    if forever then ensureRaidAlerts(design) end
     T.SyncNodes(design)
 end
 M:EnsureBossTimeline(M.defaults)

@@ -105,6 +105,7 @@ local function BuildProperties(e)
     e.chatTextLabels=W.Check(content,"文本显示",function(enabled)Change("textLabels",enabled)end)
     Row(32,{{e.chatTextLabels,-4,0}},{},"chatTextLabels");y=y-32
     if M.Packages.active.Boss then y=private.TimelineControls(e,content,Row,Field,masks,propertyWidth,y) end
+    if private.RaidControls then y=private.RaidControls(e,content,Row,y) end
     if M.Packages.active.Monitors then y=private.ThreatControls(e,content,Row,Field,masks,propertyWidth,y) end
     if M.Packages.active.Utilities then y=private.ChatControls(e,content,Row,Field,masks,propertyWidth,y) end
     if M.Packages.active.Monitors then y=private.BlacklistControls(e,content,Row,Field,masks,propertyWidth,y) end

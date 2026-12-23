@@ -245,6 +245,7 @@ function M:FitPreview()
     minx,miny,maxx,maxy=minx or -100,miny or -100,maxx or 100,maxy or 100
     e.fit=UIParent:GetEffectiveScale()/math.max(.001,e.canvas:GetEffectiveScale())
     local selected=Selected()
+    if PreviewModuleID(selected)=="raidAlerts" then minx,miny,maxx,maxy=-220,-28,220,28 end
     if PreviewModuleID(selected)=="targetDistance"then
         minx,miny,maxx,maxy=M.TargetDistance.PreviewBounds(geo)
     end
@@ -433,6 +434,7 @@ function M:RefreshEditor(unchanged)
     e.view.previewScope=focusID or e.scope
     R.Apply(e.view,self.db.design,unchanged==true)
     if e.mainPreview or HasDedicatedPreview(selected) or not e.fit or e.refit then self:FitPreview();e.refit=false end
+    if e.raidPanel then e.raidPanel:preview(module=="raidAlerts") end
     private.RefreshChatToggles(e,chatPreview and selected)
     private.RefreshSkillButtons(e,HasIconEditor(selected) and selected)
     if e.previewXYIcon then
