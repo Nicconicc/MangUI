@@ -87,6 +87,7 @@ local function CleanNodes(nodes)
     fields.raidMuted={table=true}
     fields.raidVoice={boolean=true}
     fields.raidText={boolean=true}
+    fields.raidRoleFilter={boolean=true}
     fields.timelineGlowColor={table=true}
     fields.barBackgroundColor={table=true};fields.shakeEnabled={boolean=true}
     fields.minimalTargetHidden={boolean=true};fields.minimalTargetHoverOnly={boolean=true}

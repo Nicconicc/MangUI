@@ -43,6 +43,7 @@ local function ensureRaidAlerts(design)
     end
     raid.raidVoice=raid.raidVoice~=false
     raid.raidText=raid.raidText~=false
+    raid.raidRoleFilter=raid.raidRoleFilter==true
     if type(raid.raidMuted)~="table" then raid.raidMuted={} end
 end
 local function normalize(g)
