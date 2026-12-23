@@ -53,6 +53,7 @@ local function CleanNodes(nodes)
     M:EnsureCenterClassification({nodes=nodes})
     M:EnsureThirdResource({nodes=nodes})
     if M.EnsurePetBuffs then M:EnsurePetBuffs({nodes=nodes}) end
+    M:EnsureTotDebuffs({nodes=nodes})
     if M.EnsureCooldownModule then M:EnsureCooldownModule({nodes=nodes}) end
     if M.EnsurePlayerSkillMonitor then M:EnsurePlayerSkillMonitor({nodes=nodes}) end
     if M.EnsureCommonItems then M:EnsureCommonItems({nodes=nodes})end

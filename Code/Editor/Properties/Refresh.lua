@@ -328,6 +328,15 @@ local function RefreshProperties(self)
         e.avatarXSlider:SetValue(M.Clamp(avatar and (avatar.x or minimum) or minimum,minimum,maximum))
         e.avatarXSlider.updating=false
         if n.compound=="totComposite" then
+            local debuffs=M.byID.totDebuffs
+            if debuffs and e.totDebuffFields then
+                for field,slider in pairs(e.totDebuffFields) do
+                    slider.updating=true
+                    slider:SetValue(debuffs[field])
+                    slider.updating=false
+                end
+                e.totDebuffHidden:SetChecked(debuffs.enabled==false)
+            end
             local hp=CompositePart(n,"totHP")
             if hp then
                 e.totHPYSlider.updating=true
@@ -510,7 +519,7 @@ local function RefreshProperties(self)
                     or row.key=="nameX" or row.key=="nameY" or row.key=="nameFont" or row.key=="nameSize"
                     or (n.compound=="petComposite" and (row.key=="petNameEnabled" or row.key=="petPowerHidden"
                         or row.key=="petBuffTitle" or (row.key and row.key:match("^petBuff%d$"))))
-                    or (n.compound=="totComposite" and row.key=="totHPY")
+                    or (n.compound=="totComposite" and (row.key=="totHPY" or (row.key and row.key:match("^totDebuff"))))
                     or (n.compound=="focusComposite" and (row.key=="castX" or row.key=="castY"
                         or row.key=="castWidth" or row.key=="castHeight" or row.key=="focusPortraitOnly"))
             elseif IsCastGroup(n) then

@@ -404,7 +404,9 @@ function M:StartLive()
             elseif event=="PLAYER_FOCUS_CHANGED" then R.InvalidateAuras(M.live,"focus")
             elseif event=="UNIT_PET" and unit=="player" then R.InvalidateAuras(M.live,"pet")
             elseif event=="UNIT_TARGET" then
-                if unit=="target" then R.InvalidateAuras(M.live,"targettarget")
+                if unit=="target" then
+                    view.totAuraTargetGeneration=(view.totAuraTargetGeneration or 0)+1
+                    R.InvalidateAuras(M.live,"targettarget")
                 elseif unit=="player" then R.InvalidateAuras(M.live,"target");R.InvalidateAuras(M.live,"targettarget") end
             elseif (event=="UNIT_ENTERED_VEHICLE" or event=="UNIT_EXITED_VEHICLE") and (unit=="player" or unit=="vehicle") then R.InvalidateAuras(M.live,"player") end
         end

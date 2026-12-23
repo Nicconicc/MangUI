@@ -170,6 +170,7 @@ function M:InitStore()
         if id=="playerHPFlash1" or id=="targetHPFlash" then table.remove(db.design.nodes,i) end
     end
     if self.EnsurePetBuffs then self:EnsurePetBuffs(db.design) end
+    self:EnsureTotDebuffs(db.design)
     if self.EnsureCooldownModule then self:EnsureCooldownModule(db.design) end
     if self.EnsurePlayerSkillMonitor then self:EnsurePlayerSkillMonitor(db.design) end
     if self.EnsureCommonItems then self:EnsureCommonItems(db.design)end
@@ -240,6 +241,7 @@ function M:InitStore()
         db.moduleDefaultsRevision=self.defaultsRevision
     end
     if self.EnsurePetBuffs then self:EnsurePetBuffs(db.moduleDefaults) end
+    self:EnsureTotDebuffs(db.moduleDefaults)
     if self.EnsureCooldownModule then self:EnsureCooldownModule(db.moduleDefaults) end
     if self.EnsurePlayerSkillMonitor then self:EnsurePlayerSkillMonitor(db.moduleDefaults) end
     if self.EnsureCommonItems then self:EnsureCommonItems(db.moduleDefaults)end
