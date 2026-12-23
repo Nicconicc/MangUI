@@ -2,6 +2,7 @@ local _,M=...
 local W,R=M.Widgets,M.Renderer
 local unpack=unpack or table.unpack
 local private=M.EditorInternals
+local Skin=private.DesignerSkin
 local moduleGroupColors=private.moduleGroupColors
 local RoundOffset=private.RoundOffset
 local Selected=private.Selected
@@ -36,7 +37,7 @@ function M:OpenDesigner()
     local e={rows={},scope="all",panX=0,panY=0};self.editor=e
     e.groupColors={}
     for index,color in ipairs(moduleGroupColors) do e.groupColors[index]={index=index,color={unpack(color)}} end
-    local f=CreateFrame("Frame","MangUIUFOptions",UIParent,"PortraitFrameTemplate");e.window=f
+    local f=CreateFrame("Frame","MangUIUFOptions",UIParent);e.window=f
     f:Hide()
     f:SetSize(820,760);f:SetScale(math.min(1,(UIParent:GetWidth()-40)/820,(UIParent:GetHeight()-40)/760));f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG");f:SetFrameLevel(100);f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag("LeftButton");f:SetClampedToScreen(false)
@@ -46,38 +47,7 @@ function M:OpenDesigner()
         if stack then stack:Register(self) end
     end)
     f:SetScript("OnDragStart",function(self)self:StartMoving()end);f:SetScript("OnDragStop",function(self)self:StopMovingOrSizing()end)
-    if f.Bg then f.Bg:SetColorTexture(.12,.12,.13,.8) end
-    local frameName=f.GetName and f:GetName() or "MangUIUFOptions"
-    local nativeTitle=f.TitleText or (f.TitleContainer and f.TitleContainer.TitleText) or _G[frameName.."TitleText"]
-    if not nativeTitle then
-        nativeTitle=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-        nativeTitle:SetPoint("TOP",0,-5)
-    end
-    nativeTitle:SetText(self.optionsTitle);nativeTitle:SetTextColor(1,.82,0)
-    local portrait=f.Portrait or _G[frameName.."Portrait"] or (f.PortraitContainer and f.PortraitContainer.portrait) or f.portrait
-    if portrait then
-        -- Keep each native template's opening. Titan's legacy ring uses the
-        -- existing alignment confirmed in that client.
-        if M.Compat.interface==38001 and not f.PortraitContainer then
-            portrait:ClearAllPoints()
-            portrait:SetPoint("TOPLEFT",f,"TOPLEFT",-10,11)
-        end
-        local parent=portrait:GetParent()
-        local opening=(f.PortraitContainer and f.PortraitContainer.CircleMask) or f.CircleMask or portrait
-        local background=parent:CreateTexture(nil,"OVERLAY",nil,-2)
-        background:SetAllPoints(opening);background:SetColorTexture(27/255,25/255,26/255,1)
-        local logo=parent:CreateTexture(nil,"OVERLAY",nil,-1)
-        -- Show only the central medallion in the native portrait opening.
-        logo:SetTexture(M:TextureFile("Interface\\AddOns\\MangUI\\Assets\\UI\\SettingsMedallion.png"));logo:SetTexCoord(.22,.78,.215,.775)
-        logo:SetAllPoints(background)
-        local mask=parent:CreateMaskTexture()
-        mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask","CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
-        mask:SetAllPoints(background);background:AddMaskTexture(mask);logo:AddMaskTexture(mask)
-        portrait:Hide()
-        e.logo,e.logoBackground,e.logoMask=logo,background,mask
-    end
-    local nativeClose=f.CloseButton or _G[frameName.."CloseButton"]
-    if nativeClose then nativeClose:SetScript("OnClick",function()f:Hide()end) end
+    Skin.Window(e)
     UISpecialFrames=UISpecialFrames or {};table.insert(UISpecialFrames,"MangUIUFOptions")
     M.FooterLinks.Attach(e)
     M.ReleaseNotes.Attach(f)
@@ -122,40 +92,34 @@ function M:OpenDesigner()
         e.left:Hide();e.canvas:Hide();e.right:Hide()
         e.modePanel:Show();RefreshMode()
     end
-    e.modeTab=W.Tab(f,"总览",Overview)
-    e.modeTab:SetPoint("TOPLEFT",72,-36);e.modeTab:SetActive(false)
+    e.modeTab=Skin.Tab(f,"总览","overview",Overview)
+    e.modeTab:SetPoint("TOPLEFT",58,-34);e.modeTab:SetActive(false)
     local previous,tabCount=e.modeTab,2
     local function AddTab(group,index)
-        local tab=W.Tab(f,group.label,function()ShowSection(group,index)end)
-        tab:SetPoint("LEFT",previous,"RIGHT",3,0)
+        local tab=Skin.Tab(f,group.label,group.key,function()ShowSection(group,index)end)
+        tab:SetPoint("LEFT",previous,"RIGHT",0,0)
         tabCount=tabCount+1;previous=tab;e.tabs[group.key]=tab
     end
     for index,group in ipairs(P.groups) do
         if P.active[group.key] then AddTab(group,index) end
     end
-    e.modePanel=W.Panel(f)
+    e.modePanel=CreateFrame("Frame",nil,f)
     e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,49)
+    Skin.Rounded(e.modePanel,6,0,"BACKGROUND",0,Skin.panel)
     local function ModeCard(mode,label,description)
         if not P.active.Frames then
             label=mode=="standard" and "标准布局" or "极简布局"
             description=M:SettingTooltip(label)
         end
         local card=CreateFrame("Button",nil,e.modePanel)
-        card:SetSize(374,166);card:SetShown(next(e.tabs)~=nil)
+        card:SetSize(367,160);card:SetShown(next(e.tabs)~=nil)
         card:RegisterForClicks("LeftButtonUp")
-        W.SetControlTooltip(card,label,description)
-        local border=card:CreateTexture(nil,"BACKGROUND")
-        border:SetAllPoints(card)
-        local content=card:CreateTexture(nil,"BACKGROUND",nil,1)
-        content:SetPoint("TOPLEFT",card,"TOPLEFT",2,-2)
-        content:SetPoint("BOTTOMRIGHT",card,"BOTTOMRIGHT",-2,2)
-        content:SetColorTexture(.095,.105,.125,1)
-        local canvas=W.Panel(card);card.previewCanvas=canvas
-        canvas:SetPoint("TOPLEFT",card,"TOPLEFT",3,-3)
-        canvas:SetPoint("TOPRIGHT",card,"TOPRIGHT",-3,-3)
-        canvas:SetHeight(160)
-        canvas:SetBackdropColor(.035,.04,.05,.6)
-        canvas:SetBackdropBorderColor(.34,.34,.36,.9)
+        local border=Skin.Rounded(card,8,0,"BACKGROUND",0,{.31,.32,.35,1})
+        Skin.Rounded(card,7,1,"BACKGROUND",1,{.101,.103,.116,1})
+        local canvas=CreateFrame("Frame",nil,card);card.previewCanvas=canvas
+        canvas:SetPoint("TOPLEFT",card,"TOPLEFT",12,-40)
+        canvas:SetPoint("BOTTOMRIGHT",card,"BOTTOMRIGHT",-12,12)
+        Skin.Rounded(canvas,4,0,"BACKGROUND",0,{.066,.068,.08,1})
         canvas:EnableMouse(false)
         local grid=CreateFrame("Frame",nil,canvas)
         grid:SetPoint("TOPLEFT",canvas,"TOPLEFT",5,-5)
@@ -169,7 +133,7 @@ function M:OpenDesigner()
         art:SetAllPoints(canvas);art:SetFrameLevel(grid:GetFrameLevel()+1)
         art:EnableMouse(false)
         local stage=CreateFrame("Frame",nil,canvas)
-        stage:SetPoint("CENTER",canvas,"CENTER",0,-8)
+        stage:SetPoint("CENTER",canvas,"CENTER",0,0)
         stage:SetFrameLevel(grid:GetFrameLevel()+1)
         stage:EnableMouse(false);canvas:SetClipsChildren(true)
         BindPreviewWheel(canvas,canvas,gridView,function()
@@ -208,28 +172,26 @@ function M:OpenDesigner()
         end)
         art:Show()
         if not P.active.Frames then
-            local text=W.Label(canvas,mode=="standard" and "01" or "02",42)
-            text:SetPoint("CENTER");text:SetTextColor(.88,.7,.36)
+            local text=W.Label(canvas,"未加载",13)
+            text:SetPoint("CENTER");text:SetTextColor(unpack(Skin.muted))
         end
-        local caption=W.Label(art,label,16)
-        caption:SetPoint("TOPLEFT",12,-6)
-        M:FitLocaleText(caption,286,11)
-        local check=art:CreateTexture(nil,"OVERLAY")
-        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        check:SetSize(32,32)
-        check:SetPoint("TOPRIGHT",-2,0)
+        local caption=W.Label(card,label,16)
+        caption:SetPoint("TOPLEFT",14,-11)
+        M:FitLocaleText(caption,305,11)
+        local marker=CreateFrame("Frame",nil,card)
+        marker:SetSize(15,15)
+        marker:SetPoint("TOPRIGHT",-14,-12)
+        local ring=Skin.Rounded(marker,7.5,0,"BACKGROUND",0,{.45,.46,.50,1})
+        Skin.Rounded(marker,6,1.5,"BACKGROUND",1,{.10,.10,.11,1})
+        local dot=CreateFrame("Frame",nil,marker)
+        dot:SetSize(7,7)
+        dot:SetPoint("CENTER")
+        Skin.Rounded(dot,3.5,0,"BACKGROUND",0,{.99,.83,.85,1})
         local function Update(self)
-            if self.current then
-                border:SetColorTexture(.86,.64,.24,1)
-                caption:SetTextColor(1,.83,.45)
-            elseif self.hovering then
-                border:SetColorTexture(.66,.72,.79,1)
-                caption:SetTextColor(1,1,1)
-            else
-                border:SetColorTexture(.28,.32,.38,1)
-                caption:SetTextColor(.84,.87,.92)
-            end
-            check:SetShown(self.current==true)
+            Skin.Tint(border,self.current and Skin.accent or self.hovering and {.53,.45,.48,1} or {.31,.32,.35,1})
+            Skin.Tint(ring,self.current and Skin.accent or {.45,.46,.50,1})
+            caption:SetTextColor(unpack(Skin.text))
+            dot:SetShown(self.current==true)
         end
         function card:SetCurrent(current) self.current=current;Update(self) end
         card:SetScript("OnEnter",function(self) self.hovering=true;Update(self) end)
@@ -237,18 +199,19 @@ function M:OpenDesigner()
         card:SetScript("OnClick",function()
             M.DisplayModes.Switch(mode);RefreshMode()
         end)
+        W.SetControlTooltip(card,label,description)
         return card
     end
     e.standardMode=ModeCard("standard","标准模式",
         "同时查看玩家和目标的详细信息，适合地下城、团队副本或需要密切关注目标的战斗。")
     e.minimalMode=ModeCard("minimal","极简模式",
         "只保留玩家生命、能量和职业资源，目标信息看姓名板，适合野外任务、练级和探索。")
-    e.standardMode:SetPoint("TOPRIGHT",e.modePanel,"TOP",-8,-40)
-    e.minimalMode:SetPoint("TOPLEFT",e.modePanel,"TOP",8,-40)
+    e.standardMode:SetPoint("TOPRIGHT",e.modePanel,"TOP",-8,-49)
+    e.minimalMode:SetPoint("TOPLEFT",e.modePanel,"TOP",8,-49)
     e.modePanel:Hide()
-    e.generalTab=W.Tab(f,"其他",function()M:OpenGeneral()end);e.generalTab:SetPoint("LEFT",previous,"RIGHT",3,0)
-    local width=math.min(135,math.floor(684/tabCount)-3)
-    local function Fit(tab) tab:SetWidth(width);M:FitLocaleText(tab.label,width-12,9) end
+    e.generalTab=Skin.Tab(f,"其他","general",function()M:OpenGeneral()end);e.generalTab:SetPoint("LEFT",previous,"RIGHT",0,0)
+    local width=math.min(135,math.floor(700/tabCount))
+    local function Fit(tab) tab:SetWidth(width);M:FitLocaleText(tab.label,width-45,9) end
     Fit(e.modeTab);Fit(e.generalTab)
     for _,tab in pairs(e.tabs) do Fit(tab) end
     e.left=W.Panel(f);e.left:SetPoint("TOPLEFT",14,-61);e.left:SetPoint("BOTTOMLEFT",14,49);e.left:SetWidth(245)
