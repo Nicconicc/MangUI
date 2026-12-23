@@ -28,7 +28,7 @@ local function ensureRaidAlerts(design)
     if not raid then
         raid={id="raidAlerts",compound="raidAlerts",kind="group",label="团本监控",
             point="CENTER",anchor="CENTER",scope="player",unit="player",x=0,y=0,
-            width=660,height=58,scale=1,alpha=1,locked=true,layer=904,rules={},conditions={},
+            width=660,height=100,scale=1,alpha=1,locked=true,layer=904,rules={},conditions={},
             enabled=timeline.enabled~=false}
         design.nodes[#design.nodes+1]=raid
     end
@@ -41,6 +41,7 @@ local function ensureRaidAlerts(design)
         if (raid.x or 0)==0 and (raid.y or 0)==0 then raid.y=174 end
         raid.raidPositionRevision=1
     end
+    raid.width,raid.height=660,100
     raid.raidVoice=raid.raidVoice~=false
     raid.raidText=raid.raidText~=false
     raid.raidRoleFilter=raid.raidRoleFilter==true

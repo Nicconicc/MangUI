@@ -245,7 +245,7 @@ function M:FitPreview()
     minx,miny,maxx,maxy=minx or -100,miny or -100,maxx or 100,maxy or 100
     e.fit=UIParent:GetEffectiveScale()/math.max(.001,e.canvas:GetEffectiveScale())
     local selected=Selected()
-    if PreviewModuleID(selected)=="raidAlerts" then minx,miny,maxx,maxy=-220,-28,220,28 end
+    if PreviewModuleID(selected)=="raidAlerts" then minx,miny,maxx,maxy=-220,-34,220,34 end
     if PreviewModuleID(selected)=="targetDistance"then
         minx,miny,maxx,maxy=M.TargetDistance.PreviewBounds(geo)
     end
