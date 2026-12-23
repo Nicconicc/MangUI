@@ -487,7 +487,7 @@ function W.SpinBox(parent,width,minimum,maximum,step,arrowsOnly)
         handle=CreateFrame("Frame",nil,edit);handle:EnableMouse(true)
         handle:SetSize(28,28);handle:SetPoint("CENTER",progress,"RIGHT",0,0)
         highlight=handle:CreateTexture(nil,"ARTWORK")
-        highlight:SetSize(2,14);highlight:SetPoint("CENTER")
+        highlight:SetSize(6,14);highlight:SetPoint("CENTER")
         highlight:SetColorTexture(1,1,1,1)
         handle:Hide()
     end
