@@ -14,7 +14,7 @@ local labels={
     {"地下城尾王击败","Final dungeon boss defeated","Letzter Dungeonboss besiegt","Boss final du donjon vaincu","Jefe final de mazmorra derrotado","Boss finale della spedizione sconfitto","Chefe final da masmorra derrotado","Последний босс подземелья повержен","던전 최종 우두머리 처치","地城尾王擊敗"},
     {"%s已就绪","%s ready","%s bereit","%s disponible","%s disponible","%s pronto","%s disponível","%s: готово","%s 사용 가능","%s已就緒"},
     {"获得%s","Gained %s","%s erhalten","%s reçu","Recibes %s","Hai ottenuto %s","Você recebeu %s","Получено: %s","%s 획득","獲得%s"},
-    {"客户端没有可用的朗读语音。","The client has no speech voice available.","Im Client ist keine Vorlesestimme verfügbar.","Le client ne dispose d’aucune voix de lecture.","El cliente no tiene una voz de lectura disponible.","Il client non dispone di una voce di lettura.","O cliente não tem uma voz de leitura disponível.","В клиенте нет доступного голоса для чтения.","클라이언트에 사용할 수 있는 읽기 음성이 없습니다.","用戶端沒有可用的朗讀語音。"},
+    {"本地语音播放失败。","Local voice playback failed.","Lokale Sprachwiedergabe fehlgeschlagen.","Échec de la lecture audio locale.","Error al reproducir el audio local.","Riproduzione della voce locale non riuscita.","Falha na reprodução do áudio local.","Не удалось воспроизвести локальную озвучку.","로컬 음성 재생에 실패했습니다.","本機語音播放失敗。"},
     {"愈合祷言","Prayer of Mending","Gebet der Besserung","Prière de guérison","Rezo de alivio","Preghiera di Guarigione","Prece da Recomposição","Молитва восстановления","회복의 기원","癒合禱言"},
     {"坦克","Tank","Tank","Tank","Tanque","Difensore","Tanque","Танк","방어 담당","坦克"},
     {"治疗","Healer","Heiler","Soigneur","Sanador","Guaritore","Curador","Лекарь","치유 담당","治療"},

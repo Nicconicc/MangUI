@@ -67,6 +67,7 @@ function M:OpenDesigner()
         if e.overlap then e.overlap:Hide() end
         if group.key=="ClassVoice" then
             e.section=group.key
+            e.sectionIndex=index
             Activate(group.key)
             e.left:Hide();e.canvas:Hide();e.right:Hide()
             M.ClassVoice.Open(e)

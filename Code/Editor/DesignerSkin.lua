@@ -70,6 +70,25 @@ function UI.Card(parent,preview)
     return frame
 end
 
+function UI.NavigationRow(row)
+    row.bg=UI.Solid(row,"BACKGROUND",{.24,.16,.19,1})
+    row.bg:SetAllPoints()
+    row.selectionMark=UI.Solid(row,"ARTWORK",UI.accent)
+    row.selectionMark:SetSize(2,16)
+    row.selectionMark:SetPoint("LEFT",1,0)
+    row.divider=UI.Solid(row,"BORDER",{.31,.31,.34,.42})
+    row.divider:SetHeight(1)
+    row.divider:SetPoint("BOTTOMLEFT",4,0)
+    row.divider:SetPoint("BOTTOMRIGHT",-4,0)
+    function row:SetNavigationHighlight(selected,hovered)
+        self.bg:SetShown(selected or hovered)
+        self.selectionMark:SetShown(selected)
+        if selected then self.bg:SetColorTexture(.24,.16,.19,1)
+        else self.bg:SetColorTexture(.18,.18,.21,1) end
+    end
+    row:SetNavigationHighlight(false,false)
+end
+
 function UI.Button(parent,text,width,height,fn,icon)
     local button=CreateFrame("Button",nil,parent)
     button:SetSize(width,height)

@@ -166,23 +166,11 @@ function M:RefreshTree()
         local row=e.rows[i]
         if not row then
             row=CreateFrame("Button",nil,e.treeContent);row:SetSize(211,24)
-            local skin=private.DesignerSkin
-            row.bg=skin.Solid(row,"BACKGROUND",{.24,.16,.19,1})
-            row.bg:SetAllPoints()
-            row.selectionMark=skin.Solid(row,"ARTWORK",skin.accent)
-            row.selectionMark:SetSize(2,16)
-            row.selectionMark:SetPoint("LEFT",1,0)
-            row.divider=skin.Solid(row,"BORDER",{.31,.31,.34,.42})
-            row.divider:SetHeight(1)
-            row.divider:SetPoint("BOTTOMLEFT",4,0)
-            row.divider:SetPoint("BOTTOMRIGHT",-4,0)
+            private.DesignerSkin.NavigationRow(row)
             function row:RefreshHighlight()
                 local selected=self.node and (M.selection==self.node.id or (M.multi and M.multi[self.node.id])
                     or (self.node.id=="mainComposite" and MainPreviewSelection(Selected())))
-                self.bg:SetShown(selected or self.hovered)
-                self.selectionMark:SetShown(selected)
-                if selected then self.bg:SetColorTexture(.24,.16,.19,1)
-                else self.bg:SetColorTexture(.18,.18,.21,1) end
+                self:SetNavigationHighlight(selected,self.hovered)
             end
             row.statusIcon=row:CreateTexture(nil,"OVERLAY");row.statusIcon:SetSize(19.2,19.2);row.statusIcon:SetPoint("LEFT",4.4,0)
             row.statusIcon:SetAtlas("UI-HUD-MicroMenu-Communities-Icon-Notification",false)
