@@ -193,6 +193,24 @@ local function CleanModeLayouts(layouts,nodes)
     end
     return result
 end
+local function CleanClassVoice(settings)
+    if type(settings)~="table" then return end
+    local cleaned={enabled=settings.enabled~=false,rules={}}
+    if type(settings.rules)=="table" then
+        local total=0
+        for key,value in pairs(settings.rules) do
+            if type(key)=="string" and #key<24 and type(value)=="boolean"
+                and (key=="raid" or key=="dungeon" or key:match("^cast:%d+$")
+                    or key:match("^ready:%d+$") or key:match("^aura:%d+$")) then
+                cleaned.rules[key]=value
+                total=total+1
+                if total>256 then return end
+            end
+        end
+    end
+    return cleaned
+end
+
 local function CleanConfig(config,nested)
     if type(config)~="table" or (not nested and not ValidTree(config,{},0,{count=0})) then return end
     if config.format~=1 or config.schema~=82 then return end
@@ -292,7 +310,7 @@ local function CleanConfig(config,nested)
         otherMonitorEquipmentEntries=config.otherMonitorEquipmentEntries and M.Copy(config.otherMonitorEquipmentEntries),
         displayMode=config.displayMode=="minimal" and "minimal" or "standard",
         modeLayouts=not inactiveDesign and CleanModeLayouts(config.modeLayouts,nodes) or nil,
-        inactiveDesign=inactiveDesign,attackVoiceID=config.attackVoiceID,
+        inactiveDesign=inactiveDesign,attackVoiceID=config.attackVoiceID,classVoice=CleanClassVoice(config.classVoice),
         design={nodes=nodes},moduleDefaults={nodes=defaults}}
 end
 local function CleanSkillConfig(config)
@@ -372,7 +390,7 @@ function M:ExportConfigString()
             raidVulnerabilityUnified=self.db.raidVulnerabilityUnified==true,
             raidVulnerabilityShared=self.db.raidVulnerabilityShared,raidVulnerabilityByClass=self.db.raidVulnerabilityByClass,raidVulnerabilityClass=self.db.raidVulnerabilityClass,
             otherMonitorEquipmentOverrides=self.db.otherMonitorEquipmentOverrides,
-            displayMode=self.db.displayMode,inactiveDesign=inactive,attackVoiceID=self.AttackVoice.SelectedVoice(),
+            displayMode=self.db.displayMode,inactiveDesign=inactive,attackVoiceID=self.AttackVoice.SelectedVoice(),classVoice=self.db.classVoice,
             design=self.db.design,moduleDefaults=self.db.moduleDefaults})
         if not config then return end
         local payload=serializer:Serialize(config)
@@ -428,6 +446,7 @@ function M:ApplyConfigString(input)
     self.PlayerSkillMonitor.profileBindings={}
     if self.EditorUndo then self.EditorUndo.Clear() end
     if config.attackVoiceID then self.AttackVoice.StoreVoice(config.attackVoiceID) end
+    if config.classVoice then self.db.classVoice=config.classVoice end
     if config.inactiveDesign and config.inactiveDesign.characterMonitors then
         local recovered={}
         config.characterMonitors=config.characterMonitors or {}

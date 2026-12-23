@@ -1,6 +1,21 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"职业语音","Class Voice","Klassenansagen","Voix de classe","Voz de clase","Voce di classe","Voz de classe","Озвучка класса","직업 음성","職業語音"},
+    {"通用语音提示","General voice alerts","Allgemeine Ansagen","Alertes vocales générales","Avisos de voz generales","Avvisi vocali generali","Alertas de voz gerais","Общие голосовые оповещения","공통 음성 알림","通用語音提示"},
+    {"职业语音提示","Class voice alerts","Klassenbezogene Ansagen","Alertes vocales de classe","Avisos de voz de clase","Avvisi vocali di classe","Alertas de voz de classe","Голосовые оповещения класса","직업별 음성 알림","職業語音提示"},
+    {"选择职业","Choose class","Klasse wählen","Choisir la classe","Elegir clase","Scegli classe","Escolher classe","Выбрать класс","직업 선택","選擇職業"},
+    {"启用语音提示","Enable voice alerts","Sprachansagen aktivieren","Activer les alertes vocales","Activar avisos de voz","Attiva gli avvisi vocali","Ativar alertas de voz","Включить голосовые оповещения","음성 알림 켜기","啟用語音提示"},
+    {"成功施法","Cast succeeded","Zauber gewirkt","Sort lancé","Lanzamiento correcto","Incantesimo lanciato","Feitiço lançado","Заклинание применено","시전 성공","成功施法"},
+    {"冷却就绪","Cooldown ready","Wieder bereit","Recharge terminée","Reutilización lista","Ricarica completata","Recarga concluída","Восстановление завершено","재사용 가능","冷卻就緒"},
+    {"获得增益","Buff gained","Stärkung erhalten","Bonus reçu","Beneficio recibido","Beneficio ricevuto","Bônus recebido","Получен положительный эффект","강화 효과 획득","獲得增益"},
+    {"副本胜利","Instance victory","Instanzsieg","Victoire en instance","Victoria en instancia","Vittoria nell’istanza","Vitória na instância","Победа в подземелье","인스턴스 승리","副本勝利"},
+    {"团队副本首领击败","Raid boss defeated","Schlachtzugsboss besiegt","Boss de raid vaincu","Jefe de banda derrotado","Boss dell’incursione sconfitto","Chefe de raide derrotado","Рейдовый босс повержен","공격대 우두머리 처치","團隊副本首領擊敗"},
+    {"地下城尾王击败","Final dungeon boss defeated","Letzter Dungeonboss besiegt","Boss final du donjon vaincu","Jefe final de mazmorra derrotado","Boss finale della spedizione sconfitto","Chefe final da masmorra derrotado","Последний босс подземелья повержен","던전 최종 우두머리 처치","地城尾王擊敗"},
+    {"%s已就绪","%s ready","%s bereit","%s disponible","%s disponible","%s pronto","%s disponível","%s: готово","%s 사용 가능","%s已就緒"},
+    {"获得%s","Gained %s","%s erhalten","%s reçu","Recibes %s","Hai ottenuto %s","Você recebeu %s","Получено: %s","%s 획득","獲得%s"},
+    {"客户端没有可用的朗读语音。","The client has no speech voice available.","Im Client ist keine Vorlesestimme verfügbar.","Le client ne dispose d’aucune voix de lecture.","El cliente no tiene una voz de lectura disponible.","Il client non dispone di una voce di lettura.","O cliente não tem uma voz de leitura disponível.","В клиенте нет доступного голоса для чтения.","클라이언트에 사용할 수 있는 읽기 음성이 없습니다.","用戶端沒有可用的朗讀語音。"},
+    {"愈合祷言","Prayer of Mending","Gebet der Besserung","Prière de guérison","Rezo de alivio","Preghiera di Guarigione","Prece da Recomposição","Молитва восстановления","회복의 기원","癒合禱言"},
     {"坦克","Tank","Tank","Tank","Tanque","Difensore","Tanque","Танк","방어 담당","坦克"},
     {"治疗","Healer","Heiler","Soigneur","Sanador","Guaritore","Curador","Лекарь","치유 담당","治療"},
     {"输出","Damage","Schaden","Dégâts","Daño","Danni","Dano","Урон","공격 담당","輸出"},

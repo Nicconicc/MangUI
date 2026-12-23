@@ -56,6 +56,7 @@ function M:OpenDesigner()
     local P=M.Packages
     e.tabs={};e.lastSelection={}
     local function Activate(key)
+        if key~="ClassVoice" and e.classVoicePanel then e.classVoicePanel:Hide() end
         for id,tab in pairs(e.tabs) do tab:SetActive(key==id) end
         e.modeTab:SetActive(key=="overview");e.generalTab:SetActive(key=="general")
     end
@@ -64,6 +65,13 @@ function M:OpenDesigner()
         if M.general then M.general:Hide() end
         e.modePanel:Hide()
         if e.overlap then e.overlap:Hide() end
+        if group.key=="ClassVoice" then
+            e.section=group.key
+            Activate(group.key)
+            e.left:Hide();e.canvas:Hide();e.right:Hide()
+            M.ClassVoice.Open(e)
+            return
+        end
         local id=e.lastSelection[group.key]
         if not id or not M.byID[id] or not private.ModuleAvailable(id) then
             for _,candidate in ipairs(group.ids) do
