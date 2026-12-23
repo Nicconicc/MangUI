@@ -671,7 +671,7 @@ local function RefreshProperties(self)
     local offsetPairs={}
     if n.compound~="partyFrames"then
         for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"skillMonitorHideWithoutTarget","receivedBuffRaidOnly"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
-            {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"}})do
+            {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"},{"totDebuffX","totDebuffY"}})do
             local left,right=byKey[keys[1]],byKey[keys[2]]
             if left and right and left.visible and right.visible then
                 right.inlineHidden=true;offsetPairs[#offsetPairs+1]={left.row.controls,right.row.controls}

@@ -136,7 +136,7 @@ local propertyCategories={
         {"nameX","nameY","nameFont","nameSize"},{"castX","castY","castWidth","castHeight"},
         {"focusPortraitOnly","petPowerHidden","petNameEnabled"},
         {"petBuffTitle","petBuff1","petBuff2","petBuff3","petBuff4","petBuff5"},
-        {"totDebuffTitle","totDebuffScale"},{"totDebuffCount","totDebuffPerRow"},{"totDebuffHidden"}},
+        {"totDebuffTitle","totDebuffScale","totDebuffX","totDebuffY"},{"totDebuffCount","totDebuffPerRow"},{"totDebuffHidden"}},
     bossFrames={{"scale"},{"bossHPMaterial","bossHPColor"},
         {"bossPercentX","bossPercentY","bossFont","bossPercentSize"},{"bossCastY","bossCastColor"},{"bossHideAvatar","combatSound"}},
     partyFrames={{"scale","partySpacing","partyPlayerX"},{"partyMaterial","partyHealthColor","partyHealthEndColor"},

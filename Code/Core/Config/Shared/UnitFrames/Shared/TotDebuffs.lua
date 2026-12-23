@@ -34,10 +34,14 @@ function M:EnsureTotDebuffs(design)
             design.nodes[#design.nodes+1]=node
             index[node.id]=node
         end
-        -- A fixed anchor keeps the aura row beneath the unit frame while
-        -- allowing independent icon scaling and visibility settings.
+        -- Keep the row attached to the unit frame and preserve its own offsets.
         node.parent,node.point,node.anchor=template.parent,template.point,template.anchor
-        node.x,node.y=template.x,template.y
+        if node.id==groupID then
+            node.x=self.Clamp(tonumber(node.x) or template.x,-1000,1000)
+            node.y=self.Clamp(tonumber(node.y) or template.y,-1000,1000)
+        else
+            node.x,node.y=template.x,template.y
+        end
     end
     local group=index[groupID]
     group.scale=self.Clamp(tonumber(group.scale) or 1,.5,2)
