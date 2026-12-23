@@ -174,7 +174,8 @@ local function QueueBucket(list,bucket,generation)
     return 1
 end
 local function Update(view,units,modules,fields,objects)
-    if not view.ordered then return end
+    -- Unit events can reach the editor preview before its first Apply.
+    if not view.design then return end
     view.nativeThirdSelectionGeneration=(view.nativeThirdSelectionGeneration or 0)+1
     for unit in pairs(view.stateFields) do view.stateFields[unit]=nil end
     local list=view.ordered;local focus=not units and not modules and not objects
