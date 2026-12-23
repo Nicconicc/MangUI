@@ -151,7 +151,7 @@ local propertyCategories={
     raidVulnerability={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"raidVulnerabilitySharing"}},
     commonItems={{"monitorAppearance","monitorIconAppearance","skillMonitorDirection","skillMonitorHideWithoutTarget"},{"commonItemsSharedRows"},{"commonItemsSharing"}},
     chatButtons={{"iconSize","buttonSpacing"},{"nameFont","fontSize","fontYOffset","chatTextLabels"},{"customChannelName","pullSeconds"}},
-    bossTimeline={{"timelineScale","timelineLength","timelineWidth","timelineWindow"},{"timelineSize","timelineFont","timelineAlert","timelineGlowColor"},{"timelineTicks","timelineNames","timelineTime","timelineCount","timelineReverse"}},
+    bossTimeline={{"timelineScale","timelineLength","timelineWidth","timelineWindow"},{"timelineSize","timelineFont","timelineAlert","timelineGlowColor"},{"timelineTicks","timelineNames","timelineTime","timelineCount","timelineReverse"},{"raidVoice","raidText"}},
     targetThreat={{"monitorAppearance","nameFont","fontSize","threatInstanceOnly"}},
     experienceBar={{"scale","experienceHeight"},{"nameFont","experienceHoverTop"}},
     systemMenu={{"scale","menuIconSpacing","menuAlwaysVisible","menuCornerSocial"}},combatNotices={{"scale"},{"combatNoticeHold","combatSound"}},

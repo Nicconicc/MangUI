@@ -17,6 +17,10 @@ T.options={
     {"timelineCount","显示施放次数",true},
     {"timelineReverse","反向位置",false},
 }
+if select(4,GetBuildInfo())==16001 then
+    table.insert(T.options,{"raidVoice","团本机制语音",true})
+    table.insert(T.options,{"raidText","团本屏幕提示",true})
+end
 local function normalize(g)
     for _,v in ipairs(T.options) do
         local key=v[1]

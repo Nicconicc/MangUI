@@ -1,6 +1,9 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"团本机制语音", "Raid voice alerts", "Schlachtzugsansagen", "Alertes vocales de raid", "Voz de banda", "Avvisi vocali incursione", "Voz de raide", "Озвучка рейда", "공격대 음성 경보", "團隊副本語音"},
+    {"团本屏幕提示", "Raid screen alerts", "Schlachtzugshinweise", "Alertes de raid à l’écran", "Avisos de banda en pantalla", "Avvisi incursione a schermo", "Avisos de raide na tela", "Оповещения рейда", "공격대 화면 알림", "團隊副本畫面提示"},
+
     {"界面模式", "Interface mode", "Oberflächenmodus", "Mode d’interface", "Modo de interfaz", "Modalità interfaccia", "Modo de interface", "Режим интерфейса", "인터페이스 모드", "介面模式"},
     {"功能模块", "Modules", "Module", "Modules", "Módulos", "Moduli", "Módulos", "Модули", "모듈", "功能模組"},
     {"框体模块", "Unit frames", "Einheitenfenster", "Cadres d’unité", "Marcos de unidad", "Riquadri unità", "Quadros de unidade", "Рамки юнитов", "유닛 프레임", "框體模組"},
@@ -56,6 +59,9 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["团本机制语音"]={"播放机制语音。输入 /muiboss test 试听。", "Play raid callouts. Use /muiboss test to preview.", "Spielt Ansagen ab. Vorschau mit /muiboss test.", "Annonces vocales. Essai avec /muiboss test.", "Reproduce avisos. Prueba con /muiboss test.", "Avvisi vocali. Prova con /muiboss test.", "Reproduz alertas. Teste com /muiboss test.", "Голосовые подсказки. Проверка /muiboss test.", "음성 경보를 재생합니다. /muiboss test 로 확인하세요.", "播放機制語音。輸入 /muiboss test 試聽。"},
+    ["团本屏幕提示"]={"在屏幕中央显示首领机制和个人点名。", "Show boss mechanics and personal alerts in the center.", "Zeigt Bossmechaniken und persönliche Warnungen in der Mitte.", "Affiche les mécaniques et alertes personnelles au centre.", "Muestra mecánicas y avisos personales en el centro.", "Mostra meccaniche e avvisi personali al centro.", "Mostra mecânicas e avisos pessoais no centro.", "Показывает механики и личные предупреждения в центре.", "화면 중앙에 보스 기술과 개인 경보를 표시합니다.", "在畫面中央顯示首領機制和個人點名。"},
+
     ["其他"]={"管理全局设置、界面语言和配置分享。","Manage global settings, language and profile sharing.","Allgemeine Einstellungen, Sprache und Profilfreigabe verwalten.","Gérer les réglages, la langue et le partage de profils.","Gestiona ajustes, idioma y perfiles compartidos.","Gestisci impostazioni, lingua e condivisione profili.","Gerencie opções, idioma e compartilhamento de perfis.","Общие настройки, язык и обмен профилями.","전역 설정, 언어 및 프로필 공유를 관리합니다.","管理全域設定、介面語言和配置分享。"},
     ["总览"]={"切换布局，打开已加载的功能插件。","Switch layouts and open loaded features.","Layout wechseln und geladene Module öffnen.","Changer de disposition et ouvrir les modules chargés.","Cambia el diseño y abre los módulos cargados.","Cambia layout e apri i moduli caricati.","Alterne layouts e abra os módulos carregados.","Выбор раскладки и загруженных модулей.","배치를 바꾸고 로드된 모듈을 엽니다.","切換佈局，開啟已載入的功能插件。"},
     ["框体"]={"调整单位框体和玩家施法条。","Edit unit frames and the player cast bar.","Einheitenfenster und Zauberleiste anpassen.","Régler les cadres et la barre d’incantation.","Ajusta marcos y barra de lanzamiento.","Regola i riquadri e la barra di lancio.","Ajuste quadros e barra de lançamento.","Настройка рамок и полосы заклинаний.","유닛 프레임과 시전 바를 설정합니다.","調整單位框架和玩家施法條。"},
