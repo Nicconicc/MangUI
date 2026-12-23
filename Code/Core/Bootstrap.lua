@@ -1,7 +1,7 @@
 local name, M = ...
 _G.MangUIUF = M
-M.name, M.version = name, "1249"
-M.optionsTitle = "MangUI - V1249 2026/12/23"
+M.name, M.version = name, "1250"
+M.optionsTitle = "MangUI - V1250 2026/12/23"
 M.errors, M.status = {}, "等待初始化"
 M.ART = "Interface\\AddOns\\MangUI\\Assets\\"
 M.MYRIAD = "Interface\\AddOns\\MangUI\\Assets\\Fonts\\Myriad.ttf"
@@ -74,6 +74,12 @@ SlashCmdList.MANGUIUF = function(text)
             local command=text:match("^profile%s+macro%s+detail%s*$") and "macro detail"
                 or text:match("^profile%s+(%S+)") or ""
             M.ModuleProfiler.Command(command)
+        end
+    elseif text=="voicecheck" or text:match("^voicecheck%s") then
+        if M.ClassVoice and M.ClassVoice.TraceCommand then
+            M.ClassVoice.TraceCommand(text:match("^voicecheck%s+(%S+)") or "")
+        else
+            M:Print("职业语音诊断未加载。请确认角色已启用 MangUI - 职业语音。")
         end
     elseif text == "menucheck" then
         if M.ReportGameMenuEntry then M:ReportGameMenuEntry()end
