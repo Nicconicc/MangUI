@@ -1,5 +1,6 @@
 local _,M=...
 local W=M.Widgets
+local Skin=M.EditorInternals.DesignerSkin
 local groundDensityCVar="groundEffectDensity"
 local maximumGroundDensity="256"
 local function GroundDensity()
@@ -30,11 +31,15 @@ local function Button(parent,text,width,height,callback)
     button:SetHoverTextColor(1,.82,0);return button
 end
 local function Section(parent,text,y,height)
-    local area=CreateFrame("Frame",nil,parent,"BackdropTemplate")
+    local area=Skin.Card(parent)
     area:SetPoint("TOPLEFT",4,y-18);area:SetPoint("TOPRIGHT",-4,y-18);area:SetHeight(height)
-    area:SetFrameLevel(math.max(0,parent:GetFrameLevel()-1));area:SetBackdrop(backdrop)
-    area:SetBackdropColor(.12,.12,.13,.75);area:SetBackdropBorderColor(.34,.34,.36,.9)
-    local title=Label(parent,text);title:SetTextColor(1,.82,0);title:SetPoint("BOTTOMLEFT",area,"TOPLEFT",3,2)
+    area:SetFrameLevel(math.max(0,parent:GetFrameLevel()-1))
+    local title=Label(parent,text)
+    title:SetTextColor(unpack(Skin.text))
+    title:SetPoint("BOTTOMLEFT",area,"TOPLEFT",12,3)
+    local accent=Skin.Solid(parent,"ARTWORK",Skin.accent)
+    accent:SetSize(3,12)
+    accent:SetPoint("RIGHT",title,"LEFT",-6,0)
     return area
 end
 function M:RefreshOtherSettings()
@@ -70,8 +75,7 @@ function M:OpenGeneral()
     M.EditorUndo.Suspend()
     local editor=self.editor
     if not self.general then
-        local panel=W.Panel(editor.window);self.general=panel;panel.controlPanelTextSize=12
-        panel:SetBackdropColor(.12,.12,.13,.6)
+        local panel=CreateFrame("Frame",nil,editor.window);self.general=panel;panel.controlPanelTextSize=12
         panel:SetPoint("TOPLEFT",14,-61);panel:SetPoint("BOTTOMRIGHT",-14,49)
         panel:SetFrameStrata("DIALOG");panel:SetFrameLevel(7000);panel:EnableMouse(true)
         local scroll,content=W.Scroll(panel)
@@ -93,7 +97,7 @@ function M:OpenGeneral()
         end)
         Section(content,"系统",0,104)
         local row=CreateFrame("Frame",nil,content);row:SetSize(560,62);row:SetPoint("TOPLEFT",16,-30)
-        local caption=Label(row,"语言版本");caption:SetTextColor(1,.82,0);caption:SetPoint("TOPLEFT",0,0)
+        local caption=Label(row,"语言版本");caption:SetTextColor(unpack(Skin.text));caption:SetPoint("TOPLEFT",0,0)
         local dropdown=CreateFrame("Frame","MangUIUFLanguageDropdown",row,"UIDropDownMenuTemplate")
         dropdown:SetPoint("TOPLEFT",-15,-24);dropdown:SetSize(195,32)
         if dropdown.Button then W.SetControlTooltip(dropdown.Button,"语言版本","打开菜单选择选项。")end
@@ -163,10 +167,12 @@ function M:OpenGeneral()
         panel.globalFontSelect:SetPoint("TOPLEFT",16,-289)
         panel.globalFontSelect.caption:SetTextColor(1,1,1)
         Section(content,"配置分享",-361,59)
-        local export=Button(content,"导出配置",190,32,function()M:ShowConfigStringDialog("export")end)
+        local export=Skin.Button(content,"导出配置",190,32,function()M:ShowConfigStringDialog("export")end)
+        W.SetControlTooltip(export,"导出配置")
         panel.exportButton=export
         export:SetPoint("TOPLEFT",16,-391)
-        local import=Button(content,"导入配置",190,32,function()M:ShowConfigStringDialog("import")end)
+        local import=Skin.Button(content,"导入配置",190,32,function()M:ShowConfigStringDialog("import")end)
+        W.SetControlTooltip(import,"导入配置")
         panel.importButton=import
         import:SetPoint("TOPLEFT",216,-391)
         panel:SetScript("OnHide",function()

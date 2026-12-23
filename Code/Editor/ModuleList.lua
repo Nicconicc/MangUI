@@ -166,34 +166,24 @@ function M:RefreshTree()
         local row=e.rows[i]
         if not row then
             row=CreateFrame("Button",nil,e.treeContent);row:SetSize(211,24)
-            if not e.treeSelectionStyle then
-                e.treeSelectionStyle=CreateFrame("Button",nil,e.treeContent,"OptionsListButtonTemplate")
-                e.treeSelectionStyle:Hide()
-            end
-            local highlight=e.treeSelectionStyle:GetHighlightTexture()
-            row.base=row:CreateTexture(nil,"BACKGROUND",nil,-2);row.base:SetAllPoints()
-            row.base:SetTexture("Interface\\BUTTONS\\UI-Listbox-Highlight2.blp")
-            row.base:SetBlendMode("ADD");row.base:SetVertexColor(.5,.5,.5,.125)
-            row.bg=row:CreateTexture(nil,"BACKGROUND",nil,-1);row.bg:SetAllPoints()
-            row.bg:SetTexture(M:TextureFile(highlight:GetTexture()));row.bg:SetTexCoord(highlight:GetTexCoord())
-            row.bg:SetVertexColor(highlight:GetVertexColor());row.bg:SetBlendMode(highlight:GetBlendMode())
-            row.selectionColor={highlight:GetVertexColor()}
+            local skin=private.DesignerSkin
+            row.bg=skin.Solid(row,"BACKGROUND",{.24,.16,.19,1})
+            row.bg:SetAllPoints()
+            row.selectionMark=skin.Solid(row,"ARTWORK",skin.accent)
+            row.selectionMark:SetSize(2,16)
+            row.selectionMark:SetPoint("LEFT",1,0)
+            row.divider=skin.Solid(row,"BORDER",{.31,.31,.34,.42})
+            row.divider:SetHeight(1)
+            row.divider:SetPoint("BOTTOMLEFT",4,0)
+            row.divider:SetPoint("BOTTOMRIGHT",-4,0)
             function row:RefreshHighlight()
                 local selected=self.node and (M.selection==self.node.id or (M.multi and M.multi[self.node.id])
                     or (self.node.id=="mainComposite" and MainPreviewSelection(Selected())))
                 self.bg:SetShown(selected or self.hovered)
-                self.bg:SetDesaturated(not selected)
-                local color=self.selectionColor
-                if selected then self.bg:SetVertexColor(unpack(color))
-                else
-                    local gray=color[1]*.2126+color[2]*.7152+color[3]*.0722
-                    self.bg:SetVertexColor(gray,gray,gray,color[4])
-                end
+                self.selectionMark:SetShown(selected)
+                if selected then self.bg:SetColorTexture(.24,.16,.19,1)
+                else self.bg:SetColorTexture(.18,.18,.21,1) end
             end
-            row.topEdge=row:CreateTexture(nil,"BORDER");row.topEdge:SetColorTexture(.45,.45,.45,.15)
-            row.topEdge:SetHeight(1);row.topEdge:SetPoint("TOPLEFT");row.topEdge:SetPoint("TOPRIGHT")
-            row.bottomEdge=row:CreateTexture(nil,"BORDER");row.bottomEdge:SetColorTexture(0,0,0,.275)
-            row.bottomEdge:SetHeight(1);row.bottomEdge:SetPoint("BOTTOMLEFT");row.bottomEdge:SetPoint("BOTTOMRIGHT")
             row.statusIcon=row:CreateTexture(nil,"OVERLAY");row.statusIcon:SetSize(19.2,19.2);row.statusIcon:SetPoint("LEFT",4.4,0)
             row.statusIcon:SetAtlas("UI-HUD-MicroMenu-Communities-Icon-Notification",false)
             row.statusFlash=row:CreateTexture(nil,"OVERLAY",nil,1);row.statusFlash:SetAllPoints(row.statusIcon)
@@ -207,7 +197,7 @@ function M:RefreshTree()
                 if self.node then ShowModuleTip(self,self.node.id,ModuleName(self.node))end
             end)
             row:SetScript("OnLeave",function(self)self.hovered=false;self:RefreshHighlight();HideModuleTip(self)end)
-            row:SetScript("OnHide",function(self)self.hovered=false;self.bg:Hide();self.statusFlash:SetAlpha(0);HideModuleTip(self)end)
+            row:SetScript("OnHide",function(self)self.hovered=false;self.bg:Hide();self.selectionMark:Hide();self.statusFlash:SetAlpha(0);HideModuleTip(self)end)
             e.rows[i]=row
         end
         local n=entries[i];row:SetShown(n~=nil)

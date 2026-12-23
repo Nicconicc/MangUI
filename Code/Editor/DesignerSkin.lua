@@ -20,7 +20,7 @@ function UI.Tint(textures,color)
 end
 
 -- Slice a rounded rectangle so its corners stay round at every control size.
-function UI.Rounded(parent,radius,inset,layer,order,color)
+function UI.Rounded(parent,radius,inset,layer,order,color,file)
     local edges={0,10/32,22/32,1}
     local inner=radius+inset
     local columns={{"LEFT",inset,"LEFT",inner},{"LEFT",inner,"RIGHT",-inner},{"RIGHT",-inner,"RIGHT",-inset}}
@@ -29,7 +29,7 @@ function UI.Rounded(parent,radius,inset,layer,order,color)
     for y,row in ipairs(rows) do
         for x,col in ipairs(columns) do
             local texture=parent:CreateTexture(nil,layer,nil,order)
-            texture:SetTexture(art.."Round.tga")
+            texture:SetTexture(art..(file or "Round.tga"))
             texture:SetTexCoord(edges[x],edges[x+1],edges[y],edges[y+1])
             texture:SetPoint("TOPLEFT",parent,row[1]..col[1],col[2],row[2])
             texture:SetPoint("BOTTOMRIGHT",parent,row[3]..col[3],col[4],row[4])
@@ -52,6 +52,13 @@ function UI.Icon(parent,key,size,color)
     return texture
 end
 
+function UI.Card(parent,preview)
+    local frame=CreateFrame("Frame",nil,parent)
+    UI.Rounded(frame,7,0,"BACKGROUND",-2,{.29,.29,.32,1})
+    UI.Rounded(frame,6,1,"BACKGROUND",-1,preview and {.061,.064,.075,1} or {.108,.108,.121,1})
+    return frame
+end
+
 function UI.Button(parent,text,width,height,fn,icon)
     local button=CreateFrame("Button",nil,parent)
     button:SetSize(width,height)
@@ -61,6 +68,7 @@ function UI.Button(parent,text,width,height,fn,icon)
     label:SetPoint("CENTER",icon and 8 or 0,0)
     label:SetJustifyH("CENTER")
     M:FitLocaleText(label,width-(icon and 41 or 20),9)
+    function button:SetText(value) label:SetText(value) end
     if icon then
         local glyph=UI.Icon(button,icon,19)
         glyph:SetPoint("LEFT",14,0)
@@ -80,24 +88,38 @@ end
 
 function UI.Window(editor)
     local window=editor.window
-    UI.Rounded(window,9,0,"BACKGROUND",-4,{.45,.36,.26,1})
-    UI.Rounded(window,8,1,"BACKGROUND",-3,{.084,.084,.095,.99})
-    local header=window:CreateTexture(nil,"BACKGROUND",nil,-2)
+    UI.Rounded(window,9,0,"BACKGROUND",-5,{1,1,1,1},"FrameRim.tga")
+
+    local header=window:CreateTexture(nil,"BACKGROUND",nil,-3)
     header:SetTexture(art.."Metal.tga")
-    header:SetPoint("TOPLEFT",8,-3)
-    header:SetPoint("TOPRIGHT",-8,-3)
-    header:SetHeight(27)
-    local headerRule=UI.Solid(window,"BACKGROUND",{.42,.33,.23,.70},-1)
-    headerRule:SetPoint("TOPLEFT",5,-30)
-    headerRule:SetPoint("TOPRIGHT",-5,-30)
+    header:SetPoint("TOPLEFT",7,-4)
+    header:SetPoint("TOPRIGHT",-7,-4)
+    header:SetHeight(26)
+    local headerRule=UI.Solid(window,"BACKGROUND",{.36,.29,.23,.8},-2)
+    headerRule:SetPoint("TOPLEFT",6,-30)
+    headerRule:SetPoint("TOPRIGHT",-6,-30)
     headerRule:SetHeight(1)
-    local footer=UI.Solid(window,"BACKGROUND",{.124,.113,.113,1},-2)
-    footer:SetPoint("BOTTOMLEFT",6,6)
-    footer:SetPoint("BOTTOMRIGHT",-6,6)
-    footer:SetHeight(41)
-    local rule=UI.Solid(window,"BACKGROUND",{.25,.23,.24,1},-1)
-    rule:SetPoint("BOTTOMLEFT",6,47)
-    rule:SetPoint("BOTTOMRIGHT",-6,47)
+
+    local page=CreateFrame("Frame",nil,window)
+    page:SetFrameLevel(window:GetFrameLevel())
+    page:EnableMouse(false)
+    page:SetPoint("TOPLEFT",14,-61)
+    page:SetPoint("BOTTOMRIGHT",-14,49)
+    UI.Rounded(page,7,0,"BACKGROUND",-4,{.31,.30,.32,1})
+    UI.Rounded(page,6,1,"BACKGROUND",-3,UI.panel)
+    local shade=page:CreateTexture(nil,"BACKGROUND",nil,-2)
+    shade:SetTexture(art.."PageShade.tga")
+    shade:SetPoint("TOPLEFT",1,-7)
+    shade:SetPoint("BOTTOMRIGHT",-1,7)
+    editor.pageSkin=page
+
+    local footer=UI.Solid(window,"BACKGROUND",{.126,.113,.114,1},-3)
+    footer:SetPoint("BOTTOMLEFT",8,7)
+    footer:SetPoint("BOTTOMRIGHT",-8,7)
+    footer:SetHeight(40)
+    local rule=UI.Solid(window,"BACKGROUND",{.27,.24,.25,1},-2)
+    rule:SetPoint("BOTTOMLEFT",8,47)
+    rule:SetPoint("BOTTOMRIGHT",-8,47)
     rule:SetHeight(1)
     local title=W.Label(window,M.optionsTitle,13)
     title:SetPoint("TOP",0,-8)
@@ -108,14 +130,15 @@ function UI.Window(editor)
 
     local badge=CreateFrame("Frame",nil,window)
     badge:SetSize(52,52)
-    badge:SetPoint("TOPLEFT",4,-2)
+    badge:SetPoint("TOPLEFT",3,-2)
     badge:SetFrameLevel(window:GetFrameLevel()+12)
     badge:EnableMouse(false)
-    local ring=UI.Rounded(badge,25,0,"BACKGROUND",-1,{.45,.36,.26,1})
-    UI.Rounded(badge,24,1,"BACKGROUND",0,{.075,.08,.09,1})
+    local ring=badge:CreateTexture(nil,"BACKGROUND")
+    ring:SetTexture(art.."BadgeRing.tga")
+    ring:SetAllPoints()
     local face=badge:CreateTexture(nil,"ARTWORK")
-    face:SetPoint("TOPLEFT",2,-2)
-    face:SetPoint("BOTTOMRIGHT",-2,2)
+    face:SetPoint("TOPLEFT",6,-6)
+    face:SetPoint("BOTTOMRIGHT",-6,6)
     face:SetTexture(M:TextureFile(M.ART.."UI\\SettingsMedallion.png"))
     face:SetTexCoord(.22,.78,.215,.775)
     local mask=badge:CreateMaskTexture()
@@ -125,12 +148,14 @@ function UI.Window(editor)
     editor.logo,editor.logoBackground,editor.logoMask=face,ring,mask
 
     local close=CreateFrame("Button",nil,window)
-    close:SetSize(23,23)
-    close:SetPoint("TOPRIGHT",-7,-5)
-    local closeFill=UI.Rounded(close,5,0,"BACKGROUND",0,{.28,.14,.16,1})
-    UI.Icon(close,"close",21,{.96,.77,.73,1}):SetPoint("CENTER")
-    close:SetScript("OnEnter",function() UI.Tint(closeFill,UI.accent) end)
-    close:SetScript("OnLeave",function() UI.Tint(closeFill,{.28,.14,.16,1}) end)
+    close:SetSize(25,25)
+    close:SetPoint("TOPRIGHT",-6,-5)
+    UI.Rounded(close,5,0,"BACKGROUND",0,{.59,.46,.31,1})
+    UI.Rounded(close,4,1,"BACKGROUND",1,{.14,.105,.09,1})
+    local closeFill=UI.Rounded(close,3,3,"BACKGROUND",2,{.33,.085,.08,1})
+    UI.Icon(close,"close",23,{1,.71,.27,1}):SetPoint("CENTER")
+    close:SetScript("OnEnter",function() UI.Tint(closeFill,{.59,.16,.13,1}) end)
+    close:SetScript("OnLeave",function() UI.Tint(closeFill,{.33,.085,.08,1}) end)
     close:SetScript("OnClick",function() window:Hide() end)
     W.SetControlTooltip(close,"关闭")
     editor.close=close
@@ -159,20 +184,34 @@ function UI.Tab(parent,text,key,fn)
     local edge=TabArt(button,"TabEdge",2)
     UI.Tint(active,UI.panel)
     UI.Tint(edge,{.32,.33,.36,1})
-    local indicator=UI.Solid(button,"ARTWORK",UI.accent)
-    indicator:SetSize(13,2)
-    indicator:SetPoint("BOTTOM",0,3)
-    local glyph=UI.Icon(button,key,16)
-    glyph:SetPoint("LEFT",19,0)
+    local iconSize,gap=16,6
+    local glyph=UI.Icon(button,key,iconSize)
     local label=W.Label(button,text,13)
-    label:SetPoint("LEFT",glyph,"RIGHT",5,-.5)
-    button.label=label
+    label:SetJustifyH("CENTER")
+    button.label,button.glyph=label,glyph
+
+    function button:LayoutCaption()
+        local available=math.max(1,self:GetWidth()-iconSize-gap-24)
+        M:FitLocaleText(label,available,9)
+        local measure=label.GetUnboundedStringWidth or label.GetStringWidth
+        local textWidth=math.min(available,math.max(0,measure(label) or 0))
+        glyph:ClearAllPoints()
+        glyph:SetPoint("CENTER",self,"CENTER",-(textWidth+gap)/2,0)
+        label:ClearAllPoints()
+        label:SetPoint("CENTER",self,"CENTER",(iconSize+gap)/2,0)
+    end
+    local setText=label.SetText
+    function label:SetText(value)
+        setText(self,value)
+        button:LayoutCaption()
+    end
+    button:SetScript("OnSizeChanged",button.LayoutCaption)
+    button:LayoutCaption()
     local function Update()
         local enabled=button.active
         for _,region in ipairs(idle) do region:SetShown(not enabled) end
         for _,region in ipairs(active) do region:SetShown(enabled) end
         for _,region in ipairs(edge) do region:SetShown(enabled) end
-        indicator:SetShown(enabled)
         UI.Tint(idle,button.hover and {.17,.17,.19,1} or {.106,.106,.119,1})
         local color=(enabled or button.hover) and UI.text or UI.muted
         glyph:SetVertexColor(unpack(color))
@@ -180,6 +219,7 @@ function UI.Tab(parent,text,key,fn)
     end
     function button:SetActive(value)
         self.active=value
+        self:LayoutCaption()
         Update()
     end
     button:SetScript("OnEnter",function() button.hover=true; Update() end)

@@ -105,7 +105,6 @@ function M:OpenDesigner()
     end
     e.modePanel=CreateFrame("Frame",nil,f)
     e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,49)
-    Skin.Rounded(e.modePanel,6,0,"BACKGROUND",0,Skin.panel)
     local function ModeCard(mode,label,description)
         if not P.active.Frames then
             label=mode=="standard" and "标准布局" or "极简布局"
@@ -211,13 +210,12 @@ function M:OpenDesigner()
     e.modePanel:Hide()
     e.generalTab=Skin.Tab(f,"其他","general",function()M:OpenGeneral()end);e.generalTab:SetPoint("LEFT",previous,"RIGHT",0,0)
     local width=math.min(135,math.floor(700/tabCount))
-    local function Fit(tab) tab:SetWidth(width);M:FitLocaleText(tab.label,width-45,9) end
+    local function Fit(tab) tab:SetWidth(width);tab:LayoutCaption() end
     Fit(e.modeTab);Fit(e.generalTab)
     for _,tab in pairs(e.tabs) do Fit(tab) end
-    e.left=W.Panel(f);e.left:SetPoint("TOPLEFT",14,-61);e.left:SetPoint("BOTTOMLEFT",14,49);e.left:SetWidth(245)
-    e.left:SetBackdropColor(.12,.12,.13,.6)
-    e.canvas=W.Panel(f);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-14,-61);e.canvas:SetHeight(200);e.previewHeight=200
-    e.canvas:SetBackdropColor(.035,.04,.05,.6);e.canvas:SetClipsChildren(true)
+    e.left=Skin.Card(f);e.left:SetPoint("TOPLEFT",22,-69);e.left:SetPoint("BOTTOMLEFT",22,57);e.left:SetWidth(237)
+    e.canvas=Skin.Card(f,true);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-22,-69);e.canvas:SetHeight(200);e.previewHeight=200
+    e.canvas:SetClipsChildren(true)
     e.gridFrame=CreateFrame("Frame",nil,e.canvas)
     e.gridFrame:SetAllPoints(e.canvas);e.gridFrame:SetFrameLevel(e.canvas:GetFrameLevel()+1)
     e.gridFrame:EnableMouse(false)
@@ -225,11 +223,10 @@ function M:OpenDesigner()
     e.canvas:SetScript("OnSizeChanged",function(_,width,height)UpdatePreviewGrid(e,width,height)end)
     e.canvas:SetScript("OnShow",function()UpdatePreviewGrid(e)end)
     UpdatePreviewGrid(e)
-    e.right=W.Panel(f);e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8);e.right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-14,49)
-    e.right:SetBackdropColor(.12,.12,.13,.6)
+    e.right=Skin.Card(f);e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8);e.right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-22,57)
     e.view=R.New(e.canvas,true)
     private.BuildOverview(e)
-    e.tree,e.treeContent=W.Scroll(e.left);e.tree:SetPoint("TOPLEFT",9,-12);e.tree:SetPoint("BOTTOMRIGHT",-29,12);e.treeContent:SetWidth(211)
+    e.tree,e.treeContent=W.Scroll(e.left);e.tree:SetPoint("TOPLEFT",6,-9);e.tree:SetPoint("BOTTOMRIGHT",-20,9);e.treeContent:SetWidth(211)
     e.treeContent:SetScript("OnUpdate",function(_,elapsed)UpdateModuleColors(e,elapsed)end)
     BuildProperties(e)
     -- The main player/target composite supports local preview dragging.
