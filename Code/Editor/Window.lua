@@ -104,7 +104,7 @@ function M:OpenDesigner()
         if P.active[group.key] then AddTab(group,index) end
     end
     e.modePanel=CreateFrame("Frame",nil,f)
-    e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,49)
+    e.modePanel:SetPoint("TOPLEFT",14,-61);e.modePanel:SetPoint("BOTTOMRIGHT",-14,Skin.pageBottom)
     local function ModeCard(mode,label,description)
         if not P.active.Frames then
             label=mode=="standard" and "标准布局" or "极简布局"
@@ -180,12 +180,12 @@ function M:OpenDesigner()
         local marker=CreateFrame("Frame",nil,card)
         marker:SetSize(15,15)
         marker:SetPoint("TOPRIGHT",-14,-12)
-        local ring=Skin.Rounded(marker,7.5,0,"BACKGROUND",0,{.45,.46,.50,1})
-        Skin.Rounded(marker,6,1.5,"BACKGROUND",1,{.10,.10,.11,1})
+        local ring={Skin.Circle(marker,15,"BACKGROUND",0,{.45,.46,.50,1})}
+        Skin.Circle(marker,12,"BACKGROUND",1,{.10,.10,.11,1})
         local dot=CreateFrame("Frame",nil,marker)
         dot:SetSize(7,7)
         dot:SetPoint("CENTER")
-        Skin.Rounded(dot,3.5,0,"BACKGROUND",0,{.99,.83,.85,1})
+        Skin.Circle(dot,7,"BACKGROUND",0,{.99,.83,.85,1})
         local function Update(self)
             Skin.Tint(border,self.current and Skin.accent or self.hovering and {.53,.45,.48,1} or {.31,.32,.35,1})
             Skin.Tint(ring,self.current and Skin.accent or {.45,.46,.50,1})
@@ -213,7 +213,7 @@ function M:OpenDesigner()
     local function Fit(tab) tab:SetWidth(width);tab:LayoutCaption() end
     Fit(e.modeTab);Fit(e.generalTab)
     for _,tab in pairs(e.tabs) do Fit(tab) end
-    e.left=Skin.Card(f);e.left:SetPoint("TOPLEFT",22,-69);e.left:SetPoint("BOTTOMLEFT",22,57);e.left:SetWidth(237)
+    e.left=Skin.Card(f);e.left:SetPoint("TOPLEFT",22,-69);e.left:SetPoint("BOTTOMLEFT",22,Skin.cardBottom);e.left:SetWidth(237)
     e.canvas=Skin.Card(f,true);e.canvas:SetPoint("TOPLEFT",e.left,"TOPRIGHT",8,0);e.canvas:SetPoint("TOPRIGHT",f,"TOPRIGHT",-22,-69);e.canvas:SetHeight(200);e.previewHeight=200
     e.canvas:SetClipsChildren(true)
     e.gridFrame=CreateFrame("Frame",nil,e.canvas)
@@ -223,7 +223,7 @@ function M:OpenDesigner()
     e.canvas:SetScript("OnSizeChanged",function(_,width,height)UpdatePreviewGrid(e,width,height)end)
     e.canvas:SetScript("OnShow",function()UpdatePreviewGrid(e)end)
     UpdatePreviewGrid(e)
-    e.right=Skin.Card(f);e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8);e.right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-22,57)
+    e.right=Skin.Card(f);e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8);e.right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-22,Skin.cardBottom)
     e.view=R.New(e.canvas,true)
     private.BuildOverview(e)
     e.tree,e.treeContent=W.Scroll(e.left);e.tree:SetPoint("TOPLEFT",6,-9);e.tree:SetPoint("BOTTOMRIGHT",-20,9);e.treeContent:SetWidth(211)

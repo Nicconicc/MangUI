@@ -338,12 +338,12 @@ local function LayoutEditorPanels(e,party,previewHeight)
     if party then
         e.canvas:SetPoint("BOTTOMLEFT",e.left,"BOTTOMRIGHT",8,0)
         e.right:SetPoint("TOPLEFT",e.canvas,"TOPRIGHT",8,0)
-        e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-14,49)
+        e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-22,private.DesignerSkin.cardBottom)
         e.right:SetSize(width,height)
     else
         e.canvas:SetPoint("TOPRIGHT",e.window,"TOPRIGHT",-14,-61)
         e.right:SetPoint("TOPLEFT",e.canvas,"BOTTOMLEFT",0,-8)
-        e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-14,49)
+        e.right:SetPoint("BOTTOMRIGHT",e.window,"BOTTOMRIGHT",-22,private.DesignerSkin.cardBottom)
         e.right:SetSize(width,math.max(1,windowHeight-110-height-8))
     end
     local propertyWidth=party and math.max(1,width-42)or 470

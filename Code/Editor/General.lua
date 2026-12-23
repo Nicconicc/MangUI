@@ -76,7 +76,7 @@ function M:OpenGeneral()
     local editor=self.editor
     if not self.general then
         local panel=CreateFrame("Frame",nil,editor.window);self.general=panel;panel.controlPanelTextSize=12
-        panel:SetPoint("TOPLEFT",14,-61);panel:SetPoint("BOTTOMRIGHT",-14,49)
+        panel:SetPoint("TOPLEFT",14,-61);panel:SetPoint("BOTTOMRIGHT",-14,Skin.pageBottom)
         panel:SetFrameStrata("DIALOG");panel:SetFrameLevel(7000);panel:EnableMouse(true)
         local scroll,content=W.Scroll(panel)
         scroll:SetPoint("TOPLEFT",35,-16);scroll:SetPoint("BOTTOMRIGHT",-35,12)

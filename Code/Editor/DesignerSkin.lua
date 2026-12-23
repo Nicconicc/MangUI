@@ -6,6 +6,8 @@ local UI = {
     text={.94,.94,.95,1},
     muted={.64,.66,.69,1},
     panel={.135,.137,.15,1},
+    pageBottom=59,
+    cardBottom=67,
 }
 M.EditorInternals.DesignerSkin=UI
 
@@ -49,6 +51,15 @@ function UI.Icon(parent,key,size,color)
     texture:SetTexCoord(x/4,(x+1)/4,y/4,(y+1)/4)
     texture:SetSize(size,size)
     texture:SetVertexColor(unpack(color or UI.text))
+    return texture
+end
+
+function UI.Circle(parent, size, layer, order, color)
+    local texture=parent:CreateTexture(nil,layer,nil,order)
+    texture:SetTexture(art.."Circle.tga")
+    texture:SetSize(size,size)
+    texture:SetPoint("CENTER")
+    texture:SetVertexColor(unpack(color))
     return texture
 end
 
@@ -104,7 +115,7 @@ function UI.Window(editor)
     page:SetFrameLevel(window:GetFrameLevel())
     page:EnableMouse(false)
     page:SetPoint("TOPLEFT",14,-61)
-    page:SetPoint("BOTTOMRIGHT",-14,49)
+    page:SetPoint("BOTTOMRIGHT",-14,UI.pageBottom)
     UI.Rounded(page,7,0,"BACKGROUND",-4,{.31,.30,.32,1})
     UI.Rounded(page,6,1,"BACKGROUND",-3,UI.panel)
     local shade=page:CreateTexture(nil,"BACKGROUND",nil,-2)
@@ -122,15 +133,15 @@ function UI.Window(editor)
     rule:SetPoint("BOTTOMRIGHT",-8,47)
     rule:SetHeight(1)
     local title=W.Label(window,M.optionsTitle,13)
-    title:SetPoint("TOP",0,-8)
+    title:SetPoint("CENTER",header,"CENTER",0,0)
     title:SetJustifyH("CENTER")
     title:SetTextColor(.96,.78,.39)
     M:FitLocaleText(title,635,9)
     editor.windowTitle=title
 
     local badge=CreateFrame("Frame",nil,window)
-    badge:SetSize(52,52)
-    badge:SetPoint("TOPLEFT",3,-2)
+    badge:SetSize(64,64)
+    badge:SetPoint("TOPLEFT",-8,9)
     badge:SetFrameLevel(window:GetFrameLevel()+12)
     badge:EnableMouse(false)
     local ring=badge:CreateTexture(nil,"BACKGROUND")
@@ -140,7 +151,7 @@ function UI.Window(editor)
     face:SetPoint("TOPLEFT",6,-6)
     face:SetPoint("BOTTOMRIGHT",-6,6)
     face:SetTexture(M:TextureFile(M.ART.."UI\\SettingsMedallion.png"))
-    face:SetTexCoord(.22,.78,.215,.775)
+    face:SetTexCoord(.25,.75,.245,.745)
     local mask=badge:CreateMaskTexture()
     mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask","CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(face)
@@ -161,7 +172,7 @@ function UI.Window(editor)
     editor.close=close
 end
 
-local function TabArt(tab,file,order)
+local function TabArt(tab,file,order,bottomInset)
     local uv={0,24/128,104/128,1}
     local columns={{"LEFT",0,"LEFT",24},{"LEFT",24,"RIGHT",-24},{"RIGHT",-24,"RIGHT",0}}
     local result={}
@@ -170,7 +181,7 @@ local function TabArt(tab,file,order)
         texture:SetTexture(art..file..".tga")
         texture:SetTexCoord(uv[i],uv[i+1],0,1)
         texture:SetPoint("TOPLEFT",tab,"TOP"..col[1],col[2],0)
-        texture:SetPoint("BOTTOMRIGHT",tab,"BOTTOM"..col[3],col[4],0)
+        texture:SetPoint("BOTTOMRIGHT",tab,"BOTTOM"..col[3],col[4],bottomInset or 0)
         result[i]=texture
     end
     return result
@@ -179,7 +190,7 @@ end
 function UI.Tab(parent,text,key,fn)
     local button=CreateFrame("Button",nil,parent)
     button:SetSize(104,28)
-    local idle=TabArt(button,"TabIdle",0)
+    local idle=TabArt(button,"TabIdle",0,3)
     local active=TabArt(button,"Tab",1)
     local edge=TabArt(button,"TabEdge",2)
     UI.Tint(active,UI.panel)
