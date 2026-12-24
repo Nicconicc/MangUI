@@ -146,6 +146,7 @@ function D.Ensure(design)
     buffs.scaleReference=targetBuffScale
     buffs.scale=M.Clamp(buffs.scale or targetBuffScale,targetBuffScale*.5,targetBuffScale*1.5)
     local targetHealth,targetValue=present.minimalTargetHealth,present.minimalTargetHealthValue
+    targetValue.autoWidth=true
     if main.minimalTargetHidden==nil then
         main.minimalTargetHidden=targetHealth.enabled==false
         if main.minimalTargetHidden then targetHealth.enabled=true end
