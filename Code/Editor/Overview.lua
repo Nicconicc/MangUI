@@ -39,13 +39,16 @@ local function ReadPackage(row)
         found=found or (ok and name~=nil and name~=false)
     end
     local version=found and metadata and metadata(row.addon,"Version")
-    row.version:SetText(version and "V"..version or active and "V"..M.version or "—")
-    M:FitLocaleText(row.version,126,9)
+    local incompatible=found and version and tostring(version)~=M.version
+    local latest=found and not incompatible and M.ReleaseNotes.modules[row.key][1]
+    row.version:SetText(latest and "V"..latest[1] or incompatible and "V"..version or "—")
+    row.date:SetText(latest and latest[2] or "—")
+    M:FitLocaleText(row.version,66,9)
+    M:FitLocaleText(row.date,96,9)
     local enabled,character
     if found then enabled,character=EnableState(row.addon) end
     local loaded=api.IsAddOnLoaded or IsAddOnLoaded
     local running=active or (found and loaded and loaded(row.addon)) or false
-    local incompatible=found and version and tostring(version)~=M.version
     local pending=enabled~=nil and running~=enabled and (running or not incompatible)
     local state
     if not found then state="未安装"
@@ -55,7 +58,7 @@ local function ReadPackage(row)
     elseif enabled==false then state="已禁用"
     else state="未加载" end
     row.state:SetText(state)
-    M:FitLocaleText(row.state,168,9)
+    M:FitLocaleText(row.state,110,9)
     local attention=state=="等待重载"
     local stateColor=incompatible and {.96,.45,.48,1}
         or attention and {.96,.77,.42,1} or Skin.muted
@@ -141,6 +144,7 @@ function M.EditorInternals.BuildOverview(e)
         local row=CreateFrame("Button",nil,box)
         rows[i]=row
         row.key=group and group.key or "ClassVoice"
+        row.title=title
         row.addon="MangUI_"..row.key
         row:SetHeight(47)
         row:SetPoint("TOPLEFT",box,"TOPLEFT",0,-(i-1)*47)
@@ -154,15 +158,19 @@ function M.EditorInternals.BuildOverview(e)
         name:SetPoint("LEFT",44,0)
         M:FitLocaleText(name,272,10)
         row.version=W.Label(row,"",12)
-        row.version:SetPoint("RIGHT",-275,0)
+        row.version:SetPoint("RIGHT",-344,0)
         row.version:SetJustifyH("RIGHT")
         row.version:SetTextColor(unpack(Skin.muted))
+        row.date=W.Label(row,"",12)
+        row.date:SetPoint("RIGHT",-236,0)
+        row.date:SetJustifyH("RIGHT")
+        row.date:SetTextColor(unpack(Skin.muted))
         row.state=W.Label(row,"",13)
         row.state:SetPoint("RIGHT",-65,0)
         row.state:SetJustifyH("RIGHT")
         local light=CreateFrame("Frame",nil,row)
         light:SetSize(6,6)
-        light:SetPoint("RIGHT",-248,0)
+        light:SetPoint("RIGHT",-419,0)
         row.light=Skin.Rounded(light,3,0,"BACKGROUND",0,Skin.muted)
         local toggle=CreateFrame("Frame",nil,row)
         toggle:SetSize(35,18)
@@ -189,6 +197,7 @@ function M.EditorInternals.BuildOverview(e)
             return table.concat(lines,"\n")
         end)
     end
+    M.ReleaseNotes.Attach(e,hasModules)
     panel:HookScript("OnShow",Refresh)
     panel:RegisterEvent("ADDON_LOADED")
     panel:SetScript("OnEvent",function()

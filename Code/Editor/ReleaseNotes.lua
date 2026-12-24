@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1271,"2026/12/24",table.concat({
+    "The overview shows each module’s status, version and update date.~Hover over its scroll to read the module notes or click to pin them.",
+    "总览显示各模块的加载状态、独立版本号和更新日期。~悬浮在卷轴图标上查看该模块的更新日志，点击可固定窗口。",
+    "總覽顯示各模組的載入狀態、獨立版本號和更新日期。~將滑鼠移到卷軸圖示上查看該模組的更新日誌，點擊可固定視窗。",
+    "Die Übersicht zeigt Status, Version und Aktualisierungsdatum jedes Moduls.~Die Schriftrolle zeigt die Änderungen beim Darüberfahren und fixiert sie beim Anklicken.",
+    "La vue d’ensemble affiche l’état, la version et la date de mise à jour de chaque module.~Survolez le parchemin pour lire les notes ou cliquez pour les épingler.",
+    "La vista general muestra el estado, la versión y la fecha de actualización de cada módulo.~Pasa el cursor sobre el pergamino para leer las notas o haz clic para fijarlas.",
+    "La panoramica mostra stato, versione e data di aggiornamento di ogni modulo.~Passa il puntatore sulla pergamena per leggere le note o fai clic per fissarle.",
+    "A visão geral mostra o estado, a versão e a data de atualização de cada módulo.~Passe o cursor sobre o pergaminho para ler as notas ou clique para fixá-las.",
+    "В обзоре видны состояние, версия и дата обновления каждого модуля.~Наведите курсор на свиток, чтобы прочитать изменения, или нажмите, чтобы закрепить окно.",
+    "개요에 각 모듈의 상태, 버전, 업데이트 날짜가 표시됩니다.~두루마리에 마우스를 올리면 변경 내역을 보고 클릭하면 창을 고정할 수 있습니다."
+ },"|")},
 {1213,"2026/12/19",table.concat({
     "Fixed boss frame recognition for raid bosses on Forever and other clients.~Raid Vulnerability Tracking can require a minimum stack count. Missing or insufficient effects show a reminder, and any configured alternative reaching the threshold hides it. Improved combat handling on Forever.~Mouse-wheel zoom is available on preview canvases and resets when settings close. Main-frame previews have more room on the right.~Party leaders can use role check, ready check and pull countdown. The minimum countdown is 3 seconds.~Prayer of Mending can pass the priest filter in party frames on Forever.~Fixed a Blizzard frame display error and a Boss Timeline preview error.",
     "修复无限服等客户端选中团队副本首领时首领框体可能不显示的问题。~团队易伤监控支持设置最低层数，法术缺失或层数不足时提醒，任一备选法术达到层数后隐藏图标，并改进无限服战斗中的判断。~预览画布支持鼠标滚轮缩放，关闭设置窗口后恢复默认。玩家与目标主框体预览右侧空间增加。~小队队长可使用职责确认、就位确认和开怪倒计时，倒计时最短为 3 秒。~无限服队伍框体的牧师来源筛选支持跳转后的愈合祷言。~修复暴雪框体显示报错和首领预警预览报错。",
@@ -248,24 +260,119 @@ local releases={
 {720,"2026/10/26","Redesigned Retail class resources with specialization-specific artwork and effects.~Added Vengeance Soul Fragments with real aura stack counts and an optional hide-without-target setting for class power points.~Improved empowered cast segments and added configurable abbreviated number formatting.|重制正式服职业资源，按职业和专精应用对应图案与特效。~加入复仇恶魔猎手灵魂残片，按实际光环层数显示。职业资源点新增无目标时隐藏的选项。~改进蓄力施法分段表现，并加入可配置的数值简写。|重製正式服職業資源，新增復仇靈魂裂片，改善蓄力施法及數值簡寫。|Retail-Klassenressourcen überarbeitet, Rachsucht-Seelenfragmente ergänzt, aufgeladene Zauber und Zahlenformat verbessert.|Ressources de classe Retail revues, fragments d’âme de Vengeance ajoutés, sorts renforcés et affichage des nombres améliorés.|Renovados los recursos de clase de Retail, añadidos los fragmentos de alma de Venganza y mejorados los lanzamientos potenciados y el formato numérico.|Risorse di classe Retail rinnovate, frammenti d’anima di Vendetta aggiunti, magie potenziate e numeri migliorati.|Recursos de classe do Retail reformulados, fragmentos de alma de Vingança adicionados, conjurações potencializadas e números melhorados.|Переработаны ресурсы классов Retail, добавлены фрагменты души «Мести», улучшены усиленные заклинания и формат чисел.|본 서버 직업 자원을 개편하고 복수 영혼 파편을 추가했으며, 강화 시전과 숫자 표기를 개선했습니다."},
 {700,"2026/10/25","Earliest package in the local archive.|本地归档中最早的版本。|本機封存中最早的版本。|Ältestes Paket im lokalen Archiv.|Plus ancien paquet de l’archive locale.|Paquete más antiguo del archivo local.|Pacchetto più vecchio nell’archivio locale.|Pacote mais antigo no arquivo local.|Самый ранний пакет в локальном архиве.|로컬 보관함에서 가장 오래된 패키지입니다."},
 }
-M.ReleaseNotes={titles=titles,locales=locales,releases=releases}
+local modules={
+    Frames={
+{1270,"2026/12/24",table.concat({
+    "Target health in Minimal mode now expands to fit the full number.",
+    "极简模式下，目标生命值随数字长度调整显示宽度，避免截断。",
+    "極簡模式下，目標生命值會依數字長度調整顯示寬度，避免截斷。",
+    "Im Minimalmodus passt sich die Breite der Zielgesundheit an die vollständige Zahl an.",
+    "En mode minimal, la largeur des points de vie de la cible s’adapte au nombre complet.",
+    "En el modo minimalista, el valor de salud del objetivo se amplía para mostrar todas las cifras.",
+    "In modalità minimale, il valore della salute del bersaglio si allarga per mostrare tutte le cifre.",
+    "No modo minimalista, a vida do alvo se ajusta para exibir todos os dígitos.",
+    "В минимальном режиме ширина поля здоровья цели подстраивается под число.",
+    "미니멀 모드에서 대상의 생명력 숫자가 잘리지 않도록 표시 너비를 자동으로 조절합니다."
+ },"|")},
+{1260,"2026/12/24",table.concat({
+    "Target-of-target debuffs support horizontal and vertical offsets.",
+    "目标的目标减益图标支持 X 和 Y 偏移。",
+    "目標的目標減益圖示支援 X 和 Y 偏移。",
+    "Die Schwächungen des Zielziels lassen sich horizontal und vertikal verschieben.",
+    "Les affaiblissements de la cible de la cible peuvent être décalés horizontalement et verticalement.",
+    "Los perjuicios del objetivo del objetivo admiten desplazamiento horizontal y vertical.",
+    "Le penalità del bersaglio del bersaglio si possono spostare in orizzontale e in verticale.",
+    "Os efeitos negativos do alvo do alvo podem ser deslocados na horizontal e na vertical.",
+    "Значки ослаблений цели цели можно сдвигать по горизонтали и вертикали.",
+    "대상의 대상 약화 효과 아이콘 위치를 가로와 세로로 조절할 수 있습니다."
+ },"|")}
+    },
+    Monitors={
+{1244,"2026/12/23",table.concat({
+    "The custom code editor uses the new input style and highlights the focused field.",
+    "自定义代码编辑器采用新版输入框，聚焦时高亮。",
+    "自訂程式碼編輯器採用新版輸入框，取得焦點時醒目顯示。",
+    "Der Editor für eigenen Code hebt das aktive Eingabefeld hervor.",
+    "L’éditeur de code personnalisé met en évidence le champ actif.",
+    "El editor de código personalizado resalta el campo activo.",
+    "L’editor del codice personalizzato evidenzia il campo attivo.",
+    "O editor de código personalizado destaca o campo em foco.",
+    "Редактор пользовательского кода подсвечивает активное поле ввода.",
+    "사용자 코드 편집기에서 입력 중인 칸을 강조합니다."
+ },"|")}
+    },
+    Utilities={
+{1216,"2026/12/22",table.concat({
+    "Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.",
+    "辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。",
+    "輔助模組可獨立安裝，包含聊天按鈕、系統選單、經驗條、滑鼠功能、戰鬥提示和人聲增強。",
+    "Das eigene Hilfsmodul enthält Chatknöpfe, Systemmenü, Erfahrungsleiste, Mausfunktionen, Kampfhinweise und Stimmen.",
+    "Le module utilitaire regroupe les boutons de discussion, le menu système, l’expérience, la souris, les alertes de combat et les voix.",
+    "El módulo de utilidades incluye botones de chat, menú del sistema, experiencia, ratón, avisos de combate y voces.",
+    "Il modulo utilità include pulsanti chat, menu di sistema, esperienza, mouse, avvisi di combattimento e voci.",
+    "O módulo de utilitários reúne botões de chat, menu do sistema, experiência, mouse, alertas de combate e vozes.",
+    "Отдельный модуль включает кнопки чата, системное меню, опыт, функции мыши, боевые уведомления и озвучку.",
+    "보조 모듈에 채팅 버튼, 시스템 메뉴, 경험치 바, 마우스 기능, 전투 알림, 음성 효과가 포함됩니다."
+ },"|")}
+    },
+    Boss={
+{1269,"2026/12/24",table.concat({
+    "All 119 spoken boss alerts were rewritten and recorded as short combat instructions in both voices and languages.",
+    "重写并重录 119 条首领语音，让行动指令和技能名自然连贯。侏儒与血精灵女声均提供中英文。",
+    "重寫並重錄 119 條首領語音，讓行動指令和技能名稱自然連貫。地精與血精靈女聲均提供中英文。",
+    "119 Bossansagen wurden als kurze Kampfanweisungen in beiden Stimmen und Sprachen neu aufgenommen.",
+    "Les 119 alertes vocales de boss ont été réécrites et réenregistrées avec les deux voix dans les deux langues.",
+    "Se reescribieron y grabaron de nuevo los 119 avisos de jefe con ambas voces en los dos idiomas.",
+    "I 119 avvisi vocali dei boss sono stati riscritti e registrati di nuovo con entrambe le voci nelle due lingue.",
+    "Os 119 alertas de chefe foram reescritos e regravados com as duas vozes nos dois idiomas.",
+    "119 голосовых предупреждений о боссах переписаны и записаны заново на двух языках двумя голосами.",
+    "우두머리 음성 알림 119개를 짧은 전투 지시로 다시 써서 두 음성과 두 언어로 녹음했습니다."
+ },"|")},
+{1268,"2026/12/24",table.concat({
+    "Improved detection of Multi-Shot and Freezing Arrow on Tracker Stillwind.~The early Multi-Shot warning is text only.",
+    "改进追踪者静风的多重射击和冰冻之箭识别。~多重射击提前预警只显示文字。",
+    "改善追蹤者靜風的多重射擊和冰凍之箭辨識。~多重射擊提前預警只顯示文字。",
+    "Die Erkennung von Mehrfachschuss und Gefrierpfeil wurde verbessert.~Die Vorwarnung für Mehrfachschuss erscheint nur als Text.",
+    "La détection du Tir multiple et de la Flèche givrante a été améliorée.~La préalerte du Tir multiple est uniquement textuelle.",
+    "Se mejoró la detección de Multidisparo y Flecha congelante.~El aviso previo de Multidisparo solo muestra texto.",
+    "Rilevamento migliorato di Tiro Multiplo e Freccia Congelante.~Il preavviso di Tiro Multiplo è solo testuale.",
+    "Melhorada a detecção de Tiro Múltiplo e Flecha Congelante.~O aviso antecipado de Tiro Múltiplo é apenas em texto.",
+    "Улучшено распознавание залпа и замораживающей стрелы.~Предупреждение о залпе выводится только текстом.",
+    "일제 사격과 빙결 화살 감지를 개선했습니다.~일제 사격 사전 알림은 문자로만 표시됩니다."
+ },"|")}
+    },
+    ClassVoice={
+{1262,"2026/12/24",table.concat({
+    "The General and Class voice pages now show a voice selector label above the dropdown.",
+    "通用和职业语音页面移除重复标题，在下拉框上方显示「音色选择」。",
+    "通用和職業語音頁面移除重複標題，在下拉選單上方顯示「音色選擇」。",
+    "Die Seiten für allgemeine und Klassenansagen zeigen die Stimmenauswahl über dem Menü.",
+    "Les pages de voix générales et de classe affichent le choix de la voix au-dessus du menu.",
+    "Las páginas de voz general y de clase muestran la selección de voz encima del menú.",
+    "Le pagine delle voci generali e di classe mostrano la selezione della voce sopra il menu.",
+    "As páginas de voz geral e de classe mostram a seleção de voz acima do menu.",
+    "На страницах общих и классовых оповещений над меню появилась подпись выбора голоса.",
+    "공통 및 직업별 음성 화면에서 선택 메뉴 위에 음성 선택 항목을 표시합니다."
+ },"|")},
+{1261,"2026/12/24",table.concat({
+    "Added the female blood elf voice alongside the female gnome voice for English and Chinese alerts.",
+    "新增血精灵女声，通用和职业语音可选侏儒或血精灵女声，支持中英文。",
+    "新增血精靈女聲，通用和職業語音可選地精或血精靈女聲，支援中英文。",
+    "Für englische und chinesische Ansagen steht neben der Gnomenstimme eine Blutelfenstimme zur Wahl.",
+    "Les alertes en anglais et en chinois proposent désormais une voix d’elfe de sang en plus de la voix de gnome.",
+    "Los avisos en inglés y chino permiten elegir entre las voces de gnoma y elfa de sangre.",
+    "Gli avvisi in inglese e cinese offrono le voci di gnoma ed elfa del sangue.",
+    "Os avisos em inglês e chinês oferecem as vozes de gnoma e elfa sangrenta.",
+    "Для английских и китайских оповещений добавлен женский голос эльфийки крови.",
+    "영어와 중국어 알림에 노움 여성 음성 외에 블러드 엘프 여성 음성을 추가했습니다."
+ },"|")}
+    },
+}
+M.ReleaseNotes={titles=titles,locales=locales,releases=releases,modules=modules}
 
-function M.ReleaseNotes.Attach(window)
-    local W=M.Widgets
-    local button=CreateFrame("Button",nil,window)
-    button:SetSize(30,27)
-    button:SetPoint("TOPRIGHT",window,"TOPRIGHT",-23,1-M.EditorInternals.DesignerSkin.tabTop)
-    button:SetFrameStrata("FULLSCREEN_DIALOG")
-    button:SetFrameLevel(20)
-    local icon=button:CreateTexture(nil,"ARTWORK")
-    icon:SetPoint("CENTER")
-    icon:SetSize(23,23)
-    icon:SetTexture("Interface\\Icons\\INV_Scroll_03")
-    local ring=button:CreateTexture(nil,"OVERLAY")
-    ring:SetAllPoints(icon)
-    ring:SetTexture(M:TextureFile(icon:GetTexture()))
-    ring:SetBlendMode("ADD")
-    ring:SetAlpha(0)
+function M.ReleaseNotes.Attach(editor,hasModules)
+    local W,window=M.Widgets,editor.window
+    local selected,showAll
     local dismiss=CreateFrame("Button",nil,window)
     dismiss:SetAllPoints(UIParent)
     dismiss:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -273,7 +380,7 @@ function M.ReleaseNotes.Attach(window)
     dismiss:RegisterForClicks("AnyDown")
     dismiss:Hide()
     local panel=W.Panel(window)
-    panel:SetPoint("TOPRIGHT",button,"BOTTOMRIGHT",0,-3)
+    panel:SetClampedToScreen(true)
     panel:SetSize(460,385)
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:SetFrameLevel(10)
@@ -285,6 +392,11 @@ function M.ReleaseNotes.Attach(window)
     local title=W.Label(panel,"",15)
     title:SetPoint("TOPLEFT",14,-12)
     title:SetTextColor(1,.82,.28)
+    local history=W.Button(panel,"MangUI",126,function()
+        showAll=not showAll
+    end)
+    history:SetPoint("TOPRIGHT",-12,-7)
+    W.SetControlTooltip(history,function()return history.localeSource end,"更新日志")
     local scroll,body=W.Scroll(panel)
     scroll:SetPoint("TOPLEFT",12,-38)
     scroll:SetPoint("BOTTOMRIGHT",-32,12)
@@ -292,14 +404,17 @@ function M.ReleaseNotes.Attach(window)
     local rows={}
     local headingGap,paragraphGap,lineGap=10,8,3
     local bulletIndent=16
-    local language,renderedCount
+    local language,renderedNotes
     local pinned,away=false,0
     local function Populate()
         local index=locales[M:EffectiveLanguage()] or 1
-        if language==index and renderedCount==#releases then return end
-        title:SetText(titles[index])
+        local notes=showAll and releases or modules[selected.key]
+        if language==index and renderedNotes==notes then return end
+        title:SetText((showAll and "MangUI" or M:T(selected.title)).." · "..titles[index])
+        M:FitLocaleText(title,294,10)
+        history:SetText(showAll and selected.title or "MangUI")
         local y=0
-        for i,release in ipairs(releases) do
+        for i,release in ipairs(notes) do
             local row=rows[i]
             if not row then
                 row={version=W.Label(body,"",13),date=W.Label(body,"",13),paragraphs={}}
@@ -315,6 +430,8 @@ function M.ReleaseNotes.Attach(window)
                 if translation==index then first=entry;break end
                 translation=translation+1
             end
+            row.version:Show()
+            row.date:Show()
             row.version:ClearAllPoints()
             row.version:SetPoint("TOPLEFT",2,-y)
             row.version:SetText(("v%d"):format(version))
@@ -348,33 +465,70 @@ function M.ReleaseNotes.Attach(window)
             end
             y=y+12
         end
+        for i=#notes+1,#rows do
+            local row=rows[i]
+            row.version:Hide()
+            row.date:Hide()
+            for _,part in ipairs(row.paragraphs) do
+                part.dot:Hide()
+                part.text:Hide()
+            end
+        end
         body:SetHeight(math.max(1,y))
         scroll:SetVerticalScroll(0)
-        language,renderedCount=index,#releases
+        language,renderedNotes=index,notes
     end
-    local function Open()
+    local function Open(row)
         away=0
-        dismiss:Show()
+        if selected~=row then
+            selected,showAll=row,false
+            panel:ClearAllPoints()
+            if hasModules then panel:SetPoint("BOTTOMRIGHT",row.log,"TOPRIGHT",0,3)
+            else panel:SetPoint("TOPRIGHT",row.log,"BOTTOMRIGHT",0,-3) end
+        end
+        dismiss:SetShown(pinned)
         panel:Show()
         Populate()
     end
     local function Close()
-        pinned=false
+        pinned,selected,showAll=false,nil,false
         panel:Hide()
         dismiss:Hide()
     end
     dismiss:SetScript("OnClick",Close)
-    button:SetScript("OnEnter",function()ring:SetAlpha(.25);Open()end)
-    button:SetScript("OnLeave",function()ring:SetAlpha(0)end)
-    button:SetScript("OnClick",function()
-        if pinned then Close()
-        else pinned=true;Open() end
-    end)
+    for _,row in ipairs(editor.packageRows) do
+        local button=CreateFrame("Button",nil,row)
+        row.log=button
+        button:SetSize(28,27)
+        button:SetPoint("RIGHT",-183,0)
+        button:SetFrameLevel(row:GetFrameLevel()+1)
+        local icon=button:CreateTexture(nil,"ARTWORK")
+        icon:SetPoint("CENTER")
+        icon:SetSize(22,22)
+        icon:SetTexture("Interface\\Icons\\INV_Scroll_03")
+        local ring=button:CreateTexture(nil,"OVERLAY")
+        ring:SetAllPoints(icon)
+        ring:SetTexture(M:TextureFile(icon:GetTexture()))
+        ring:SetBlendMode("ADD")
+        ring:SetAlpha(0)
+        button:SetScript("OnEnter",function()
+            ring:SetAlpha(.25)
+            if not pinned then Open(row) end
+        end)
+        button:SetScript("OnLeave",function()ring:SetAlpha(0)end)
+        button:SetScript("OnClick",function()
+            if pinned and selected==row then Close()
+            else pinned=true;Open(row) end
+        end)
+        W.SetControlTooltip(button,"更新日志",function()return M:T(row.title)end)
+    end
     panel:SetScript("OnUpdate",function(self,elapsed)
+        if not selected then return end
         Populate()
-        if pinned or button:IsMouseOver() or self:IsMouseOver() then away=0;return end
+        if pinned or selected.log:IsMouseOver() or self:IsMouseOver() then away=0;return end
         away=away+elapsed
         if away>.35 then Close() end
     end)
+    editor.modePanel:HookScript("OnHide",Close)
     window:HookScript("OnHide",Close)
 end

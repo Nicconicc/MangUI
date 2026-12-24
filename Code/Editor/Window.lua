@@ -50,7 +50,6 @@ function M:OpenDesigner()
     Skin.Window(e)
     UISpecialFrames=UISpecialFrames or {};table.insert(UISpecialFrames,"MangUIUFOptions")
     M.FooterLinks.Attach(e)
-    M.ReleaseNotes.Attach(f)
     e.status=W.Label(f,"",11);e.status:SetPoint("BOTTOMLEFT",18,18);e.status:SetWidth(680);e.status:SetTextColor(.7,.75,.8)
     M.CPUUsage.Attach(e)
     local P=M.Packages
