@@ -3,76 +3,16 @@ local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ru
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
 {1276,"2026/12/25",table.concat({
-    "Boss alerts now recognize more DBM warnings and check player debuffs when the normal scan is restricted.~Concurrent text alerts appear on separate lines. Voice alerts play in priority order.",
-    "首领预警接入更多 DBM 提示，常规扫描受限时补查玩家减益。~连续技能分行显示，语音按优先级播放。",
-    "首領預警支援更多 DBM 提示，常規掃描受限時補查玩家減益。~連續技能分行顯示，語音依優先順序播放。",
-    "Bosswarnungen erkennen weitere DBM-Meldungen und prüfen Schwächungen bei eingeschränktem Zugriff.~Gleichzeitige Hinweise stehen in getrennten Zeilen. Sprachansagen folgen der Priorität.",
-    "Les alertes de boss reconnaissent davantage d’avertissements DBM et vérifient les affaiblissements du joueur si nécessaire.~Les alertes simultanées occupent des lignes distinctes. Les annonces vocales suivent leur priorité.",
-    "Las alertas de jefe reconocen más avisos de DBM y comprueban los perjuicios del jugador si el escaneo está limitado.~Los avisos simultáneos aparecen en líneas separadas. Las voces se reproducen por prioridad.",
-    "Gli avvisi dei boss riconoscono più avvisi di DBM e controllano i malus del giocatore quando la scansione è limitata.~Gli avvisi simultanei sono su righe separate. Le voci seguono la priorità.",
-    "Os alertas de chefe reconhecem mais avisos do DBM e verificam os efeitos negativos do jogador quando a leitura é limitada.~Alertas simultâneos aparecem em linhas separadas. As vozes seguem a prioridade.",
-    "Предупреждения о боссах учитывают новые сигналы DBM и дополнительно проверяют ослабления игрока.~Одновременные сообщения показываются в отдельных строках. Озвучка учитывает приоритет.",
-    "우두머리 경보가 더 많은 DBM 알림을 인식하고 일반 조회가 제한되면 플레이어의 약화 효과를 추가로 확인합니다.~동시 경보는 별도 줄에 표시되고 음성은 우선순위에 따라 재생됩니다."
- },"|")},
-{1275,"2026/12/25",table.concat({
-    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
-    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
-    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
-    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
-    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
-    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
-    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
-    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
-    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
-    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
- },"|")},
-{1274,"2026/12/25",table.concat({
-    "Updated the add-on list descriptions for the core and all five modules, including dependencies and Forever-specific features.",
-    "更新核心和五个模块的插件列表说明，注明依赖和无限服专属功能。",
-    "更新核心和五個模組的插件列表說明，註明相依性和無限服專屬功能。",
-    "Die Add-on-Liste beschreibt jetzt den Kern und alle fünf Module mit Abhängigkeiten und exklusiven Funktionen für Forever.",
-    "Les descriptions du cœur et des cinq modules précisent les dépendances et les fonctions réservées à Forever.",
-    "Las descripciones del núcleo y de los cinco módulos indican las dependencias y las funciones exclusivas de Forever.",
-    "Le descrizioni del nucleo e dei cinque moduli indicano le dipendenze e le funzioni esclusive di Forever.",
-    "As descrições do núcleo e dos cinco módulos informam as dependências e os recursos exclusivos do Forever.",
-    "В описаниях ядра и пяти модулей указаны зависимости и функции, доступные только на Forever.",
-    "코어와 모듈 5개의 애드온 설명에 의존성과 Forever 전용 기능을 명시했습니다."
- },"|")},
-{1273,"2026/12/25",table.concat({
-    "The MangUI core now uses a white hexagon icon in the overview.",
-    "总览中的 MangUI 核心改用白色六边形图标。",
-    "總覽中的 MangUI 核心改用白色六邊形圖示。",
-    "Der MangUI-Kern hat in der Übersicht jetzt ein weißes Sechsecksymbol.",
-    "Le cœur de MangUI affiche désormais une icône hexagonale blanche dans la vue d’ensemble.",
-    "El núcleo de MangUI ahora tiene un icono hexagonal blanco en la vista general.",
-    "Il nucleo di MangUI ora ha un’icona esagonale bianca nella panoramica.",
-    "O núcleo do MangUI agora tem um ícone hexagonal branco na visão geral.",
-    "В обзоре у ядра MangUI теперь белый шестиугольный значок.",
-    "개요에서 MangUI 코어에 흰색 육각형 아이콘이 표시됩니다."
- },"|")},
-{1272,"2026/12/24",table.concat({
-    "The overview now shows the always-on MangUI core above Unit frames. Open its scroll to read the complete release notes.~Smaller labels and tighter spacing keep all six rows on one page.",
-    "总览在框体模块上方显示始终启用的 MangUI 核心。悬浮在核心卷轴图标上查看完整更新日志。~缩小模块名称和行距，六行内容在一页内显示。",
-    "總覽在框體模組上方顯示始終啟用的 MangUI 核心。將滑鼠移到核心卷軸圖示上查看完整更新日誌。~縮小模組名稱和行距，六列內容在一頁內顯示。",
-    "Die Übersicht zeigt den stets aktiven MangUI-Kern über den Einheitenfenstern. Seine Schriftrolle enthält alle Versionshinweise.~Kleinere Beschriftungen und Abstände lassen alle sechs Zeilen auf eine Seite passen.",
-    "La vue d’ensemble affiche le cœur de MangUI, toujours actif, au-dessus des cadres d’unité. Son parchemin contient toutes les notes de version.~Les libellés et les espacements réduits permettent d’afficher les six lignes sur une page.",
-    "La vista general muestra el núcleo de MangUI, siempre activo, sobre los marcos de unidad. Su pergamino contiene todas las notas de versión.~Las etiquetas más pequeñas y el menor espaciado permiten ver las seis filas en una página.",
-    "La panoramica mostra il nucleo di MangUI, sempre attivo, sopra i riquadri unità. La pergamena contiene tutte le note di versione.~Etichette più piccole e spazi ridotti permettono di vedere tutte le sei righe in una pagina.",
-    "A visão geral mostra o núcleo do MangUI, sempre ativo, acima dos quadros de unidade. Seu pergaminho contém todas as notas da versão.~Rótulos menores e espaçamento reduzido permitem ver as seis linhas em uma página.",
-    "В обзоре над рамками юнитов отображается всегда активное ядро MangUI. На его свитке доступны все примечания к версиям.~Уменьшены подписи и интервалы, чтобы все шесть строк помещались на одной странице.",
-    "개요의 유닛 프레임 위에 항상 활성화된 MangUI 코어가 표시됩니다. 코어의 두루마리에서 전체 업데이트 내역을 확인할 수 있습니다.~글자 크기와 간격을 줄여 한 페이지에 여섯 줄이 모두 표시됩니다."
- },"|")},
-{1271,"2026/12/24",table.concat({
-    "The overview shows each module’s status, version and update date.~Hover over its scroll to read the module notes or click to pin them.",
-    "总览显示各模块的加载状态、独立版本号和更新日期。~悬浮在卷轴图标上查看该模块的更新日志，点击可固定窗口。",
-    "總覽顯示各模組的載入狀態、獨立版本號和更新日期。~將滑鼠移到卷軸圖示上查看該模組的更新日誌，點擊可固定視窗。",
-    "Die Übersicht zeigt Status, Version und Aktualisierungsdatum jedes Moduls.~Die Schriftrolle zeigt die Änderungen beim Darüberfahren und fixiert sie beim Anklicken.",
-    "La vue d’ensemble affiche l’état, la version et la date de mise à jour de chaque module.~Survolez le parchemin pour lire les notes ou cliquez pour les épingler.",
-    "La vista general muestra el estado, la versión y la fecha de actualización de cada módulo.~Pasa el cursor sobre el pergamino para leer las notas o haz clic para fijarlas.",
-    "La panoramica mostra stato, versione e data di aggiornamento di ogni modulo.~Passa il puntatore sulla pergamena per leggere le note o fai clic per fissarle.",
-    "A visão geral mostra o estado, a versão e a data de atualização de cada módulo.~Passe o cursor sobre o pergaminho para ler as notas ou clique para fixá-las.",
-    "В обзоре видны состояние, версия и дата обновления каждого модуля.~Наведите курсор на свиток, чтобы прочитать изменения, или нажмите, чтобы закрепить окно.",
-    "개요에 각 모듈의 상태, 버전, 업데이트 날짜가 표시됩니다.~두루마리에 마우스를 올리면 변경 내역을 보고 클릭하면 창을 고정할 수 있습니다."
+    "Install MangUI Core and the modules you want. Existing profiles and both layouts are preserved.~The overview lets you switch layouts, unlock movement and enable modules per character. Reload to apply module changes.~The overview shows installed versions and dates. Hover over a scroll for release notes or click to pin them. The core scroll shows the full history.~Redesigned settings with a compact dark layout, updated controls and improved language font support.~Target of target now shows debuffs with adjustable scale, count, rows and offsets.~Fixed truncated target health in Minimal mode and missing or thin boss health bars when health data is restricted.~Forever skill trackers 1 and 2 show effect duration before cooldown and glow only while the effect is active.~Fixed a startup error in raid vulnerability tracking when a saved spell name still needs to be resolved.~Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.~Forever adds separate raid alerts for the Barrow Deeps, Hyjal Summit and Onyxia. Configure 120 cues across 23 encounters by boss and role.~Move and scale the glass alert banners. They show spell and action icons, a countdown and up to three concurrent alerts.~English and Chinese boss calls use gnome or blood elf voices, put actions first and prioritize urgent cues.~Expanded DBM support and debuff checks. Shriek warns on cast only, Multi-Shot gives a text-only advance warning and Mournful Blow has two alerts.~Forever adds general and nine-class voice alerts for casts, buffs, cooldowns and victories. Each page and cue can be toggled separately.~Class skills with base cooldowns of at least 30 seconds pair cast and ready alerts. New entries default to enabled. Improved combat cooldown and Crusader detection.~Added the female blood elf voice alongside the female gnome voice for English and Chinese alerts.",
+    "安装 MangUI 核心和所需模块，保留已有配置和两套布局。~总览可切换布局、解锁移动和按角色启停模块，模块开关在重载后生效。~总览显示已安装版本和日期。悬浮卷轴查看日志，点击固定。核心卷轴显示完整历史。~设置窗口采用紧凑的深色布局，更新控件样式并改善多语言字体显示。~目标的目标新增减益图标，可调缩放、数量、每行数量和偏移。~修复极简模式目标生命值截断，以及血量受限时首领血条消失或过细的问题。~无限服职业技能监控 1 和 2 优先显示效果持续时间，结束后显示冷却，发光仅在效果生效时出现。~修复团队易伤监控在启动时解析已保存法术名称可能报错的问题。~辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。~无限服新增深穴、海加尔峰和奥妮克希亚独立预警，23 场首领战共 120 条提示，可按首领和职责设置。~玻璃提示条可移动和缩放，显示法术、行动图标和倒计时，最多同时显示三条。~首领语音支持中英文侏儒和血精灵女声，先报行动，优先播放紧急提示。~扩展 DBM 识别和减益补查。尖啸仅施放时提醒，多重射击提前预警仅显示文字，悲哀之击分两次提醒。~无限服新增通用和九职业语音，播报施法、增益、冷却就绪和副本胜利。页面和单项可独立开关。~基础冷却至少 30 秒的职业技能按施法和就绪成对排列，新增项目默认开启。改善战斗中冷却和十字军识别。~新增血精灵女声，通用和职业语音可选侏儒或血精灵女声，支持中英文。",
+    "安裝 MangUI 核心和所需模組，保留既有設定和兩套版面。~總覽可切換版面、解鎖移動和依角色啟停模組，模組開關在重載後生效。~總覽顯示已安裝版本和日期。將滑鼠移到卷軸上查看日誌，點擊固定。核心卷軸顯示完整歷史。~設定視窗採用緊湊的深色版面，更新控制項樣式並改善多語言字型顯示。~目標的目標新增減益圖示，可調縮放、數量、每列數量和偏移。~修正極簡模式目標生命值截斷，以及血量受限時首領血條消失或過細的問題。~無限服職業技能監控 1 和 2 優先顯示效果持續時間，結束後顯示冷卻，僅在效果生效時發光。~修正團隊易傷監控在啟動時解析已儲存法術名稱可能出錯的問題。~輔助模組可獨立安裝，包含聊天按鈕、系統選單、經驗條、滑鼠功能、戰鬥提示和人聲增強。~無限服新增深穴、海加爾峰和奧妮克希亞獨立預警，23 場首領戰共 120 條提示，可依首領和職責設定。~玻璃提示條可移動和縮放，顯示法術、行動圖示和倒數計時，最多同時顯示三條。~首領語音支援中英文侏儒和血精靈女聲，先報行動，優先播放緊急提示。~擴充 DBM 識別和減益補查。尖嘯僅施放時提醒，多重射擊提前預警僅顯示文字，悲哀之擊分兩次提醒。~無限服新增通用和九職業語音，播報施法、增益、冷卻就緒和副本勝利。頁面和單項可獨立開關。~基礎冷卻至少 30 秒的職業技能依施法和就緒成對排列，新增項目預設開啟。改善戰鬥中冷卻和十字軍識別。~新增血精靈女聲，通用和職業語音可選地精或血精靈女聲，支援中英文。",
+    "Installiere den MangUI-Kern und die gewünschten Module. Profile und beide Layouts bleiben erhalten.~In der Übersicht kannst du Layouts wechseln, das Verschieben freigeben und Module pro Charakter aktivieren. Lade die Oberfläche neu.~Die Übersicht zeigt installierte Versionen und Daten. Die Schriftrolle zeigt Hinweise beim Darüberfahren und fixiert sie beim Anklicken. Der Kern zeigt den gesamten Verlauf.~Das Einstellungsfenster hat ein kompaktes dunkles Layout, neue Bedienelemente und bessere Schriftunterstützung.~Das Ziel des Ziels zeigt Schwächungen mit einstellbarer Größe, Anzahl, Zeilen und Position.~Abgeschnittene Zielgesundheit im Minimalmodus und fehlende oder schmale Bossleisten bei eingeschränkten Daten wurden korrigiert.~Die Fertigkeitsanzeigen 1 und 2 auf Forever zeigen erst die Effektdauer, dann die Abklingzeit und leuchten nur während des Effekts.~Ein Startfehler bei der Auflösung gespeicherter Zaubernamen in der Schlachtzugs-Verwundbarkeitsanzeige wurde behoben.~Das eigene Hilfsmodul enthält Chatknöpfe, Systemmenü, Erfahrungsleiste, Mausfunktionen, Kampfhinweise und Stimmen.~Forever bietet 120 getrennte Warnungen für 23 Kämpfe in den Grabhöhlen, auf dem Hyjalgipfel und bei Onyxia. Konfiguration nach Boss und Rolle.~Die verschiebbaren und skalierbaren Banner zeigen Zauber, Aktionen und einen Countdown. Bis zu drei Hinweise erscheinen gleichzeitig.~Englische und chinesische Bossansagen mit Gnomen- oder Blutelfenstimme nennen zuerst die Aktion und priorisieren dringende Hinweise.~Mehr DBM-Meldungen und Schwächungsprüfungen. Schrei warnt beim Wirken, Mehrfachschuss vorab nur per Text und Trauerschlag zweimal.~Forever bietet allgemeine Ansagen und Ansagen für neun Klassen zu Zaubern, Stärkungen, Abklingzeiten und Siegen. Seiten und Hinweise sind einzeln schaltbar.~Klassenfähigkeiten ab 30 Sekunden Grundabklingzeit haben Ansagen für Wirken und Bereitschaft. Neue Einträge sind aktiv. Abklingzeiten und Kreuzfahrer werden im Kampf besser erkannt.~Für englische und chinesische Ansagen steht neben der Gnomenstimme eine Blutelfenstimme zur Wahl.",
+    "Installez le cœur de MangUI et les modules souhaités. Les profils et les deux dispositions sont conservés.~La vue d’ensemble permet de changer de disposition, de déverrouiller le déplacement et de gérer les modules par personnage. Rechargez l’interface.~La vue d’ensemble indique les versions installées et leurs dates. Survolez le parchemin pour lire les notes ou cliquez pour les épingler. Le cœur affiche tout l’historique.~Les réglages adoptent une présentation sombre et compacte, de nouveaux contrôles et une meilleure prise en charge des polices.~La cible de la cible affiche les affaiblissements avec taille, nombre, lignes et décalages réglables.~Correction des points de vie tronqués en mode minimal et des barres de boss absentes ou trop fines lorsque les données sont limitées.~Sur Forever, les suivis 1 et 2 affichent la durée de l’effet avant la recharge et brillent seulement pendant l’effet.~Correction d’une erreur au démarrage lors de la résolution des noms de sorts enregistrés dans le suivi des vulnérabilités de raid.~Le module utilitaire regroupe les boutons de discussion, le menu système, l’expérience, la souris, les alertes de combat et les voix.~Forever propose 120 alertes pour 23 combats dans les profondeurs du tertre, au sommet d’Hyjal et chez Onyxia. Réglages par boss et rôle.~Les bandeaux déplaçables et redimensionnables affichent les sorts, les actions et un compte à rebours. Trois alertes peuvent apparaître à la fois.~Les annonces en anglais et en chinois utilisent une voix de gnome ou d’elfe de sang. L’action et les alertes urgentes sont prioritaires.~Prise en charge étendue de DBM et des affaiblissements. Cri alerte à l’incantation, Tir multiple prévient par texte et Coup funeste a deux alertes.~Forever ajoute des annonces générales et pour neuf classes, avec sorts, améliorations, recharges et victoires. Chaque page et alerte se règle séparément.~Les compétences à recharge de base d’au moins 30 secondes ont deux annonces. Les nouvelles entrées sont activées. Détection améliorée des recharges et de Croisé en combat.~Les alertes en anglais et en chinois proposent désormais une voix d’elfe de sang en plus de la voix de gnome.",
+    "Instala el núcleo de MangUI y los módulos que quieras. Se conservan los perfiles y ambos diseños.~En la vista general puedes cambiar el diseño, desbloquear el movimiento y activar módulos por personaje. Recarga la interfaz para aplicar los cambios.~La vista general muestra versiones y fechas. Pasa el cursor por el pergamino para ver las notas o haz clic para fijarlas. El núcleo muestra todo el historial.~Los ajustes tienen un diseño oscuro y compacto, controles renovados y mejor compatibilidad con las fuentes.~El objetivo del objetivo muestra perjuicios con tamaño, cantidad, filas y posición ajustables.~Se corrigieron la salud recortada en modo mínimo y las barras de jefe ausentes o muy finas con datos restringidos.~En Forever, los seguimientos 1 y 2 muestran primero la duración y luego la reutilización. Solo brillan durante el efecto.~Se corrigió un error al iniciar el seguimiento de vulnerabilidades de banda con nombres de hechizos guardados.~El módulo de utilidades incluye botones de chat, menú del sistema, experiencia, ratón, avisos de combate y voces.~Forever incluye 120 avisos para 23 encuentros en las profundidades del túmulo, la cima de Hyjal y Onyxia. Configuración por jefe y función.~Los avisos se pueden mover y escalar. Muestran hechizos, acciones y cuenta atrás, con hasta tres avisos simultáneos.~Las voces de gnoma o elfa de sangre en inglés y chino indican primero la acción y priorizan los avisos urgentes.~Más avisos de DBM y comprobaciones de perjuicios. Chillido avisa al lanzar, Disparo múltiple anticipa solo por texto y Golpe lúgubre tiene dos avisos.~Forever añade voces generales y para nueve clases con lanzamientos, beneficios, reutilizaciones y victorias. Cada página y aviso se activa por separado.~Las habilidades con reutilización base de al menos 30 segundos tienen avisos de lanzamiento y disponibilidad. Las nuevas entradas están activas. Mejor detección de Cruzado y reutilizaciones en combate.~Los avisos en inglés y chino permiten elegir entre las voces de gnoma y elfa de sangre.",
+    "Installa il nucleo di MangUI e i moduli desiderati. Profili e due layout vengono conservati.~La panoramica consente di cambiare layout, sbloccare lo spostamento e attivare moduli per personaggio. Ricarica l’interfaccia.~La panoramica mostra versioni e date. Passa sulla pergamena per leggere le note o fai clic per fissarle. Il nucleo mostra tutta la cronologia.~Le impostazioni hanno un layout scuro e compatto, nuovi controlli e una migliore gestione dei caratteri.~Il bersaglio del bersaglio mostra i malus con scala, quantità, righe e posizione regolabili.~Corretti i valori troncati in modalità minima e le barre dei boss assenti o sottili con dati limitati.~Su Forever, i monitor 1 e 2 mostrano prima la durata e poi il recupero. Si illuminano solo durante l’effetto.~Corretto un errore all’avvio durante la risoluzione dei nomi degli incantesimi salvati nel monitoraggio delle vulnerabilità del gruppo d’incursione.~Il modulo utilità include pulsanti chat, menu di sistema, esperienza, mouse, avvisi di combattimento e voci.~Forever offre 120 avvisi per 23 scontri nelle profondità del tumulo, sulla vetta di Hyjal e da Onyxia. Impostazioni per boss e ruolo.~I banner mobili e scalabili mostrano incantesimi, azioni e conto alla rovescia. Fino a tre avvisi contemporanei.~Le voci di gnoma o elfa del sangue in inglese e cinese indicano prima l’azione e danno precedenza agli avvisi urgenti.~Più avvisi DBM e controlli dei malus. Stridio avvisa al lancio, Tiro multiplo anticipa solo con testo e Colpo funesto ha due avvisi.~Forever aggiunge avvisi generali e per nove classi su lanci, benefici, recuperi e vittorie. Pagine e avvisi sono indipendenti.~Le abilità con recupero base di almeno 30 secondi hanno avvisi di lancio e disponibilità. Le nuove voci sono attive. Migliorato il rilevamento di Crociato e recuperi in combattimento.~Gli avvisi in inglese e cinese offrono le voci di gnoma ed elfa del sangue.",
+    "Instale o núcleo do MangUI e os módulos desejados. Os perfis e os dois layouts são preservados.~Na visão geral, altere layouts, desbloqueie a movimentação e ative módulos por personagem. Recarregue a interface para aplicar as alterações.~A visão geral mostra versões e datas. Passe o cursor sobre o pergaminho para ler as notas ou clique para fixá-las. O núcleo mostra todo o histórico.~As configurações têm layout escuro e compacto, controles renovados e melhor suporte a fontes.~O alvo do alvo mostra efeitos negativos com escala, quantidade, linhas e posição ajustáveis.~Corrigida a vida truncada no modo mínimo e as barras de chefe ausentes ou finas com dados restritos.~No Forever, os monitores 1 e 2 mostram a duração antes da recarga e brilham apenas durante o efeito.~Corrigido um erro ao iniciar o monitoramento de vulnerabilidades de raide com nomes de feitiços salvos.~O módulo de utilitários reúne botões de chat, menu do sistema, experiência, mouse, alertas de combate e vozes.~Forever oferece 120 alertas para 23 encontros nas profundezas do túmulo, no Monte Hyjal e em Onyxia. Ajustes por chefe e função.~Os avisos móveis e redimensionáveis mostram feitiços, ações e contagem regressiva. Até três alertas simultâneos.~Vozes de gnoma ou elfa sangrenta em inglês e chinês indicam primeiro a ação e priorizam alertas urgentes.~Mais avisos do DBM e verificações de efeitos negativos. Guincho avisa ao lançar, Tiro Múltiplo antecipa só por texto e Golpe Lúgubre tem dois avisos.~Forever adiciona vozes gerais e de nove classes para lançamentos, benefícios, recargas e vitórias. Páginas e avisos são independentes.~Habilidades com recarga base de pelo menos 30 segundos têm avisos de uso e disponibilidade. Novos itens vêm ativos. Melhor detecção de Cruzado e recargas em combate.~Os avisos em inglês e chinês oferecem as vozes de gnoma e elfa sangrenta.",
+    "Установите ядро MangUI и нужные модули. Профили и оба варианта расположения сохраняются.~В обзоре можно менять расположение, разблокировать перемещение и включать модули для каждого персонажа. Перезагрузите интерфейс.~В обзоре показаны версии и даты. Наведите курсор на свиток для просмотра изменений или нажмите для закрепления. В ядре доступна вся история.~Обновлены тёмное оформление настроек, элементы управления и поддержка шрифтов.~Для цели цели добавлены ослабления с настройкой масштаба, количества, рядов и смещения.~Исправлены обрезанные значения здоровья в минимальном режиме и исчезающие или тонкие полосы боссов.~На Forever индикаторы 1 и 2 показывают сначала длительность эффекта, потом восстановление. Свечение активно только во время эффекта.~Исправлена ошибка при запуске отслеживания уязвимостей рейда с сохранёнными названиями заклинаний.~Отдельный модуль включает кнопки чата, системное меню, опыт, функции мыши, боевые уведомления и озвучку.~На Forever доступны 120 оповещений для 23 боёв в глубинах кургана, на вершине Хиджала и у Ониксии. Настройки по боссу и роли.~Перемещаемые панели с настройкой масштаба показывают заклинания, действия и отсчёт. Одновременно до трёх предупреждений.~Голоса гномки и эльфийки крови на английском и китайском сначала называют действие. Срочные предупреждения имеют приоритет.~Расширена поддержка DBM и проверка ослаблений. Визг отмечается при применении, Залп заранее только текстом, Скорбный удар дважды.~На Forever добавлены общие и классовые голоса для девяти классов, заклинаний, усилений, восстановления и побед. Страницы и сигналы включаются отдельно.~Для умений с восстановлением от 30 секунд добавлены парные сигналы применения и готовности. Новые пункты включены. Улучшено отслеживание восстановления и Рыцаря в бою.~Для английских и китайских оповещений добавлен женский голос эльфийки крови.",
+    "MangUI 코어와 원하는 모듈을 설치하세요. 기존 프로필과 두 레이아웃이 유지됩니다.~개요에서 레이아웃 전환, 이동 잠금 해제, 캐릭터별 모듈 설정이 가능합니다. 모듈 변경은 UI를 다시 불러오면 적용됩니다.~개요에 설치 버전과 날짜가 표시됩니다. 두루마리에 마우스를 올려 내역을 보고 클릭해 고정하세요. 코어에서 전체 내역을 볼 수 있습니다.~설정 창을 간결한 어두운 레이아웃으로 바꾸고 조작 요소와 다국어 글꼴 표시를 개선했습니다.~대상의 대상에 약화 효과를 표시하고 크기, 개수, 행 및 위치를 조절할 수 있습니다.~최소 모드에서 대상 생명력이 잘리거나 제한된 정보로 우두머리 생명력 바가 사라지고 얇아지던 문제를 수정했습니다.~Forever 기술 추적 1과 2는 효과 지속 시간을 먼저 표시하고 종료 후 재사용 대기시간을 표시합니다. 효과가 유지될 때만 빛납니다.~공격대 취약점 추적이 시작될 때 저장된 주문 이름을 확인하는 과정에서 발생하던 오류를 수정했습니다.~보조 모듈에 채팅 버튼, 시스템 메뉴, 경험치 바, 마우스 기능, 전투 알림, 음성 효과가 포함됩니다.~Forever의 고분 심층, 하이잘 정상, 오닉시아 전투 23개에 알림 120개가 추가되었습니다. 우두머리와 역할별 설정이 가능합니다.~알림 배너를 이동하고 크기를 조정할 수 있습니다. 주문, 행동 아이콘과 카운트다운을 최대 세 줄까지 표시합니다.~영어 및 중국어 노움과 블러드 엘프 음성으로 행동을 먼저 안내하며 긴급 알림을 우선합니다.~DBM 및 약화 효과 확인을 개선했습니다. 비명은 시전 시에만, 일제 사격은 사전 문자로만, 비탄의 일격은 두 번 알립니다.~Forever에 공통 및 9개 직업 음성 알림을 추가했습니다. 시전, 강화 효과, 재사용 대기시간과 승리를 페이지별, 항목별로 설정할 수 있습니다.~기본 재사용 대기시간이 30초 이상인 기술은 시전과 준비 알림이 한 쌍이며 새 항목은 기본 활성화됩니다. 전투 중 재사용 대기시간과 성전사 감지를 개선했습니다.~영어와 중국어 알림에 노움 여성 음성 외에 블러드 엘프 여성 음성을 추가했습니다."
  },"|")},
 {1213,"2026/12/19",table.concat({
     "Fixed boss frame recognition for raid bosses on Forever and other clients.~Raid Vulnerability Tracking can require a minimum stack count. Missing or insufficient effects show a reminder, and any configured alternative reaching the threshold hides it. Improved combat handling on Forever.~Mouse-wheel zoom is available on preview canvases and resets when settings close. Main-frame previews have more room on the right.~Party leaders can use role check, ready check and pull countdown. The minimum countdown is 3 seconds.~Prayer of Mending can pass the priest filter in party frames on Forever.~Fixed a Blizzard frame display error and a Boss Timeline preview error.",
@@ -323,16 +263,16 @@ local releases={
 local modules={
     Frames={
 {1272,"2026/12/25",table.concat({
-    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
-    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
-    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
-    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
-    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
-    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
-    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
-    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
-    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
-    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+    "Target of target now shows debuffs with adjustable scale, count, rows and offsets.~Fixed truncated target health in Minimal mode and missing or thin boss health bars when health data is restricted.",
+    "目标的目标新增减益图标，可调缩放、数量、每行数量和偏移。~修复极简模式目标生命值截断，以及血量受限时首领血条消失或过细的问题。",
+    "目標的目標新增減益圖示，可調縮放、數量、每列數量和偏移。~修正極簡模式目標生命值截斷，以及血量受限時首領血條消失或過細的問題。",
+    "Das Ziel des Ziels zeigt Schwächungen mit einstellbarer Größe, Anzahl, Zeilen und Position.~Abgeschnittene Zielgesundheit im Minimalmodus und fehlende oder schmale Bossleisten bei eingeschränkten Daten wurden korrigiert.",
+    "La cible de la cible affiche les affaiblissements avec taille, nombre, lignes et décalages réglables.~Correction des points de vie tronqués en mode minimal et des barres de boss absentes ou trop fines lorsque les données sont limitées.",
+    "El objetivo del objetivo muestra perjuicios con tamaño, cantidad, filas y posición ajustables.~Se corrigieron la salud recortada en modo mínimo y las barras de jefe ausentes o muy finas con datos restringidos.",
+    "Il bersaglio del bersaglio mostra i malus con scala, quantità, righe e posizione regolabili.~Corretti i valori troncati in modalità minima e le barre dei boss assenti o sottili con dati limitati.",
+    "O alvo do alvo mostra efeitos negativos com escala, quantidade, linhas e posição ajustáveis.~Corrigida a vida truncada no modo mínimo e as barras de chefe ausentes ou finas com dados restritos.",
+    "Для цели цели добавлены ослабления с настройкой масштаба, количества, рядов и смещения.~Исправлены обрезанные значения здоровья в минимальном режиме и исчезающие или тонкие полосы боссов.",
+    "대상의 대상에 약화 효과를 표시하고 크기, 개수, 행 및 위치를 조절할 수 있습니다.~최소 모드에서 대상 생명력이 잘리거나 제한된 정보로 우두머리 생명력 바가 사라지고 얇아지던 문제를 수정했습니다."
  },"|")},
 {1271,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
@@ -373,16 +313,16 @@ local modules={
     },
     Monitors={
 {1247,"2026/12/25",table.concat({
-    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
-    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
-    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
-    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
-    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
-    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
-    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
-    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
-    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
-    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+    "Forever skill trackers 1 and 2 show effect duration before cooldown and glow only while the effect is active.~Fixed a startup error in raid vulnerability tracking when a saved spell name still needs to be resolved.",
+    "无限服职业技能监控 1 和 2 优先显示效果持续时间，结束后显示冷却，发光仅在效果生效时出现。~修复团队易伤监控在启动时解析已保存法术名称可能报错的问题。",
+    "無限服職業技能監控 1 和 2 優先顯示效果持續時間，結束後顯示冷卻，僅在效果生效時發光。~修正團隊易傷監控在啟動時解析已儲存法術名稱可能出錯的問題。",
+    "Die Fertigkeitsanzeigen 1 und 2 auf Forever zeigen erst die Effektdauer, dann die Abklingzeit und leuchten nur während des Effekts.~Ein Startfehler bei der Auflösung gespeicherter Zaubernamen in der Schlachtzugs-Verwundbarkeitsanzeige wurde behoben.",
+    "Sur Forever, les suivis 1 et 2 affichent la durée de l’effet avant la recharge et brillent seulement pendant l’effet.~Correction d’une erreur au démarrage lors de la résolution des noms de sorts enregistrés dans le suivi des vulnérabilités de raid.",
+    "En Forever, los seguimientos 1 y 2 muestran primero la duración y luego la reutilización. Solo brillan durante el efecto.~Se corrigió un error al iniciar el seguimiento de vulnerabilidades de banda con nombres de hechizos guardados.",
+    "Su Forever, i monitor 1 e 2 mostrano prima la durata e poi il recupero. Si illuminano solo durante l’effetto.~Corretto un errore all’avvio durante la risoluzione dei nomi degli incantesimi salvati nel monitoraggio delle vulnerabilità del gruppo d’incursione.",
+    "No Forever, os monitores 1 e 2 mostram a duração antes da recarga e brilham apenas durante o efeito.~Corrigido um erro ao iniciar o monitoramento de vulnerabilidades de raide com nomes de feitiços salvos.",
+    "На Forever индикаторы 1 и 2 показывают сначала длительность эффекта, потом восстановление. Свечение активно только во время эффекта.~Исправлена ошибка при запуске отслеживания уязвимостей рейда с сохранёнными названиями заклинаний.",
+    "Forever 기술 추적 1과 2는 효과 지속 시간을 먼저 표시하고 종료 후 재사용 대기시간을 표시합니다. 효과가 유지될 때만 빛납니다.~공격대 취약점 추적이 시작될 때 저장된 주문 이름을 확인하는 과정에서 발생하던 오류를 수정했습니다."
  },"|")},
 {1246,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
@@ -423,16 +363,16 @@ local modules={
     },
     Utilities={
 {1218,"2026/12/25",table.concat({
-    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
-    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
-    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
-    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
-    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
-    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
-    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
-    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
-    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
-    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+    "Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.",
+    "辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。",
+    "輔助模組可獨立安裝，包含聊天按鈕、系統選單、經驗條、滑鼠功能、戰鬥提示和人聲增強。",
+    "Das eigene Hilfsmodul enthält Chatknöpfe, Systemmenü, Erfahrungsleiste, Mausfunktionen, Kampfhinweise und Stimmen.",
+    "Le module utilitaire regroupe les boutons de discussion, le menu système, l’expérience, la souris, les alertes de combat et les voix.",
+    "El módulo de utilidades incluye botones de chat, menú del sistema, experiencia, ratón, avisos de combate y voces.",
+    "Il modulo utilità include pulsanti chat, menu di sistema, esperienza, mouse, avvisi di combattimento e voci.",
+    "O módulo de utilitários reúne botões de chat, menu do sistema, experiência, mouse, alertas de combate e vozes.",
+    "Отдельный модуль включает кнопки чата, системное меню, опыт, функции мыши, боевые уведомления и озвучку.",
+    "보조 모듈에 채팅 버튼, 시스템 메뉴, 경험치 바, 마우스 기능, 전투 알림, 음성 효과가 포함됩니다."
  },"|")},
 {1217,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
@@ -461,16 +401,16 @@ local modules={
     },
     Boss={
 {1272,"2026/12/25",table.concat({
-    "Boss alerts now recognize more DBM warnings and check player debuffs when the normal scan is restricted.~Concurrent text alerts appear on separate lines. Voice alerts play in priority order.",
-    "首领预警接入更多 DBM 提示，常规扫描受限时补查玩家减益。~连续技能分行显示，语音按优先级播放。",
-    "首領預警支援更多 DBM 提示，常規掃描受限時補查玩家減益。~連續技能分行顯示，語音依優先順序播放。",
-    "Bosswarnungen erkennen weitere DBM-Meldungen und prüfen Schwächungen bei eingeschränktem Zugriff.~Gleichzeitige Hinweise stehen in getrennten Zeilen. Sprachansagen folgen der Priorität.",
-    "Les alertes de boss reconnaissent davantage d’avertissements DBM et vérifient les affaiblissements du joueur si nécessaire.~Les alertes simultanées occupent des lignes distinctes. Les annonces vocales suivent leur priorité.",
-    "Las alertas de jefe reconocen más avisos de DBM y comprueban los perjuicios del jugador si el escaneo está limitado.~Los avisos simultáneos aparecen en líneas separadas. Las voces se reproducen por prioridad.",
-    "Gli avvisi dei boss riconoscono più avvisi di DBM e controllano i malus del giocatore quando la scansione è limitata.~Gli avvisi simultanei sono su righe separate. Le voci seguono la priorità.",
-    "Os alertas de chefe reconhecem mais avisos do DBM e verificam os efeitos negativos do jogador quando a leitura é limitada.~Alertas simultâneos aparecem em linhas separadas. As vozes seguem a prioridade.",
-    "Предупреждения о боссах учитывают новые сигналы DBM и дополнительно проверяют ослабления игрока.~Одновременные сообщения показываются в отдельных строках. Озвучка учитывает приоритет.",
-    "우두머리 경보가 더 많은 DBM 알림을 인식하고 일반 조회가 제한되면 플레이어의 약화 효과를 추가로 확인합니다.~동시 경보는 별도 줄에 표시되고 음성은 우선순위에 따라 재생됩니다."
+    "Forever adds separate raid alerts for the Barrow Deeps, Hyjal Summit and Onyxia. Configure 120 cues across 23 encounters by boss and role.~Move and scale the glass alert banners. They show spell and action icons, a countdown and up to three concurrent alerts.~English and Chinese boss calls use gnome or blood elf voices, put actions first and prioritize urgent cues.~Expanded DBM support and debuff checks. Shriek warns on cast only, Multi-Shot gives a text-only advance warning and Mournful Blow has two alerts.",
+    "无限服新增深穴、海加尔峰和奥妮克希亚独立预警，23 场首领战共 120 条提示，可按首领和职责设置。~玻璃提示条可移动和缩放，显示法术、行动图标和倒计时，最多同时显示三条。~首领语音支持中英文侏儒和血精灵女声，先报行动，优先播放紧急提示。~扩展 DBM 识别和减益补查。尖啸仅施放时提醒，多重射击提前预警仅显示文字，悲哀之击分两次提醒。",
+    "無限服新增深穴、海加爾峰和奧妮克希亞獨立預警，23 場首領戰共 120 條提示，可依首領和職責設定。~玻璃提示條可移動和縮放，顯示法術、行動圖示和倒數計時，最多同時顯示三條。~首領語音支援中英文侏儒和血精靈女聲，先報行動，優先播放緊急提示。~擴充 DBM 識別和減益補查。尖嘯僅施放時提醒，多重射擊提前預警僅顯示文字，悲哀之擊分兩次提醒。",
+    "Forever bietet 120 getrennte Warnungen für 23 Kämpfe in den Grabhöhlen, auf dem Hyjalgipfel und bei Onyxia. Konfiguration nach Boss und Rolle.~Die verschiebbaren und skalierbaren Banner zeigen Zauber, Aktionen und einen Countdown. Bis zu drei Hinweise erscheinen gleichzeitig.~Englische und chinesische Bossansagen mit Gnomen- oder Blutelfenstimme nennen zuerst die Aktion und priorisieren dringende Hinweise.~Mehr DBM-Meldungen und Schwächungsprüfungen. Schrei warnt beim Wirken, Mehrfachschuss vorab nur per Text und Trauerschlag zweimal.",
+    "Forever propose 120 alertes pour 23 combats dans les profondeurs du tertre, au sommet d’Hyjal et chez Onyxia. Réglages par boss et rôle.~Les bandeaux déplaçables et redimensionnables affichent les sorts, les actions et un compte à rebours. Trois alertes peuvent apparaître à la fois.~Les annonces en anglais et en chinois utilisent une voix de gnome ou d’elfe de sang. L’action et les alertes urgentes sont prioritaires.~Prise en charge étendue de DBM et des affaiblissements. Cri alerte à l’incantation, Tir multiple prévient par texte et Coup funeste a deux alertes.",
+    "Forever incluye 120 avisos para 23 encuentros en las profundidades del túmulo, la cima de Hyjal y Onyxia. Configuración por jefe y función.~Los avisos se pueden mover y escalar. Muestran hechizos, acciones y cuenta atrás, con hasta tres avisos simultáneos.~Las voces de gnoma o elfa de sangre en inglés y chino indican primero la acción y priorizan los avisos urgentes.~Más avisos de DBM y comprobaciones de perjuicios. Chillido avisa al lanzar, Disparo múltiple anticipa solo por texto y Golpe lúgubre tiene dos avisos.",
+    "Forever offre 120 avvisi per 23 scontri nelle profondità del tumulo, sulla vetta di Hyjal e da Onyxia. Impostazioni per boss e ruolo.~I banner mobili e scalabili mostrano incantesimi, azioni e conto alla rovescia. Fino a tre avvisi contemporanei.~Le voci di gnoma o elfa del sangue in inglese e cinese indicano prima l’azione e danno precedenza agli avvisi urgenti.~Più avvisi DBM e controlli dei malus. Stridio avvisa al lancio, Tiro multiplo anticipa solo con testo e Colpo funesto ha due avvisi.",
+    "Forever oferece 120 alertas para 23 encontros nas profundezas do túmulo, no Monte Hyjal e em Onyxia. Ajustes por chefe e função.~Os avisos móveis e redimensionáveis mostram feitiços, ações e contagem regressiva. Até três alertas simultâneos.~Vozes de gnoma ou elfa sangrenta em inglês e chinês indicam primeiro a ação e priorizam alertas urgentes.~Mais avisos do DBM e verificações de efeitos negativos. Guincho avisa ao lançar, Tiro Múltiplo antecipa só por texto e Golpe Lúgubre tem dois avisos.",
+    "На Forever доступны 120 оповещений для 23 боёв в глубинах кургана, на вершине Хиджала и у Ониксии. Настройки по боссу и роли.~Перемещаемые панели с настройкой масштаба показывают заклинания, действия и отсчёт. Одновременно до трёх предупреждений.~Голоса гномки и эльфийки крови на английском и китайском сначала называют действие. Срочные предупреждения имеют приоритет.~Расширена поддержка DBM и проверка ослаблений. Визг отмечается при применении, Залп заранее только текстом, Скорбный удар дважды.",
+    "Forever의 고분 심층, 하이잘 정상, 오닉시아 전투 23개에 알림 120개가 추가되었습니다. 우두머리와 역할별 설정이 가능합니다.~알림 배너를 이동하고 크기를 조정할 수 있습니다. 주문, 행동 아이콘과 카운트다운을 최대 세 줄까지 표시합니다.~영어 및 중국어 노움과 블러드 엘프 음성으로 행동을 먼저 안내하며 긴급 알림을 우선합니다.~DBM 및 약화 효과 확인을 개선했습니다. 비명은 시전 시에만, 일제 사격은 사전 문자로만, 비탄의 일격은 두 번 알립니다."
  },"|")},
 {1271,"2026/12/25",table.concat({
     "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
@@ -523,16 +463,16 @@ local modules={
     },
     ClassVoice={
 {1264,"2026/12/25",table.concat({
-    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
-    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
-    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
-    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
-    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
-    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
-    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
-    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
-    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
-    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+    "Forever adds general and nine-class voice alerts for casts, buffs, cooldowns and victories. Each page and cue can be toggled separately.~Class skills with base cooldowns of at least 30 seconds pair cast and ready alerts. New entries default to enabled. Improved combat cooldown and Crusader detection.~Added the female blood elf voice alongside the female gnome voice for English and Chinese alerts.",
+    "无限服新增通用和九职业语音，播报施法、增益、冷却就绪和副本胜利。页面和单项可独立开关。~基础冷却至少 30 秒的职业技能按施法和就绪成对排列，新增项目默认开启。改善战斗中冷却和十字军识别。~新增血精灵女声，通用和职业语音可选侏儒或血精灵女声，支持中英文。",
+    "無限服新增通用和九職業語音，播報施法、增益、冷卻就緒和副本勝利。頁面和單項可獨立開關。~基礎冷卻至少 30 秒的職業技能依施法和就緒成對排列，新增項目預設開啟。改善戰鬥中冷卻和十字軍識別。~新增血精靈女聲，通用和職業語音可選地精或血精靈女聲，支援中英文。",
+    "Forever bietet allgemeine Ansagen und Ansagen für neun Klassen zu Zaubern, Stärkungen, Abklingzeiten und Siegen. Seiten und Hinweise sind einzeln schaltbar.~Klassenfähigkeiten ab 30 Sekunden Grundabklingzeit haben Ansagen für Wirken und Bereitschaft. Neue Einträge sind aktiv. Abklingzeiten und Kreuzfahrer werden im Kampf besser erkannt.~Für englische und chinesische Ansagen steht neben der Gnomenstimme eine Blutelfenstimme zur Wahl.",
+    "Forever ajoute des annonces générales et pour neuf classes, avec sorts, améliorations, recharges et victoires. Chaque page et alerte se règle séparément.~Les compétences à recharge de base d’au moins 30 secondes ont deux annonces. Les nouvelles entrées sont activées. Détection améliorée des recharges et de Croisé en combat.~Les alertes en anglais et en chinois proposent désormais une voix d’elfe de sang en plus de la voix de gnome.",
+    "Forever añade voces generales y para nueve clases con lanzamientos, beneficios, reutilizaciones y victorias. Cada página y aviso se activa por separado.~Las habilidades con reutilización base de al menos 30 segundos tienen avisos de lanzamiento y disponibilidad. Las nuevas entradas están activas. Mejor detección de Cruzado y reutilizaciones en combate.~Los avisos en inglés y chino permiten elegir entre las voces de gnoma y elfa de sangre.",
+    "Forever aggiunge avvisi generali e per nove classi su lanci, benefici, recuperi e vittorie. Pagine e avvisi sono indipendenti.~Le abilità con recupero base di almeno 30 secondi hanno avvisi di lancio e disponibilità. Le nuove voci sono attive. Migliorato il rilevamento di Crociato e recuperi in combattimento.~Gli avvisi in inglese e cinese offrono le voci di gnoma ed elfa del sangue.",
+    "Forever adiciona vozes gerais e de nove classes para lançamentos, benefícios, recargas e vitórias. Páginas e avisos são independentes.~Habilidades com recarga base de pelo menos 30 segundos têm avisos de uso e disponibilidade. Novos itens vêm ativos. Melhor detecção de Cruzado e recargas em combate.~Os avisos em inglês e chinês oferecem as vozes de gnoma e elfa sangrenta.",
+    "На Forever добавлены общие и классовые голоса для девяти классов, заклинаний, усилений, восстановления и побед. Страницы и сигналы включаются отдельно.~Для умений с восстановлением от 30 секунд добавлены парные сигналы применения и готовности. Новые пункты включены. Улучшено отслеживание восстановления и Рыцаря в бою.~Для английских и китайских оповещений добавлен женский голос эльфийки крови.",
+    "Forever에 공통 및 9개 직업 음성 알림을 추가했습니다. 시전, 강화 효과, 재사용 대기시간과 승리를 페이지별, 항목별로 설정할 수 있습니다.~기본 재사용 대기시간이 30초 이상인 기술은 시전과 준비 알림이 한 쌍이며 새 항목은 기본 활성화됩니다. 전투 중 재사용 대기시간과 성전사 감지를 개선했습니다.~영어와 중국어 알림에 노움 여성 음성 외에 블러드 엘프 여성 음성을 추가했습니다."
  },"|")},
 {1263,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
