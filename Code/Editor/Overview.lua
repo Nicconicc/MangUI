@@ -40,14 +40,23 @@ local function ReadPackage(row)
         found=found or (ok and name~=nil and name~=false)
     end
     local version=not core and found and metadata and metadata(row.addon,"Version")
-    local incompatible=found and version and tostring(version)~=M.version
+    local requiredAPI=not core and found and metadata and metadata(row.addon,"X-MangUI-API")
+    local incompatible=not core and found and metadata and requiredAPI~=P.api
     if core then
         row.version:SetText("V"..M.version)
         row.date:SetText(M.optionsTitle:match("%d%d%d%d/%d%d/%d%d"))
     else
-        local latest=found and not incompatible and M.ReleaseNotes.modules[row.key][1]
-        row.version:SetText(latest and "V"..latest[1] or incompatible and "V"..version or "—")
-        row.date:SetText(latest and latest[2] or "—")
+        local release
+        if found then
+            for _,entry in ipairs(M.ReleaseNotes.modules[row.key]) do
+                if not version or tostring(entry[1])==tostring(version) then
+                    release=entry
+                    break
+                end
+            end
+        end
+        row.version:SetText(version and "V"..version or release and "V"..release[1] or "—")
+        row.date:SetText(release and release[2] or "—")
     end
     M:FitLocaleText(row.version,66,9)
     M:FitLocaleText(row.date,96,9)

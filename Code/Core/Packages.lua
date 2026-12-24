@@ -1,5 +1,5 @@
 local _,M=...
-local P={schema={},groups={},owner={},ids={},active={}}
+local P={api="1",schema={},groups={},owner={},ids={},active={}}
 M.Packages=P
 local function Define(key,label,ids)
     P.groups[#P.groups+1]={key=key,label=label,ids=ids}
@@ -17,8 +17,8 @@ Define("Boss","首领",select(4,GetBuildInfo())==16001 and {"bossTimeline","raid
 Define("ClassVoice","职业语音",{})
 
 -- Only loaded packages participate. Never change saved enabled flags to hide absent packages.
-function P.Register(key,version)
-    if version~=M.version then M:Report("MangUI_"..key,tostring(version).." / "..M.version);return end
+function P.Register(key,api)
+    if api~=P.api then M:Report("MangUI_"..key,tostring(api).." / "..P.api);return end
     P.active[key]=true
 end
 local projections=setmetatable({},{__mode="k"})

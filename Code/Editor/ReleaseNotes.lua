@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1275,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1274,"2026/12/25",table.concat({
     "Updated the add-on list descriptions for the core and all five modules, including dependencies and Forever-specific features.",
     "更新核心和五个模块的插件列表说明，注明依赖和无限服专属功能。",
@@ -298,6 +310,18 @@ local releases={
 }
 local modules={
     Frames={
+{1272,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1271,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
     "更新插件列表中的功能说明和设置入口。",
@@ -336,6 +360,18 @@ local modules={
  },"|")}
     },
     Monitors={
+{1247,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1246,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
     "更新插件列表中的功能说明和设置入口。",
@@ -374,6 +410,18 @@ local modules={
  },"|")}
     },
     Utilities={
+{1218,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1217,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
     "更新插件列表中的功能说明和设置入口。",
@@ -400,6 +448,18 @@ local modules={
  },"|")}
     },
     Boss={
+{1271,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1270,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
     "更新插件列表中的功能说明和设置入口。",
@@ -438,6 +498,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1264,"2026/12/25",table.concat({
+    "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
+    "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
+    "插件列表和總覽顯示相同的模組版本號。核心相容性單獨檢查。",
+    "Die Add-on-Liste und die Übersicht zeigen dieselbe Modulversion. Die Kompatibilität wird separat geprüft.",
+    "La liste des extensions et la vue d’ensemble affichent la même version du module. La compatibilité est vérifiée séparément.",
+    "La lista de accesorios y la vista general muestran la misma versión del módulo. La compatibilidad se comprueba por separado.",
+    "L’elenco degli addon e la panoramica mostrano la stessa versione del modulo. La compatibilità viene verificata separatamente.",
+    "A lista de addons e a visão geral mostram a mesma versão do módulo. A compatibilidade é verificada separadamente.",
+    "В списке модификаций и обзоре указана одна и та же версия модуля. Совместимость проверяется отдельно.",
+    "애드온 목록과 개요에 동일한 모듈 버전이 표시됩니다. 호환성은 별도로 확인합니다."
+ },"|")},
 {1263,"2026/12/25",table.concat({
     "Updated the add-on list description and setup instructions.",
     "更新插件列表中的功能说明和设置入口。",
