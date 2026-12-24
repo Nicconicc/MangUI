@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1276,"2026/12/25",table.concat({
+    "Boss alerts now recognize more DBM warnings and check player debuffs when the normal scan is restricted.~Concurrent text alerts appear on separate lines. Voice alerts play in priority order.",
+    "首领预警接入更多 DBM 提示，常规扫描受限时补查玩家减益。~连续技能分行显示，语音按优先级播放。",
+    "首領預警支援更多 DBM 提示，常規掃描受限時補查玩家減益。~連續技能分行顯示，語音依優先順序播放。",
+    "Bosswarnungen erkennen weitere DBM-Meldungen und prüfen Schwächungen bei eingeschränktem Zugriff.~Gleichzeitige Hinweise stehen in getrennten Zeilen. Sprachansagen folgen der Priorität.",
+    "Les alertes de boss reconnaissent davantage d’avertissements DBM et vérifient les affaiblissements du joueur si nécessaire.~Les alertes simultanées occupent des lignes distinctes. Les annonces vocales suivent leur priorité.",
+    "Las alertas de jefe reconocen más avisos de DBM y comprueban los perjuicios del jugador si el escaneo está limitado.~Los avisos simultáneos aparecen en líneas separadas. Las voces se reproducen por prioridad.",
+    "Gli avvisi dei boss riconoscono più avvisi di DBM e controllano i malus del giocatore quando la scansione è limitata.~Gli avvisi simultanei sono su righe separate. Le voci seguono la priorità.",
+    "Os alertas de chefe reconhecem mais avisos do DBM e verificam os efeitos negativos do jogador quando a leitura é limitada.~Alertas simultâneos aparecem em linhas separadas. As vozes seguem a prioridade.",
+    "Предупреждения о боссах учитывают новые сигналы DBM и дополнительно проверяют ослабления игрока.~Одновременные сообщения показываются в отдельных строках. Озвучка учитывает приоритет.",
+    "우두머리 경보가 더 많은 DBM 알림을 인식하고 일반 조회가 제한되면 플레이어의 약화 효과를 추가로 확인합니다.~동시 경보는 별도 줄에 표시되고 음성은 우선순위에 따라 재생됩니다."
+ },"|")},
 {1275,"2026/12/25",table.concat({
     "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
     "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
@@ -448,6 +460,18 @@ local modules={
  },"|")}
     },
     Boss={
+{1272,"2026/12/25",table.concat({
+    "Boss alerts now recognize more DBM warnings and check player debuffs when the normal scan is restricted.~Concurrent text alerts appear on separate lines. Voice alerts play in priority order.",
+    "首领预警接入更多 DBM 提示，常规扫描受限时补查玩家减益。~连续技能分行显示，语音按优先级播放。",
+    "首領預警支援更多 DBM 提示，常規掃描受限時補查玩家減益。~連續技能分行顯示，語音依優先順序播放。",
+    "Bosswarnungen erkennen weitere DBM-Meldungen und prüfen Schwächungen bei eingeschränktem Zugriff.~Gleichzeitige Hinweise stehen in getrennten Zeilen. Sprachansagen folgen der Priorität.",
+    "Les alertes de boss reconnaissent davantage d’avertissements DBM et vérifient les affaiblissements du joueur si nécessaire.~Les alertes simultanées occupent des lignes distinctes. Les annonces vocales suivent leur priorité.",
+    "Las alertas de jefe reconocen más avisos de DBM y comprueban los perjuicios del jugador si el escaneo está limitado.~Los avisos simultáneos aparecen en líneas separadas. Las voces se reproducen por prioridad.",
+    "Gli avvisi dei boss riconoscono più avvisi di DBM e controllano i malus del giocatore quando la scansione è limitata.~Gli avvisi simultanei sono su righe separate. Le voci seguono la priorità.",
+    "Os alertas de chefe reconhecem mais avisos do DBM e verificam os efeitos negativos do jogador quando a leitura é limitada.~Alertas simultâneos aparecem em linhas separadas. As vozes seguem a prioridade.",
+    "Предупреждения о боссах учитывают новые сигналы DBM и дополнительно проверяют ослабления игрока.~Одновременные сообщения показываются в отдельных строках. Озвучка учитывает приоритет.",
+    "우두머리 경보가 더 많은 DBM 알림을 인식하고 일반 조회가 제한되면 플레이어의 약화 효과를 추가로 확인합니다.~동시 경보는 별도 줄에 표시되고 음성은 우선순위에 따라 재생됩니다."
+ },"|")},
 {1271,"2026/12/25",table.concat({
     "The add-on list and overview now show the same version for each installed module. Compatibility is checked separately.",
     "插件列表和总览显示相同的模块版本号。核心兼容性单独检查。",
