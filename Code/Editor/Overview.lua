@@ -161,15 +161,7 @@ function M.EditorInternals.BuildOverview(e)
         divider:SetHeight(1)
         divider:SetPoint("BOTTOMLEFT")
         divider:SetPoint("BOTTOMRIGHT")
-        local icon
-        if group then
-            icon=Skin.Icon(row,row.key,20)
-        else
-            icon=row:CreateTexture(nil,"ARTWORK")
-            icon:SetTexture(M.ART.."UI\\MIcon.blp")
-            icon:SetSize(20,20)
-        end
-        icon:SetPoint("LEFT",10,0)
+        Skin.Icon(row,row.key,20):SetPoint("LEFT",10,0)
         local name=W.Label(row,title,13)
         name:SetPoint("LEFT",40,0)
         M:FitLocaleText(name,272,10)

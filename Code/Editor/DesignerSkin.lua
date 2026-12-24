@@ -45,7 +45,7 @@ function UI.Rounded(parent,radius,inset,layer,order,color,file)
     return textures
 end
 
-local symbols={overview=0,Frames=1,Monitors=2,Utilities=3,Boss=4,general=5,ClassVoice=6,lock=7,close=8}
+local symbols={overview=0,Frames=1,Monitors=2,Utilities=3,Boss=4,general=5,ClassVoice=6,lock=7,close=8,Core=9}
 function UI.Icon(parent,key,size,color)
     local index=symbols[key]
     local x,y=index%4,math.floor(index/4)

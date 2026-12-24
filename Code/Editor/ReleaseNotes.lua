@@ -2,6 +2,30 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1274,"2026/12/25",table.concat({
+    "Updated the add-on list descriptions for the core and all five modules, including dependencies and Forever-specific features.",
+    "更新核心和五个模块的插件列表说明，注明依赖和无限服专属功能。",
+    "更新核心和五個模組的插件列表說明，註明相依性和無限服專屬功能。",
+    "Die Add-on-Liste beschreibt jetzt den Kern und alle fünf Module mit Abhängigkeiten und exklusiven Funktionen für Forever.",
+    "Les descriptions du cœur et des cinq modules précisent les dépendances et les fonctions réservées à Forever.",
+    "Las descripciones del núcleo y de los cinco módulos indican las dependencias y las funciones exclusivas de Forever.",
+    "Le descrizioni del nucleo e dei cinque moduli indicano le dipendenze e le funzioni esclusive di Forever.",
+    "As descrições do núcleo e dos cinco módulos informam as dependências e os recursos exclusivos do Forever.",
+    "В описаниях ядра и пяти модулей указаны зависимости и функции, доступные только на Forever.",
+    "코어와 모듈 5개의 애드온 설명에 의존성과 Forever 전용 기능을 명시했습니다."
+ },"|")},
+{1273,"2026/12/25",table.concat({
+    "The MangUI core now uses a white hexagon icon in the overview.",
+    "总览中的 MangUI 核心改用白色六边形图标。",
+    "總覽中的 MangUI 核心改用白色六邊形圖示。",
+    "Der MangUI-Kern hat in der Übersicht jetzt ein weißes Sechsecksymbol.",
+    "Le cœur de MangUI affiche désormais une icône hexagonale blanche dans la vue d’ensemble.",
+    "El núcleo de MangUI ahora tiene un icono hexagonal blanco en la vista general.",
+    "Il nucleo di MangUI ora ha un’icona esagonale bianca nella panoramica.",
+    "O núcleo do MangUI agora tem um ícone hexagonal branco na visão geral.",
+    "В обзоре у ядра MangUI теперь белый шестиугольный значок.",
+    "개요에서 MangUI 코어에 흰색 육각형 아이콘이 표시됩니다."
+ },"|")},
 {1272,"2026/12/24",table.concat({
     "The overview now shows the always-on MangUI core above Unit frames. Open its scroll to read the complete release notes.~Smaller labels and tighter spacing keep all six rows on one page.",
     "总览在框体模块上方显示始终启用的 MangUI 核心。悬浮在核心卷轴图标上查看完整更新日志。~缩小模块名称和行距，六行内容在一页内显示。",
@@ -274,6 +298,18 @@ local releases={
 }
 local modules={
     Frames={
+{1271,"2026/12/25",table.concat({
+    "Updated the add-on list description and setup instructions.",
+    "更新插件列表中的功能说明和设置入口。",
+    "更新插件列表中的功能說明和設定入口。",
+    "Beschreibung und Einrichtungshinweise in der Add-on-Liste aktualisiert.",
+    "Description et instructions de configuration mises à jour dans la liste des extensions.",
+    "Se actualizaron la descripción y las instrucciones de configuración en la lista de accesorios.",
+    "Descrizione e istruzioni di configurazione aggiornate nell’elenco degli addon.",
+    "Descrição e instruções de configuração atualizadas na lista de addons.",
+    "Обновлены описание и инструкции по настройке в списке модификаций.",
+    "애드온 목록의 기능 설명과 설정 안내를 업데이트했습니다."
+ },"|")},
 {1270,"2026/12/24",table.concat({
     "Target health in Minimal mode now expands to fit the full number.",
     "极简模式下，目标生命值随数字长度调整显示宽度，避免截断。",
@@ -300,6 +336,18 @@ local modules={
  },"|")}
     },
     Monitors={
+{1246,"2026/12/25",table.concat({
+    "Updated the add-on list description and setup instructions.",
+    "更新插件列表中的功能说明和设置入口。",
+    "更新插件列表中的功能說明和設定入口。",
+    "Beschreibung und Einrichtungshinweise in der Add-on-Liste aktualisiert.",
+    "Description et instructions de configuration mises à jour dans la liste des extensions.",
+    "Se actualizaron la descripción y las instrucciones de configuración en la lista de accesorios.",
+    "Descrizione e istruzioni di configurazione aggiornate nell’elenco degli addon.",
+    "Descrição e instruções de configuração atualizadas na lista de addons.",
+    "Обновлены описание и инструкции по настройке в списке модификаций.",
+    "애드온 목록의 기능 설명과 설정 안내를 업데이트했습니다."
+ },"|")},
 {1245,"2026/12/24",table.concat({
     "Fixed a startup error in raid vulnerability tracking when a saved spell name still needs to be resolved.",
     "修复团队易伤监控在启动时解析已保存法术名称可能报错的问题。",
@@ -326,6 +374,18 @@ local modules={
  },"|")}
     },
     Utilities={
+{1217,"2026/12/25",table.concat({
+    "Updated the add-on list description and setup instructions.",
+    "更新插件列表中的功能说明和设置入口。",
+    "更新插件列表中的功能說明和設定入口。",
+    "Beschreibung und Einrichtungshinweise in der Add-on-Liste aktualisiert.",
+    "Description et instructions de configuration mises à jour dans la liste des extensions.",
+    "Se actualizaron la descripción y las instrucciones de configuración en la lista de accesorios.",
+    "Descrizione e istruzioni di configurazione aggiornate nell’elenco degli addon.",
+    "Descrição e instruções de configuração atualizadas na lista de addons.",
+    "Обновлены описание и инструкции по настройке в списке модификаций.",
+    "애드온 목록의 기능 설명과 설정 안내를 업데이트했습니다."
+ },"|")},
 {1216,"2026/12/22",table.concat({
     "Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.",
     "辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。",
@@ -340,6 +400,18 @@ local modules={
  },"|")}
     },
     Boss={
+{1270,"2026/12/25",table.concat({
+    "Updated the add-on list description and setup instructions.",
+    "更新插件列表中的功能说明和设置入口。",
+    "更新插件列表中的功能說明和設定入口。",
+    "Beschreibung und Einrichtungshinweise in der Add-on-Liste aktualisiert.",
+    "Description et instructions de configuration mises à jour dans la liste des extensions.",
+    "Se actualizaron la descripción y las instrucciones de configuración en la lista de accesorios.",
+    "Descrizione e istruzioni di configurazione aggiornate nell’elenco degli addon.",
+    "Descrição e instruções de configuração atualizadas na lista de addons.",
+    "Обновлены описание и инструкции по настройке в списке модификаций.",
+    "애드온 목록의 기능 설명과 설정 안내를 업데이트했습니다."
+ },"|")},
 {1269,"2026/12/24",table.concat({
     "All 119 spoken boss alerts were rewritten and recorded as short combat instructions in both voices and languages.",
     "重写并重录 119 条首领语音，让行动指令和技能名自然连贯。侏儒与血精灵女声均提供中英文。",
@@ -366,6 +438,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1263,"2026/12/25",table.concat({
+    "Updated the add-on list description and setup instructions.",
+    "更新插件列表中的功能说明和设置入口。",
+    "更新插件列表中的功能說明和設定入口。",
+    "Beschreibung und Einrichtungshinweise in der Add-on-Liste aktualisiert.",
+    "Description et instructions de configuration mises à jour dans la liste des extensions.",
+    "Se actualizaron la descripción y las instrucciones de configuración en la lista de accesorios.",
+    "Descrizione e istruzioni di configurazione aggiornate nell’elenco degli addon.",
+    "Descrição e instruções de configuração atualizadas na lista de addons.",
+    "Обновлены описание и инструкции по настройке в списке модификаций.",
+    "애드온 목록의 기능 설명과 설정 안내를 업데이트했습니다."
+ },"|")},
 {1262,"2026/12/24",table.concat({
     "The General and Class voice pages now show a voice selector label above the dropdown.",
     "通用和职业语音页面移除重复标题，在下拉框上方显示「音色选择」。",
