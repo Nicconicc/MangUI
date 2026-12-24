@@ -1,6 +1,7 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"音色选择","Voice selection","Stimmenauswahl","Choix de la voix","Selección de voz","Selezione della voce","Seleção de voz","Выбор голоса","음성 선택","音色選擇"},
     {"选择提示音色","Alert voice","Warnstimme","Voix des alertes","Voz de aviso","Voce avviso","Voz de alerta","Голос оповещений","알림 음성","選擇提示音色"},
     {"侏儒女声","Female gnome","Gnomenstimme (w)","Voix de gnome (f)","Gnomo (f)","Gnoma","Gnoma","Гномка","노움 여성","地精女聲"},
     {"血精灵女声","Female blood elf","Blutelfenstimme (w)","Voix d’elfe de sang (f)","Elfa de sangre","Elfa del sangue","Elfa sangrenta","Эльфийка крови","블러드 엘프 여성","血精靈女聲"},
