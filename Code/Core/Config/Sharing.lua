@@ -87,6 +87,7 @@ local function CleanNodes(nodes)
     fields.raidPositionRevision={number=true}
     fields.raidMuted={table=true}
     fields.raidVoice={boolean=true}
+    fields.raidBloodElf={boolean=true}
     fields.raidText={boolean=true}
     fields.raidRoleFilter={boolean=true}
     fields.timelineGlowColor={table=true}
@@ -197,7 +198,7 @@ end
 local function CleanClassVoice(settings)
     if type(settings)~="table" then return end
     local cleaned={enabled=settings.enabled~=false,rules={}}
-    for _,key in ipairs({"generalEnabled","classEnabled"}) do
+    for _,key in ipairs({"generalEnabled","classEnabled","bloodElf"}) do
         if type(settings[key])=="boolean" then cleaned[key]=settings[key] end
     end
     if type(settings.rules)=="table" then
