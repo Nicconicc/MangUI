@@ -50,6 +50,7 @@ local labels={
 
     {"界面模式", "Interface mode", "Oberflächenmodus", "Mode d’interface", "Modo de interfaz", "Modalità interfaccia", "Modo de interface", "Режим интерфейса", "인터페이스 모드", "介面模式"},
     {"功能模块", "Modules", "Module", "Modules", "Módulos", "Moduli", "Módulos", "Модули", "모듈", "功能模組"},
+    {"MangUI 核心", "MangUI Core", "MangUI-Kern", "Cœur de MangUI", "Núcleo de MangUI", "Nucleo di MangUI", "Núcleo do MangUI", "Ядро MangUI", "MangUI 코어", "MangUI 核心"},
     {"框体模块", "Unit frames", "Einheitenfenster", "Cadres d’unité", "Marcos de unidad", "Riquadri unità", "Quadros de unidade", "Рамки юнитов", "유닛 프레임", "框體模組"},
     {"监控模块", "Trackers", "Anzeigen", "Suivi", "Seguimiento", "Monitoraggio", "Monitores", "Отслеживание", "추적", "監控模組"},
     {"辅助模块", "Utilities", "Extras", "Utilitaires", "Utilidades", "Utilità", "Utilitários", "Утилиты", "편의 기능", "輔助模組"},
@@ -103,6 +104,7 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["MangUI 核心"]={"核心负责加载模块和保存配置，始终启用。","The core loads modules and saves settings. It is always enabled.","Der Kern lädt Module und speichert Einstellungen. Er ist immer aktiv.","Le cœur charge les modules et enregistre les réglages. Il reste toujours actif.","El núcleo carga los módulos y guarda los ajustes. Siempre está activo.","Il nucleo carica i moduli e salva le impostazioni. È sempre attivo.","O núcleo carrega os módulos e salva as configurações. Está sempre ativo.","Ядро загружает модули и сохраняет настройки. Оно всегда активно.","코어는 모듈을 불러오고 설정을 저장하며 항상 활성화됩니다.","核心負責載入模組和儲存設定，始終啟用。"},
     ["更新日志"]={"悬浮查看模块日志，点击固定窗口。","Hover to read the module notes. Click to pin the window.","Die Modulhinweise beim Darüberfahren anzeigen. Zum Fixieren klicken.","Survolez pour lire les notes du module. Cliquez pour épingler la fenêtre.","Pasa el cursor para ver las notas del módulo. Haz clic para fijar la ventana.","Passa il puntatore per leggere le note del modulo. Fai clic per fissare la finestra.","Passe o cursor para ler as notas do módulo. Clique para fixar a janela.","Наведите курсор для просмотра изменений модуля. Нажмите, чтобы закрепить окно.","마우스를 올려 모듈 변경 내역을 보고 클릭하여 창을 고정합니다.","將滑鼠移上去查看模組日誌，點擊可固定視窗。"},
     ["预览文字"]={"脱战时预览屏幕文字提示。","Preview the on-screen alert out of combat.","Textwarnung außerhalb des Kampfes ansehen.","Prévisualisez le texte d’alerte hors combat.","Previsualiza el aviso en pantalla fuera de combate.","Visualizza l’avviso su schermo fuori dal combattimento.","Veja o alerta na tela fora de combate.","Просмотрите текст оповещения вне боя.","비전투 중 화면 알림 문구를 미리 확인합니다.","脫戰時預覽畫面文字提示。"},
     ["选择提示音色"]={"选择实战和试听使用的本地女声。","Choose the local female voice used for alerts and previews.","Wähle die lokale weibliche Stimme für Warnungen und Vorschau.","Choisissez la voix féminine locale des alertes et aperçus.","Elige la voz femenina local de avisos y vistas previas.","Scegli la voce femminile locale per avvisi e anteprime.","Escolha a voz feminina local para alertas e prévias.","Выберите локальный женский голос для оповещений и прослушивания.","실전 알림과 미리 듣기에 사용할 로컬 여성 음성을 선택합니다.","選擇實戰與試聽使用的本機女聲。"},

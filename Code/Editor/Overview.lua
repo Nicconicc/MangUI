@@ -32,21 +32,28 @@ local function ReadPackage(row)
     local api=C_AddOns or {}
     local info=api.GetAddOnInfo or GetAddOnInfo
     local metadata=api.GetAddOnMetadata or GetAddOnMetadata
-    local active=P.active[row.key]==true
+    local core=row.key=="Core"
+    local active=core or P.active[row.key]==true
     local found=active
-    if info then
+    if not core and info then
         local ok,name=pcall(info,row.addon)
         found=found or (ok and name~=nil and name~=false)
     end
-    local version=found and metadata and metadata(row.addon,"Version")
+    local version=not core and found and metadata and metadata(row.addon,"Version")
     local incompatible=found and version and tostring(version)~=M.version
-    local latest=found and not incompatible and M.ReleaseNotes.modules[row.key][1]
-    row.version:SetText(latest and "V"..latest[1] or incompatible and "V"..version or "—")
-    row.date:SetText(latest and latest[2] or "—")
+    if core then
+        row.version:SetText("V"..M.version)
+        row.date:SetText(M.optionsTitle:match("%d%d%d%d/%d%d/%d%d"))
+    else
+        local latest=found and not incompatible and M.ReleaseNotes.modules[row.key][1]
+        row.version:SetText(latest and "V"..latest[1] or incompatible and "V"..version or "—")
+        row.date:SetText(latest and latest[2] or "—")
+    end
     M:FitLocaleText(row.version,66,9)
     M:FitLocaleText(row.date,96,9)
     local enabled,character
-    if found then enabled,character=EnableState(row.addon) end
+    if core then enabled=true
+    elseif found then enabled,character=EnableState(row.addon) end
     local loaded=api.IsAddOnLoaded or IsAddOnLoaded
     local running=active or (found and loaded and loaded(row.addon)) or false
     local pending=enabled~=nil and running~=enabled and (running or not incompatible)
@@ -70,8 +77,8 @@ local function ReadPackage(row)
     row.change=nil
     if character and enabled~=nil and (not incompatible or enabled) then row.change=change end
     row.character=character
-    row.enabled=enabled
-    Skin.Tint(row.switch,enabled and row.change and Skin.accent or {.28,.29,.32,1})
+    row.addonEnabled=enabled
+    Skin.Tint(row.switch,enabled and (core or row.change) and Skin.accent or {.28,.29,.32,1})
     row.thumb:ClearAllPoints()
     row.thumb:SetPoint(enabled and "RIGHT" or "LEFT",row.toggle,enabled and "RIGHT" or "LEFT",enabled and -3 or 3,0)
     row.toggle:SetAlpha(row.change and 1 or .55)
@@ -103,12 +110,14 @@ function M.EditorInternals.BuildOverview(e)
     W.SetControlTooltip(lock,"解锁移动模式",MoveTip)
     W.SetControlTooltip(e.unlockMove,"解锁移动模式",MoveTip)
 
+    local labels={"MangUI 核心","框体模块","监控模块","辅助模块","首领模块","职业语音模块"}
+    local rowHeight=39
     local top=hasModules and 284 or 33
     Heading(panel,"功能模块",top)
     local box=CreateFrame("Frame",nil,panel)
     box:SetPoint("TOPLEFT",24,-top-35)
     box:SetPoint("TOPRIGHT",-24,-top-35)
-    box:SetHeight(245)
+    box:SetHeight(#labels*rowHeight)
     local note=W.Label(panel,"模块开关将在重载界面后生效",12)
     note:SetPoint("TOPLEFT",box,"BOTTOMLEFT",0,-17)
     note:SetTextColor(unpack(Skin.muted))
@@ -133,29 +142,36 @@ function M.EditorInternals.BuildOverview(e)
     end
     local function Toggle(row)
         if InCombatLockdown() or not row.change then return end
-        local old=row.enabled
+        local old=row.addonEnabled
         local ok=pcall(row.change,row.addon,row.character)
         Refresh()
-        if not ok or old==row.enabled then M:Print(M:T("请在插件列表中修改启用状态。")) end
+        if not ok or old==row.addonEnabled then M:Print(M:T("请在插件列表中修改启用状态。")) end
     end
-    local labels={"框体模块","监控模块","辅助模块","首领模块","职业语音模块"}
     for i,title in ipairs(labels) do
-        local group=P.groups[i]
+        local group=P.groups[i-1]
         local row=CreateFrame("Button",nil,box)
         rows[i]=row
-        row.key=group and group.key or "ClassVoice"
+        row.key=group and group.key or "Core"
         row.title=title
-        row.addon="MangUI_"..row.key
-        row:SetHeight(47)
-        row:SetPoint("TOPLEFT",box,"TOPLEFT",0,-(i-1)*47)
-        row:SetPoint("TOPRIGHT",box,"TOPRIGHT",0,-(i-1)*47)
+        row.addon=group and "MangUI_"..row.key or M.name
+        row:SetHeight(rowHeight)
+        row:SetPoint("TOPLEFT",box,"TOPLEFT",0,-(i-1)*rowHeight)
+        row:SetPoint("TOPRIGHT",box,"TOPRIGHT",0,-(i-1)*rowHeight)
         local divider=Skin.Solid(row,"ARTWORK",{.30,.31,.33,.8})
         divider:SetHeight(1)
         divider:SetPoint("BOTTOMLEFT")
         divider:SetPoint("BOTTOMRIGHT")
-        Skin.Icon(row,row.key,22):SetPoint("LEFT",9,0)
-        local name=W.Label(row,title,15)
-        name:SetPoint("LEFT",44,0)
+        local icon
+        if group then
+            icon=Skin.Icon(row,row.key,20)
+        else
+            icon=row:CreateTexture(nil,"ARTWORK")
+            icon:SetTexture(M.ART.."UI\\MIcon.blp")
+            icon:SetSize(20,20)
+        end
+        icon:SetPoint("LEFT",10,0)
+        local name=W.Label(row,title,13)
+        name:SetPoint("LEFT",40,0)
         M:FitLocaleText(name,272,10)
         row.version=W.Label(row,"",12)
         row.version:SetPoint("RIGHT",-344,0)
@@ -180,22 +196,24 @@ function M.EditorInternals.BuildOverview(e)
         row.thumb=CreateFrame("Frame",nil,toggle)
         row.thumb:SetSize(12,12)
         Skin.Rounded(row.thumb,6,0,"BACKGROUND",0,Skin.text)
-        row:SetScript("OnClick",Toggle)
+        if group then row:SetScript("OnClick",Toggle) end
         local hover=Skin.Solid(row,"BACKGROUND",{1,1,1,.037})
         hover:SetAllPoints()
         hover:Hide()
         row:SetScript("OnEnter",function() hover:Show() end)
         row:SetScript("OnLeave",function() hover:Hide() end)
-        W.SetControlTooltip(row,title,function()
-            local lines={M:T("切换当前角色的插件启用状态，重载后生效。")}
-            if group then
+        if group then
+            W.SetControlTooltip(row,title,function()
+                local lines={M:T("切换当前角色的插件启用状态，重载后生效。")}
                 for _,id in ipairs(group.ids) do
                     local node=M.byID[id]
                     if node and node.label then lines[#lines+1]=M:T(node.label) end
                 end
-            end
-            return table.concat(lines,"\n")
-        end)
+                return table.concat(lines,"\n")
+            end)
+        else
+            W.SetControlTooltip(row,title)
+        end
     end
     M.ReleaseNotes.Attach(e,hasModules)
     panel:HookScript("OnShow",Refresh)

@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1272,"2026/12/24",table.concat({
+    "The overview now shows the always-on MangUI core above Unit frames. Open its scroll to read the complete release notes.~Smaller labels and tighter spacing keep all six rows on one page.",
+    "总览在框体模块上方显示始终启用的 MangUI 核心。悬浮在核心卷轴图标上查看完整更新日志。~缩小模块名称和行距，六行内容在一页内显示。",
+    "總覽在框體模組上方顯示始終啟用的 MangUI 核心。將滑鼠移到核心卷軸圖示上查看完整更新日誌。~縮小模組名稱和行距，六列內容在一頁內顯示。",
+    "Die Übersicht zeigt den stets aktiven MangUI-Kern über den Einheitenfenstern. Seine Schriftrolle enthält alle Versionshinweise.~Kleinere Beschriftungen und Abstände lassen alle sechs Zeilen auf eine Seite passen.",
+    "La vue d’ensemble affiche le cœur de MangUI, toujours actif, au-dessus des cadres d’unité. Son parchemin contient toutes les notes de version.~Les libellés et les espacements réduits permettent d’afficher les six lignes sur une page.",
+    "La vista general muestra el núcleo de MangUI, siempre activo, sobre los marcos de unidad. Su pergamino contiene todas las notas de versión.~Las etiquetas más pequeñas y el menor espaciado permiten ver las seis filas en una página.",
+    "La panoramica mostra il nucleo di MangUI, sempre attivo, sopra i riquadri unità. La pergamena contiene tutte le note di versione.~Etichette più piccole e spazi ridotti permettono di vedere tutte le sei righe in una pagina.",
+    "A visão geral mostra o núcleo do MangUI, sempre ativo, acima dos quadros de unidade. Seu pergaminho contém todas as notas da versão.~Rótulos menores e espaçamento reduzido permitem ver as seis linhas em uma página.",
+    "В обзоре над рамками юнитов отображается всегда активное ядро MangUI. На его свитке доступны все примечания к версиям.~Уменьшены подписи и интервалы, чтобы все шесть строк помещались на одной странице.",
+    "개요의 유닛 프레임 위에 항상 활성화된 MangUI 코어가 표시됩니다. 코어의 두루마리에서 전체 업데이트 내역을 확인할 수 있습니다.~글자 크기와 간격을 줄여 한 페이지에 여섯 줄이 모두 표시됩니다."
+ },"|")},
 {1271,"2026/12/24",table.concat({
     "The overview shows each module’s status, version and update date.~Hover over its scroll to read the module notes or click to pin them.",
     "总览显示各模块的加载状态、独立版本号和更新日期。~悬浮在卷轴图标上查看该模块的更新日志，点击可固定窗口。",
@@ -288,6 +300,18 @@ local modules={
  },"|")}
     },
     Monitors={
+{1245,"2026/12/24",table.concat({
+    "Fixed a startup error in raid vulnerability tracking when a saved spell name still needs to be resolved.",
+    "修复团队易伤监控在启动时解析已保存法术名称可能报错的问题。",
+    "修正團隊易傷監控在啟動時解析已儲存法術名稱可能出錯的問題。",
+    "Ein Startfehler bei der Auflösung gespeicherter Zaubernamen in der Schlachtzugs-Verwundbarkeitsanzeige wurde behoben.",
+    "Correction d’une erreur au démarrage lors de la résolution des noms de sorts enregistrés dans le suivi des vulnérabilités de raid.",
+    "Se corrigió un error al iniciar el seguimiento de vulnerabilidades de banda con nombres de hechizos guardados.",
+    "Corretto un errore all’avvio durante la risoluzione dei nomi degli incantesimi salvati nel monitoraggio delle vulnerabilità del gruppo d’incursione.",
+    "Corrigido um erro ao iniciar o monitoramento de vulnerabilidades de raide com nomes de feitiços salvos.",
+    "Исправлена ошибка при запуске отслеживания уязвимостей рейда с сохранёнными названиями заклинаний.",
+    "공격대 취약점 추적이 시작될 때 저장된 주문 이름을 확인하는 과정에서 발생하던 오류를 수정했습니다."
+ },"|")},
 {1244,"2026/12/23",table.concat({
     "The custom code editor uses the new input style and highlights the focused field.",
     "自定义代码编辑器采用新版输入框，聚焦时高亮。",
@@ -481,7 +505,8 @@ function M.ReleaseNotes.Attach(editor,hasModules)
     local function Open(row)
         away=0
         if selected~=row then
-            selected,showAll=row,false
+            selected,showAll=row,row.key=="Core"
+            history:SetShown(not showAll)
             panel:ClearAllPoints()
             if hasModules then panel:SetPoint("BOTTOMRIGHT",row.log,"TOPRIGHT",0,3)
             else panel:SetPoint("TOPRIGHT",row.log,"BOTTOMRIGHT",0,-3) end
