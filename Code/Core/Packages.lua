@@ -1,6 +1,23 @@
 local _,M=...
 local P={api="1",schema={},groups={},owner={},ids={},active={}}
 M.Packages=P
+
+-- Both alert modules use the same choices, but save their selections independently.
+P.alertVoices={
+    {1,"侏儒女声","选择提示音色"},
+    {2,"血精灵女声","选择提示音色"},
+    {3,"侏儒男声","选择提示音色"},
+    {4,"德莱尼男声","选择提示音色"},
+}
+P.voiceFolders={"gnome","bloodelf","gnomemale","draeneimale"}
+function P.AlertTone(value,bloodElf)
+    if type(value)=="number" and P.alertVoices[value] then return value end
+    return bloodElf and 2 or 1
+end
+function P.VoiceFolder(value,bloodElf)
+    local index=P.AlertTone(value,bloodElf)
+    return index==1 and "" or P.voiceFolders[index].."\\"
+end
 local function Define(key,label,ids)
     P.groups[#P.groups+1]={key=key,label=label,ids=ids}
     for _,id in ipairs(ids) do

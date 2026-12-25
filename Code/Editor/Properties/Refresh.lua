@@ -209,7 +209,7 @@ local function RefreshProperties(self)
     if n.compound=="raidAlerts" and e.raidPanel then
         e.raidVoice:SetChecked(n.raidVoice~=false)
         e.raidText:SetChecked(n.raidText~=false)
-        e.raidTone:SetValue(n.raidBloodElf and 2 or 1)
+        e.raidTone:SetValue(M.Packages.AlertTone(n.raidTone,n.raidBloodElf))
         e.raidRoleFilter:SetChecked(n.raidRoleFilter==true)
         e.raidScale.updating=true
         e.raidScale:SetValue(M:ScaleDisplayValue(n))

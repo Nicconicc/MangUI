@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1277,"2026/12/25",table.concat({
+    "Added male gnome and draenei voices in English and Chinese for boss and class alerts on Forever. Choose a voice independently for each module.",
+    "无限服首领预警和职业语音新增侏儒男声与德莱尼男声，支持中英文。两个模块可独立选择音色。",
+    "無限服首領預警和職業語音新增地精男聲與德萊尼男聲，支援中英文。兩個模組可獨立選擇音色。",
+    "Auf Forever gibt es für Boss- und Klassenwarnungen neue männliche Gnomen- und Draeneistimmen auf Englisch und Chinesisch. Die Stimme lässt sich für jedes Modul separat wählen.",
+    "Sur Forever, les alertes de boss et de classe proposent des voix masculines de gnome et de draeneï en anglais et en chinois. Chaque module a son propre choix de voix.",
+    "En Forever, los avisos de jefe y clase incluyen voces masculinas de gnomo y draenei en inglés y chino. Elige la voz de cada módulo por separado.",
+    "Su Forever, gli avvisi dei boss e di classe offrono voci maschili di gnomo e draenei in inglese e cinese. Ogni modulo ha una scelta indipendente.",
+    "No Forever, os alertas de chefe e classe ganharam vozes masculinas de gnomo e draenei em inglês e chinês. Escolha a voz de cada módulo separadamente.",
+    "На Forever добавлены мужские голоса гнома и дренея на английском и китайском для оповещений о боссах и классовых умениях. Голос выбирается отдельно для каждого модуля.",
+    "Forever의 우두머리 및 직업 알림에 영어와 중국어 노움 남성 및 드레나이 남성 음성을 추가했습니다. 모듈별로 음성을 선택할 수 있습니다."
+ },"|")},
 {1276,"2026/12/25",table.concat({
     "Install MangUI Core and the modules you want. Existing profiles and both layouts are preserved.~The overview lets you switch layouts, unlock movement and enable modules per character. Reload to apply module changes.~The overview shows installed versions and dates. Hover over a scroll for release notes or click to pin them. The core scroll shows the full history.~Redesigned settings with a compact dark layout, updated controls and improved language font support.~Target of target now shows debuffs with adjustable scale, count, rows and offsets.~Fixed truncated target health in Minimal mode and missing or thin boss health bars when health data is restricted.~Forever skill trackers 1 and 2 show effect duration before cooldown and glow only while the effect is active.~Fixed a startup error in raid vulnerability tracking when a saved spell name still needs to be resolved.~Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.~Forever adds separate raid alerts for the Barrow Deeps, Hyjal Summit and Onyxia. Configure 120 cues across 23 encounters by boss and role.~Move and scale the glass alert banners. They show spell and action icons, a countdown and up to three concurrent alerts.~English and Chinese boss calls use gnome or blood elf voices, put actions first and prioritize urgent cues.~Expanded DBM support and debuff checks. Shriek warns on cast only, Multi-Shot gives a text-only advance warning and Mournful Blow has two alerts.~Forever adds general and nine-class voice alerts for casts, buffs, cooldowns and victories. Each page and cue can be toggled separately.~Class skills with base cooldowns of at least 30 seconds pair cast and ready alerts. New entries default to enabled. Improved combat cooldown and Crusader detection.~Added the female blood elf voice alongside the female gnome voice for English and Chinese alerts.",
     "安装 MangUI 核心和所需模块，保留已有配置和两套布局。~总览可切换布局、解锁移动和按角色启停模块，模块开关在重载后生效。~总览显示已安装版本和日期。悬浮卷轴查看日志，点击固定。核心卷轴显示完整历史。~设置窗口采用紧凑的深色布局，更新控件样式并改善多语言字体显示。~目标的目标新增减益图标，可调缩放、数量、每行数量和偏移。~修复极简模式目标生命值截断，以及血量受限时首领血条消失或过细的问题。~无限服职业技能监控 1 和 2 优先显示效果持续时间，结束后显示冷却，发光仅在效果生效时出现。~修复团队易伤监控在启动时解析已保存法术名称可能报错的问题。~辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。~无限服新增深穴、海加尔峰和奥妮克希亚独立预警，23 场首领战共 120 条提示，可按首领和职责设置。~玻璃提示条可移动和缩放，显示法术、行动图标和倒计时，最多同时显示三条。~首领语音支持中英文侏儒和血精灵女声，先报行动，优先播放紧急提示。~扩展 DBM 识别和减益补查。尖啸仅施放时提醒，多重射击提前预警仅显示文字，悲哀之击分两次提醒。~无限服新增通用和九职业语音，播报施法、增益、冷却就绪和副本胜利。页面和单项可独立开关。~基础冷却至少 30 秒的职业技能按施法和就绪成对排列，新增项目默认开启。改善战斗中冷却和十字军识别。~新增血精灵女声，通用和职业语音可选侏儒或血精灵女声，支持中英文。",
@@ -400,6 +412,18 @@ local modules={
  },"|")}
     },
     Boss={
+{1273,"2026/12/25",table.concat({
+    "Added male gnome and draenei voices in English and Chinese for boss and class alerts on Forever. Choose a voice independently for each module.",
+    "无限服首领预警和职业语音新增侏儒男声与德莱尼男声，支持中英文。两个模块可独立选择音色。",
+    "無限服首領預警和職業語音新增地精男聲與德萊尼男聲，支援中英文。兩個模組可獨立選擇音色。",
+    "Auf Forever gibt es für Boss- und Klassenwarnungen neue männliche Gnomen- und Draeneistimmen auf Englisch und Chinesisch. Die Stimme lässt sich für jedes Modul separat wählen.",
+    "Sur Forever, les alertes de boss et de classe proposent des voix masculines de gnome et de draeneï en anglais et en chinois. Chaque module a son propre choix de voix.",
+    "En Forever, los avisos de jefe y clase incluyen voces masculinas de gnomo y draenei en inglés y chino. Elige la voz de cada módulo por separado.",
+    "Su Forever, gli avvisi dei boss e di classe offrono voci maschili di gnomo e draenei in inglese e cinese. Ogni modulo ha una scelta indipendente.",
+    "No Forever, os alertas de chefe e classe ganharam vozes masculinas de gnomo e draenei em inglês e chinês. Escolha a voz de cada módulo separadamente.",
+    "На Forever добавлены мужские голоса гнома и дренея на английском и китайском для оповещений о боссах и классовых умениях. Голос выбирается отдельно для каждого модуля.",
+    "Forever의 우두머리 및 직업 알림에 영어와 중국어 노움 남성 및 드레나이 남성 음성을 추가했습니다. 모듈별로 음성을 선택할 수 있습니다."
+ },"|")},
 {1272,"2026/12/25",table.concat({
     "Forever adds separate raid alerts for the Barrow Deeps, Hyjal Summit and Onyxia. Configure 120 cues across 23 encounters by boss and role.~Move and scale the glass alert banners. They show spell and action icons, a countdown and up to three concurrent alerts.~English and Chinese boss calls use gnome or blood elf voices, put actions first and prioritize urgent cues.~Expanded DBM support and debuff checks. Shriek warns on cast only, Multi-Shot gives a text-only advance warning and Mournful Blow has two alerts.",
     "无限服新增深穴、海加尔峰和奥妮克希亚独立预警，23 场首领战共 120 条提示，可按首领和职责设置。~玻璃提示条可移动和缩放，显示法术、行动图标和倒计时，最多同时显示三条。~首领语音支持中英文侏儒和血精灵女声，先报行动，优先播放紧急提示。~扩展 DBM 识别和减益补查。尖啸仅施放时提醒，多重射击提前预警仅显示文字，悲哀之击分两次提醒。",
@@ -462,6 +486,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1265,"2026/12/25",table.concat({
+    "Added male gnome and draenei voices in English and Chinese for boss and class alerts on Forever. Choose a voice independently for each module.",
+    "无限服首领预警和职业语音新增侏儒男声与德莱尼男声，支持中英文。两个模块可独立选择音色。",
+    "無限服首領預警和職業語音新增地精男聲與德萊尼男聲，支援中英文。兩個模組可獨立選擇音色。",
+    "Auf Forever gibt es für Boss- und Klassenwarnungen neue männliche Gnomen- und Draeneistimmen auf Englisch und Chinesisch. Die Stimme lässt sich für jedes Modul separat wählen.",
+    "Sur Forever, les alertes de boss et de classe proposent des voix masculines de gnome et de draeneï en anglais et en chinois. Chaque module a son propre choix de voix.",
+    "En Forever, los avisos de jefe y clase incluyen voces masculinas de gnomo y draenei en inglés y chino. Elige la voz de cada módulo por separado.",
+    "Su Forever, gli avvisi dei boss e di classe offrono voci maschili di gnomo e draenei in inglese e cinese. Ogni modulo ha una scelta indipendente.",
+    "No Forever, os alertas de chefe e classe ganharam vozes masculinas de gnomo e draenei em inglês e chinês. Escolha a voz de cada módulo separadamente.",
+    "На Forever добавлены мужские голоса гнома и дренея на английском и китайском для оповещений о боссах и классовых умениях. Голос выбирается отдельно для каждого модуля.",
+    "Forever의 우두머리 및 직업 알림에 영어와 중국어 노움 남성 및 드레나이 남성 음성을 추가했습니다. 모듈별로 음성을 선택할 수 있습니다."
+ },"|")},
 {1264,"2026/12/25",table.concat({
     "Forever adds general and nine-class voice alerts for casts, buffs, cooldowns and victories. Each page and cue can be toggled separately.~Class skills with base cooldowns of at least 30 seconds pair cast and ready alerts. New entries default to enabled. Improved combat cooldown and Crusader detection.~Added the female blood elf voice alongside the female gnome voice for English and Chinese alerts.",
     "无限服新增通用和九职业语音，播报施法、增益、冷却就绪和副本胜利。页面和单项可独立开关。~基础冷却至少 30 秒的职业技能按施法和就绪成对排列，新增项目默认开启。改善战斗中冷却和十字军识别。~新增血精灵女声，通用和职业语音可选侏儒或血精灵女声，支持中英文。",

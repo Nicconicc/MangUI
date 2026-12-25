@@ -45,6 +45,7 @@ local function ensureRaidAlerts(design)
     raid.width,raid.height=660,100
     raid.raidVoice=raid.raidVoice~=false
     raid.raidBloodElf=raid.raidBloodElf==true
+    raid.raidTone=M.Packages.AlertTone(raid.raidTone,raid.raidBloodElf)
     raid.raidText=raid.raidText~=false
     raid.raidRoleFilter=raid.raidRoleFilter==true
     if type(raid.raidMuted)~="table" then raid.raidMuted={} end
