@@ -80,7 +80,11 @@ function D.Ensure(design)
     D.RemoveRetiredNodes(design.nodes)
     local main
     local present={}
-    for _,node in ipairs(design.nodes) do present[node.id]=node;if node.id=="mainComposite" then main=node end end
+    for _,node in ipairs(design.nodes) do
+        node.healthThresholdSound=nil
+        present[node.id]=node
+        if node.id=="mainComposite" then main=node end
+    end
     if not main then return end
     local generated={}
     local function Bar(id,binding,label,width,y)
@@ -154,9 +158,6 @@ function D.Ensure(design)
     if targetHealth.healthThresholdEnabled==nil then targetHealth.healthThresholdEnabled=true end
     targetHealth.healthThreshold=M.Clamp(math.floor(tonumber(targetHealth.healthThreshold) or 25),1,100)
     targetHealth.healthThresholdColor=targetHealth.healthThresholdColor or {1,.55686277,.96078438,1}
-    if targetHealth.healthThresholdSound==nil then targetHealth.healthThresholdSound=true end
-    local standard=present.wa385c615b2a
-    if standard and standard.healthThresholdSound==nil then standard.healthThresholdSound=true end
     if main.minimalTargetHidden==nil then
         main.minimalTargetHidden=targetHealth.enabled==false
         if main.minimalTargetHidden then targetHealth.enabled=true end
@@ -343,8 +344,7 @@ local minimalDefaults={
     minimalPowerValue={x=-236,y=-285,fontName="Myriad",fontPath=fontPath,fontSize=23.333333333333,mainScaleFactor=1},
     minimalPowerPercent={x=-290,y=-280,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1},
     minimalTargetHealth={height=16,healthColor={0.8392156958580017,1,0.3294117748737335,1},
-        healthThresholdEnabled=true,healthThreshold=25,healthThresholdColor={1,.55686277,.96078438,1},
-        healthThresholdSound=true},
+        healthThresholdEnabled=true,healthThreshold=25,healthThresholdColor={1,.55686277,.96078438,1}},
     minimalTargetPower={x=12,y=2},
     minimalTargetHealthValue={x=56,y=6},
     minimalTargetHealthPercent={x=85,y=-27},

@@ -211,7 +211,6 @@ local function HealthWarningAlpha(o,s)
     local _,_,_,alpha=color:GetRGBA()
     return alpha
 end
-M.RendererInternals.HealthWarningAlpha=HealthWarningAlpha
 
 local function RestrictedHealthThreshold(o,s,col)
     local n=o.spec

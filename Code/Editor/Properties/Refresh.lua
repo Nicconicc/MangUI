@@ -432,7 +432,6 @@ local function RefreshProperties(self)
         e.healthEndColor:SetColor(healthBar.healthGradientEnd or start)
         SetGradientEndState(e.healthEndColor,e.healthEndLabel,healthBar.healthGradient==true)
         if M.DisplayModes.IsTargetHealthBar(healthBar) then
-            e.healthThresholdSound:SetChecked(healthBar.healthThresholdSound~=false)
             e.healthThresholdEnabled:SetChecked(healthBar.healthThresholdEnabled==true)
             e.healthThreshold.updating=true;e.healthThreshold:SetValue((healthBar.healthThreshold or 25)/100);e.healthThreshold.updating=false
             e.healthThresholdColor:SetColor(healthBar.healthThresholdColor or {1,0,0,1})

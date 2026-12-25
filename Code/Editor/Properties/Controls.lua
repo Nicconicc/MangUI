@@ -391,12 +391,7 @@ local function BuildProperties(e)
         if not ChangeHealthThreshold(HealthStyleBar(Selected()),"healthThresholdEnabled",enabled) then M:RefreshProperties() end
     end)
     e.healthThresholdEnabled.whitePropertyLabel=true
-    e.healthThresholdSound=W.Check(content,"播放声音",function(enabled)
-        if not ChangeHealthThreshold(HealthStyleBar(Selected()),"healthThresholdSound",enabled) then M:RefreshProperties() end
-    end)
-    e.healthThresholdSound.whitePropertyLabel=true
-    W.SetControlTooltip(e.healthThresholdSound,"播放声音",function()return M:SettingTooltip("目标低血量播报")end)
-    Row(30,{{e.healthThresholdEnabled,-4,0},{e.healthThresholdSound,280,0}},{},"healthThresholdEnabled");y=y-30
+    Row(30,{{e.healthThresholdEnabled,-4,0}},{},"healthThresholdEnabled");y=y-30
     local thresholdLabel=W.Label(content,"生命值阈值",11)
     e.healthThreshold=W.SpinBox(content,propertyWidth/2,.01,1,.01);e.healthThreshold.isPercent=true
     e.healthThreshold:SetHoverTooltip("生命值阈值")

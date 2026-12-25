@@ -433,7 +433,7 @@ local visualFields={x=true,y=true,width=true,height=true,scale=true,scaleReferen
     file=true,materialPath=true,materialName=true,blend=true,desaturate=true,
     rotation=true,mirror=true,mirrorY=true,cropX=true,cropY=true,
     healthColor=true,healthGradient=true,healthGradientEnd=true,barBackgroundColor=true,
-    healthThresholdEnabled=true,healthThreshold=true,healthThresholdColor=true,healthThresholdSound=true}
+    healthThresholdEnabled=true,healthThreshold=true,healthThresholdColor=true}
 local function SameDependencies(a,b)
     if not a then return false end
     for key,value in pairs(a) do

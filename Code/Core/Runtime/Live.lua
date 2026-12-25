@@ -316,9 +316,6 @@ function M:StartLive()
         local healthEvent=event=="UNIT_HEALTH" or event=="UNIT_MAXHEALTH"
         local powerEvent=event=="UNIT_POWER_UPDATE" or event=="UNIT_POWER_FREQUENT" or event=="UNIT_MAXPOWER"
         if healthEvent or powerEvent then
-            if healthEvent and unit=="target" and R.UpdateTargetHealthSound then
-                R.UpdateTargetHealthSound(view,true)
-            end
             if healthEvent and (unit=="player" or unit=="vehicle" or (unit=="target" and (not encounterActive or M.DisplayModes.Minimal()))) then
                 local barUnit=unit=="vehicle" and "player" or unit
                 local updates=view.healthChangeUpdates
@@ -434,9 +431,6 @@ function M:StartLive()
         if M.ExperienceBar and xpEvents[event] then Dispatch("experienceBar",M.ExperienceBar.Event,M.live,event,unit,...) end
         if M.TargetDistance and distanceEvents[event] then Dispatch("targetDistance",M.TargetDistance.Event,M.live,event) end
         if event=="PLAYER_TARGET_CHANGED" then
-            M.live.targetHealthSoundPlayed=nil
-            M.live.targetHealthRetry=nil
-            M.live.targetHealthRecord=nil
             M.live.resourceTargetChanged=true
             M.live.effectTargetPulse=(M.live.effectTargetPulse or 0)+1
             -- Refresh during the event, before the next rendered frame. The secure

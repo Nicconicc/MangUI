@@ -2,6 +2,29 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1286,"2026/12/25",table.concat({
+    "Removed target low-health audio alerts while keeping the threshold and customizable color.",
+    "移除目标低血量声音，保留生命值阈值和自定义颜色。",
+    "移除目標低生命值音效，保留生命值門檻及自訂顏色。",
+    "Entfernt den Zielton bei wenig Gesundheit. Schwelle und Farbe bleiben einstellbar.",
+    "Suppression du son de vie basse de la cible. Le seuil et la couleur restent réglables.",
+    "Se elimina el aviso sonoro de salud baja del objetivo. Se conservan el umbral y el color.",
+    "Rimosso il suono di salute bassa del bersaglio. Soglia e colore restano configurabili.",
+    "Removido o alerta sonoro de vida baixa do alvo. O limite e a cor continuam configuráveis.",
+    "Звуковое предупреждение о низком здоровье цели удалено. Порог и цвет можно настроить.",
+    "대상의 낮은 생명력 소리 알림을 제거했습니다. 기준값과 색상은 계속 설정할 수 있습니다." },"|")},
+{1285,"2026/12/25",table.concat({
+    "Try the client health calculator for low target health alerts when direct readings are unavailable.",
+    "目标血量不可读时，尝试通过客户端生命值计算器判断低血量语音。",
+    "目標血量無法讀取時，嘗試透過用戶端生命值計算器判斷低血量語音。",
+    "Bei fehlenden Lebenswerten den Lebensrechner für Zielwarnungen versuchen.",
+    "Si la vie de la cible est indisponible, essayer le calculateur du client pour les alertes.",
+    "Si no se puede leer la salud del objetivo, intentar usar el cálculo del cliente para los avisos.",
+    "Se la salute del bersaglio non è disponibile, provare il calcolatore del client per gli avvisi.",
+    "Se a vida do alvo não estiver disponível, tentar usar o cálculo do cliente para alertas.",
+    "Если здоровье цели недоступно, для предупреждений используется расчёт клиента при наличии данных.",
+    "대상 생명력을 읽을 수 없을 때 클라이언트의 생명력 계산기로 경고 조건을 확인합니다."
+ },"|")},
 {1284,"2026/12/25",table.concat({
     "Target alerts also use readable health threshold results. Recent alert diagnostics survive UI reloads in character saves.",
     "目标低血量语音可使用客户端提供的可读阈值结果，角色存档保留重载前的提示记录。",
@@ -53,15 +76,14 @@ local releases={
 {1280,"2026/12/25",table.concat({
     "Fixed general buff voice alerts in combat on Forever and prevented delayed announcements after combat.",
     "修复无限服战斗中通用增益语音漏播，避免脱战后补播。",
+    "Forever에서 전투 중 일반 강화 효과 음성 알림이 누락되거나 전투 종료 후 뒤늦게 재생되는 문제를 수정했습니다.",
     "修正無限服戰鬥中通用增益語音漏播，避免脫離戰鬥後補播。",
     "Die allgemeinen Sprachhinweise für Stärkungszauber auf Forever werden jetzt im Kampf ausgelöst und nach dem Kampf nicht nachgeholt.",
     "Les alertes vocales d’amélioration sur Forever se déclenchent désormais en combat sans lecture tardive après le combat.",
     "Se han corregido los avisos de voz de beneficios en combate en Forever y se ha evitado su reproducción tardía al salir del combate.",
     "Corretti gli avvisi vocali dei benefici in combattimento su Forever e rimossa la riproduzione tardiva a fine combattimento.",
     "Corrigidos os avisos de voz de benefícios em combate no Forever e evitada a reprodução tardia após o combate.",
-    "Исправлены голосовые оповещения о положительных эффектах в бою на Forever. После боя пропущенные оповещения не воспроизводятся.",
-    "Forever에서 전투 중 일반 강화 효과 음성 알림이 누락되거나 전투 종료 후 뒤늦게 재생되는 문제를 수정했습니다."
- },"|")},
+    "Исправлены голосовые оповещения о положительных эффектах в бою на Forever. После боя пропущенные оповещения не воспроизводятся." },"|")},
 {1279,"2026/12/25",table.concat({
     "Added an English gnome voice for the target low-health alert in both layouts. Chinese interfaces use the Chinese recording.",
     "两种模式的目标低血量提示新增侏儒女声英文版，中文界面播放中文。",
@@ -358,6 +380,30 @@ local releases={
 }
 local modules={
     Frames={
+{1280,"2026/12/25",table.concat({
+    "Removed target low-health audio alerts while keeping the threshold and customizable color.",
+    "移除目标低血量声音，保留生命值阈值和自定义颜色。",
+    "Entfernt den Zielton bei wenig Gesundheit. Schwelle und Farbe bleiben einstellbar.",
+    "Suppression du son de vie basse de la cible. Le seuil et la couleur restent réglables.",
+    "Se elimina el aviso sonoro de salud baja del objetivo. Se conservan el umbral y el color.",
+    "Rimosso il suono di salute bassa del bersaglio. Soglia e colore restano configurabili.",
+    "Removido o alerta sonoro de vida baixa do alvo. O limite e a cor continuam configuráveis.",
+    "Звуковое предупреждение о низком здоровье цели удалено. Порог и цвет можно настроить.",
+    "대상의 낮은 생명력 소리 알림을 제거했습니다. 기준값과 색상은 계속 설정할 수 있습니다.",
+    "移除目標低生命值音效，保留生命值門檻及自訂顏色。"
+ },"|")},
+{1279,"2026/12/25",table.concat({
+    "Try the client health calculator for low target health alerts when direct readings are unavailable.",
+    "目标血量不可读时，尝试通过客户端生命值计算器判断低血量语音。",
+    "目標血量無法讀取時，嘗試透過用戶端生命值計算器判斷低血量語音。",
+    "Bei fehlenden Lebenswerten den Lebensrechner für Zielwarnungen versuchen.",
+    "Si la vie de la cible est indisponible, essayer le calculateur du client pour les alertes.",
+    "Si no se puede leer la salud del objetivo, intentar usar el cálculo del cliente para los avisos.",
+    "Se la salute del bersaglio non è disponibile, provare il calcolatore del client per gli avvisi.",
+    "Se a vida do alvo não estiver disponível, tentar usar o cálculo do cliente para alertas.",
+    "Если здоровье цели недоступно, для предупреждений используется расчёт клиента при наличии данных.",
+    "대상 생명력을 읽을 수 없을 때 클라이언트의 생명력 계산기로 경고 조건을 확인합니다."
+ },"|")},
 {1278,"2026/12/25",table.concat({
     "Target alerts also use readable health threshold results. Recent alert diagnostics survive UI reloads in character saves.",
     "目标低血量语音可使用客户端提供的可读阈值结果，角色存档保留重载前的提示记录。",

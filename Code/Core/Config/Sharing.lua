@@ -95,6 +95,7 @@ local function CleanNodes(nodes)
     fields.barBackgroundColor={table=true};fields.shakeEnabled={boolean=true}
     fields.minimalTargetHidden={boolean=true};fields.minimalTargetHoverOnly={boolean=true}
     fields.healthGradient={boolean=true};fields.healthColor={table=true};fields.healthGradientEnd={table=true}
+    -- Accept the retired setting in older share strings.
     fields.healthThresholdSound={boolean=true}
     fields.healthThresholdEnabled={boolean=true};fields.healthThreshold={number=true};fields.healthThresholdColor={table=true}
     fields.targetDistanceHint={boolean=true}
@@ -123,7 +124,7 @@ local function CleanNodes(nodes)
         for key,value in pairs(node) do if not fields[key] or not fields[key][type(value)] then return end end
         if node.raidTone~=nil and (node.id~="raidAlerts" or not M.Packages.alertVoices[node.raidTone]) then return end
         if node.valueUnit~=nil and (not M.LargeValueUnits.Supports(node)or (node.valueUnit~="default"and node.valueUnit~="K"and node.valueUnit~="W"))then return end
-        if node.healthThresholdSound~=nil and not M.DisplayModes.IsTargetHealthBar(node) then return end
+        node.healthThresholdSound=nil
         if node.healthThreshold and (node.healthThreshold<1 or node.healthThreshold>100 or node.healthThreshold%1~=0) then return end
         if node.id=="partyFrames"then
             for _,key in ipairs({"partyMaterialPath","partyMaterialName","partyFontPath","partyFontName"})do
