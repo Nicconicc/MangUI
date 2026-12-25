@@ -227,8 +227,8 @@ local function Update(view,units,modules,fields,objects)
         paint(view,o,false)
         if not targetHealthOnly and o.module and o.module.id=="focusComposite" then focus=true end
     end
-    if not view.preview and view.cache.target and R.UpdateTargetHealthSound then
-        R.UpdateTargetHealthSound(view,view.cache.target)
+    if not view.preview and R.UpdateTargetHealthSound and (focus or (units and units.target) or view.cache.target) then
+        R.UpdateTargetHealthSound(view)
     end
     if targetHealthOnly then return end
     if not view.preview and focus then M:RuntimeCall(view,"menuBounds","点击区域刷新",UpdateFocusMenuBounds,view)end

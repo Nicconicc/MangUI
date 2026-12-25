@@ -2,6 +2,30 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1281,"2026/12/25",table.concat({
+    "Improved target low-health voice alerts in both layouts when a readable health percentage is available.",
+    "改进标准和极简模式的目标低血量语音检测，在可读取血量百分比时按阈值播报。",
+    "改善標準和極簡模式的目標低血量語音偵測，在可讀取血量百分比時依門檻播報。",
+    "Die Sprachwarnung bei niedriger Zielgesundheit nutzt in beiden Layouts den verfügbaren Gesundheitsprozentsatz.",
+    "Dans les deux dispositions, l’alerte vocale de vie faible utilise désormais le pourcentage de vie disponible de la cible.",
+    "Se ha mejorado el aviso de voz de salud baja del objetivo en ambos diseños cuando se puede leer el porcentaje de salud.",
+    "Migliorato l’avviso vocale di salute bassa del bersaglio in entrambi i layout quando la percentuale di salute è accessibile.",
+    "Melhorado o aviso de voz de vida baixa do alvo nos dois layouts quando a porcentagem de vida está disponível.",
+    "Улучшено голосовое оповещение о низком здоровье цели в обоих режимах, когда доступен процент здоровья.",
+    "두 레이아웃에서 대상의 생명력 비율을 읽을 수 있을 때 낮은 생명력 음성 알림이 작동하도록 개선했습니다."
+ },"|")},
+{1280,"2026/12/25",table.concat({
+    "Fixed general buff voice alerts in combat on Forever and prevented delayed announcements after combat.",
+    "修复无限服战斗中通用增益语音漏播，避免脱战后补播。",
+    "修正無限服戰鬥中通用增益語音漏播，避免脫離戰鬥後補播。",
+    "Die allgemeinen Sprachhinweise für Stärkungszauber auf Forever werden jetzt im Kampf ausgelöst und nach dem Kampf nicht nachgeholt.",
+    "Les alertes vocales d’amélioration sur Forever se déclenchent désormais en combat sans lecture tardive après le combat.",
+    "Se han corregido los avisos de voz de beneficios en combate en Forever y se ha evitado su reproducción tardía al salir del combate.",
+    "Corretti gli avvisi vocali dei benefici in combattimento su Forever e rimossa la riproduzione tardiva a fine combattimento.",
+    "Corrigidos os avisos de voz de benefícios em combate no Forever e evitada a reprodução tardia após o combate.",
+    "Исправлены голосовые оповещения о положительных эффектах в бою на Forever. После боя пропущенные оповещения не воспроизводятся.",
+    "Forever에서 전투 중 일반 강화 효과 음성 알림이 누락되거나 전투 종료 후 뒤늦게 재생되는 문제를 수정했습니다."
+ },"|")},
 {1279,"2026/12/25",table.concat({
     "Added an English gnome voice for the target low-health alert in both layouts. Chinese interfaces use the Chinese recording.",
     "两种模式的目标低血量提示新增侏儒女声英文版，中文界面播放中文。",
@@ -298,6 +322,18 @@ local releases={
 }
 local modules={
     Frames={
+{1275,"2026/12/25",table.concat({
+    "Improved target low-health voice alerts in both layouts when a readable health percentage is available.",
+    "改进标准和极简模式的目标低血量语音检测，在可读取血量百分比时按阈值播报。",
+    "改善標準和極簡模式的目標低血量語音偵測，在可讀取血量百分比時依門檻播報。",
+    "Die Sprachwarnung bei niedriger Zielgesundheit nutzt in beiden Layouts den verfügbaren Gesundheitsprozentsatz.",
+    "Dans les deux dispositions, l’alerte vocale de vie faible utilise désormais le pourcentage de vie disponible de la cible.",
+    "Se ha mejorado el aviso de voz de salud baja del objetivo en ambos diseños cuando se puede leer el porcentaje de salud.",
+    "Migliorato l’avviso vocale di salute bassa del bersaglio in entrambi i layout quando la percentuale di salute è accessibile.",
+    "Melhorado o aviso de voz de vida baixa do alvo nos dois layouts quando a porcentagem de vida está disponível.",
+    "Улучшено голосовое оповещение о низком здоровье цели в обоих режимах, когда доступен процент здоровья.",
+    "두 레이아웃에서 대상의 생명력 비율을 읽을 수 있을 때 낮은 생명력 음성 알림이 작동하도록 개선했습니다."
+ },"|")},
 {1274,"2026/12/25",table.concat({
     "Added an English gnome voice for the target low-health alert in both layouts. Chinese interfaces use the Chinese recording.",
     "两种模式的目标低血量提示新增侏儒女声英文版，中文界面播放中文。",
@@ -534,6 +570,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1266,"2026/12/25",table.concat({
+    "Fixed general buff voice alerts in combat on Forever and prevented delayed announcements after combat.",
+    "修复无限服战斗中通用增益语音漏播，避免脱战后补播。",
+    "修正無限服戰鬥中通用增益語音漏播，避免脫離戰鬥後補播。",
+    "Die allgemeinen Sprachhinweise für Stärkungszauber auf Forever werden jetzt im Kampf ausgelöst und nach dem Kampf nicht nachgeholt.",
+    "Les alertes vocales d’amélioration sur Forever se déclenchent désormais en combat sans lecture tardive après le combat.",
+    "Se han corregido los avisos de voz de beneficios en combate en Forever y se ha evitado su reproducción tardía al salir del combate.",
+    "Corretti gli avvisi vocali dei benefici in combattimento su Forever e rimossa la riproduzione tardiva a fine combattimento.",
+    "Corrigidos os avisos de voz de benefícios em combate no Forever e evitada a reprodução tardia após o combate.",
+    "Исправлены голосовые оповещения о положительных эффектах в бою на Forever. После боя пропущенные оповещения не воспроизводятся.",
+    "Forever에서 전투 중 일반 강화 효과 음성 알림이 누락되거나 전투 종료 후 뒤늦게 재생되는 문제를 수정했습니다."
+ },"|")},
 {1265,"2026/12/25",table.concat({
     "Added male gnome and draenei voices in English and Chinese for boss and class alerts on Forever. Choose a voice independently for each module.",
     "无限服首领预警和职业语音新增侏儒男声与德莱尼男声，支持中英文。两个模块可独立选择音色。",

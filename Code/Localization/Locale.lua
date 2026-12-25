@@ -228,6 +228,7 @@ function M:RefreshBindingLabels()
     BINDING_NAME_MANGUI_OPEN_ADDON_LAUNCHER=self:T("打开插件入口")
 end
 function M:RefreshLanguage()
+    if self.ClassVoice and self.ClassVoice.RefreshAuraSounds then self.ClassVoice.RefreshAuraSounds() end
     self:RefreshBindingLabels()
     for object in pairs(self.localizedText) do object.localeRenderCache=nil;object.localeFitCache=nil;object:SetText(object.localeSource) end
     for object in pairs(self.localizedInputs)do self:ApplyLocaleFont(object,object:GetText(),true)end
