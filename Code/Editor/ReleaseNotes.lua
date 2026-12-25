@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1279,"2026/12/25",table.concat({
+    "Added an English gnome voice for the target low-health alert in both layouts. Chinese interfaces use the Chinese recording.",
+    "两种模式的目标低血量提示新增侏儒女声英文版，中文界面播放中文。",
+    "兩種模式的目標低血量提示新增地精女聲英文版，中文介面播放中文。",
+    "Beide Layouts bieten jetzt eine englische Gnomenstimme bei niedriger Zielgesundheit. Die chinesische Oberfläche verwendet die chinesische Aufnahme.",
+    "Les deux dispositions proposent une voix de gnome en anglais pour la vie faible de la cible. L’interface chinoise utilise la version chinoise.",
+    "Ambos diseños incluyen una voz de gnoma en inglés para la salud baja del objetivo. La interfaz en chino usa la grabación china.",
+    "Entrambi i layout includono una voce di gnoma in inglese per la salute bassa del bersaglio. L’interfaccia cinese usa la registrazione cinese.",
+    "Os dois layouts incluem voz de gnoma em inglês para a vida baixa do alvo. A interface em chinês usa a gravação chinesa.",
+    "В обоих режимах добавлена английская озвучка низкого здоровья цели голосом гномки. В китайском интерфейсе звучит китайская запись.",
+    "두 레이아웃의 대상 저생명력 알림에 영어 노움 여성 음성을 추가했습니다. 중국어 인터페이스에서는 중국어 음성이 재생됩니다."
+ },"|")},
 {1278,"2026/12/25",table.concat({
     "Minimal mode now supports target low-health colors. Both layouts have an optional execute callout, enabled by default.~Boss frames now show debuffs and the spell name below the cast bar.~Fixed stretched status bar texture previews in settings.",
     "极简模式新增目标低血量变色。两种模式均支持斩杀语音，默认开启。~首领框体新增减益图标，施法条下方显示施法名称。~修复设置窗口进度条材质预览纵向拉伸。",
@@ -286,6 +298,18 @@ local releases={
 }
 local modules={
     Frames={
+{1274,"2026/12/25",table.concat({
+    "Added an English gnome voice for the target low-health alert in both layouts. Chinese interfaces use the Chinese recording.",
+    "两种模式的目标低血量提示新增侏儒女声英文版，中文界面播放中文。",
+    "兩種模式的目標低血量提示新增地精女聲英文版，中文介面播放中文。",
+    "Beide Layouts bieten jetzt eine englische Gnomenstimme bei niedriger Zielgesundheit. Die chinesische Oberfläche verwendet die chinesische Aufnahme.",
+    "Les deux dispositions proposent une voix de gnome en anglais pour la vie faible de la cible. L’interface chinoise utilise la version chinoise.",
+    "Ambos diseños incluyen una voz de gnoma en inglés para la salud baja del objetivo. La interfaz en chino usa la grabación china.",
+    "Entrambi i layout includono una voce di gnoma in inglese per la salute bassa del bersaglio. L’interfaccia cinese usa la registrazione cinese.",
+    "Os dois layouts incluem voz de gnoma em inglês para a vida baixa do alvo. A interface em chinês usa a gravação chinesa.",
+    "В обоих режимах добавлена английская озвучка низкого здоровья цели голосом гномки. В китайском интерфейсе звучит китайская запись.",
+    "두 레이아웃의 대상 저생명력 알림에 영어 노움 여성 음성을 추가했습니다. 중국어 인터페이스에서는 중국어 음성이 재생됩니다."
+ },"|")},
 {1273,"2026/12/25",table.concat({
     "Minimal mode now supports target low-health colors. Both layouts have an optional execute callout, enabled by default.~Boss frames now show debuffs and the spell name below the cast bar.",
     "极简模式新增目标低血量变色。两种模式均支持斩杀语音，默认开启。~首领框体新增减益图标，施法条下方显示施法名称。",
