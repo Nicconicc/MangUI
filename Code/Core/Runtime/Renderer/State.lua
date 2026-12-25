@@ -191,15 +191,10 @@ local function RestrictedHealthColor(o,s)
         Cache(o).barColor=nil
     end
 end
-local function RestrictedHealthThreshold(o,s,col)
-    local n=o.spec
-    if not (o.targetHealthThreshold and n.healthThresholdEnabled==true and not o.tapColorActive
-        and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor and UnitHealthPercent
+local function HealthWarningAlpha(o,s)
+    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor and UnitHealthPercent
         and Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step) then return end
-    -- Gradient APIs cannot receive secret curve colors. Preserve the configured
-    -- gradient underneath and use a secret-safe alpha for the warning overlay.
-    local overlay=o.healthWarning
-    if not overlay then return end
+    local n=o.spec
     local point=(n.healthThreshold or 25)/100
     local curve=o.healthWarningCurve
     if not curve or o.healthWarningPoint~=point then
@@ -209,9 +204,22 @@ local function RestrictedHealthThreshold(o,s,col)
         if point<1 then curve:AddPoint(1,CreateColor(1,1,1,0)) end
         o.healthWarningCurve=curve;o.healthWarningPoint=point
     end
-    local color=C.HealthPercent(s,curve)
+    local color
+    if s then color=C.HealthPercent(s,curve)
+    else color=UnitHealthPercent("target",true,curve) end
     if not (color and color.GetRGBA) then return end
     local _,_,_,alpha=color:GetRGBA()
+    return alpha
+end
+M.RendererInternals.HealthWarningAlpha=HealthWarningAlpha
+
+local function RestrictedHealthThreshold(o,s,col)
+    local n=o.spec
+    local overlay=o.healthWarning
+    if not (overlay and o.targetHealthThreshold and n.healthThresholdEnabled==true and not o.tapColorActive) then return end
+    -- The overlay accepts a protected alpha directly, even when Lua cannot compare it.
+    local alpha=HealthWarningAlpha(o,s)
+    if C.Readable(alpha) and alpha==nil then return end
     overlay:SetVertexColor(unpack(n.healthThresholdColor or {1,0,0,1}))
     overlay:SetAlpha(alpha);overlay:Show()
     if o.healthWarningCap then

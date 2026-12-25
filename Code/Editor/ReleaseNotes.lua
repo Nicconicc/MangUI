@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1284,"2026/12/25",table.concat({
+    "Target alerts also use readable health threshold results. Recent alert diagnostics survive UI reloads in character saves.",
+    "目标低血量语音可使用客户端提供的可读阈值结果，角色存档保留重载前的提示记录。",
+    "目標低生命值語音可使用用戶端提供的可讀門檻結果，角色存檔保留重新載入前的提示記錄。",
+    "Zielwarnungen nutzen auch lesbare Schwellenwerte. Die letzten Diagnosedaten bleiben beim Neuladen im Charakterprofil erhalten.",
+    "Les alertes utilisent aussi le résultat lisible du seuil de vie. Le diagnostic est conservé par personnage après rechargement.",
+    "Los avisos usan también el resultado legible del umbral de salud. El diagnóstico se conserva por personaje al recargar.",
+    "Gli avvisi usano anche il risultato leggibile della soglia di salute. La diagnostica resta salvata per personaggio dopo la ricarica.",
+    "Os alertas também usam o resultado legível do limite de vida. O diagnóstico fica salvo por personagem após recarregar.",
+    "Оповещения учитывают доступный результат проверки порога здоровья. Данные диагностики сохраняются для персонажа при перезагрузке.",
+    "대상의 생명력 기준 판정 결과를 읽을 수 있으면 알림에 활용합니다. UI를 다시 불러와도 캐릭터별 진단 기록이 유지됩니다."
+ },"|")},
 {1283,"2026/12/25",table.concat({
     "Target health alerts can use available missing health data. Recent detection and playback results are saved locally.",
     "目标低血量提示可使用已损失生命值判断阈值，并在本地记录最近的检测和播放结果。",
@@ -346,6 +358,18 @@ local releases={
 }
 local modules={
     Frames={
+{1278,"2026/12/25",table.concat({
+    "Target alerts also use readable health threshold results. Recent alert diagnostics survive UI reloads in character saves.",
+    "目标低血量语音可使用客户端提供的可读阈值结果，角色存档保留重载前的提示记录。",
+    "目標低生命值語音可使用用戶端提供的可讀門檻結果，角色存檔保留重新載入前的提示記錄。",
+    "Zielwarnungen nutzen auch lesbare Schwellenwerte. Die letzten Diagnosedaten bleiben beim Neuladen im Charakterprofil erhalten.",
+    "Les alertes utilisent aussi le résultat lisible du seuil de vie. Le diagnostic est conservé par personnage après rechargement.",
+    "Los avisos usan también el resultado legible del umbral de salud. El diagnóstico se conserva por personaje al recargar.",
+    "Gli avvisi usano anche il risultato leggibile della soglia di salute. La diagnostica resta salvata per personaggio dopo la ricarica.",
+    "Os alertas também usam o resultado legível do limite de vida. O diagnóstico fica salvo por personagem após recarregar.",
+    "Оповещения учитывают доступный результат проверки порога здоровья. Данные диагностики сохраняются для персонажа при перезагрузке.",
+    "대상의 생명력 기준 판정 결과를 읽을 수 있으면 알림에 활용합니다. UI를 다시 불러와도 캐릭터별 진단 기록이 유지됩니다."
+ },"|")},
 {1277,"2026/12/25",table.concat({
     "Target health alerts can use available missing health data. Recent detection and playback results are saved locally.",
     "目标低血量提示可使用已损失生命值判断阈值，并在本地记录最近的检测和播放结果。",
