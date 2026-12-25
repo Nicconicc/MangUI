@@ -25,7 +25,7 @@ local visibleUV={
     bossAvatarGlass={109/512,76/512,398/512,365/512},
 }
 local visibleParts={"bossHPBackground","bossHPFill","bossHPMetal","bossHPGlass",
-    "bossHPPercent","bossCastBackground","bossCastFill","bossCastGlass",
+    "bossHPPercent","bossCastBackground","bossCastFill","bossCastGlass","bossCastName",
     "bossAvatarMetal","bossAvatarBackground","bossAvatarGlass","bossPortrait"}
 function B.VisibleBounds(geometry,index)
     index=index or M.byID
@@ -47,6 +47,15 @@ function B.VisibleBounds(geometry,index)
             left=left and math.min(left,l) or l;right=right and math.max(right,r) or r
             bottom=bottom and math.min(bottom,b) or b;top=top and math.max(top,t) or t
         end
+    end
+    local group,icons,g=index.bossDebuffs,index.bossDebuffIcons,geometry.bossDebuffIcons
+    if group and group.enabled~=false and icons and g then
+        local count,perRow=group.debuffCount,group.debuffPerRow
+        local columns,rows=math.min(count,perRow),math.ceil(count/perRow)
+        local halfWidth=(columns*(g.w+icons.spacing)-icons.spacing)*g.s/2
+        local halfHeight=(rows*(g.h+icons.spacing)-icons.spacing)*g.s/2
+        left=math.min(left or g.x,g.x-halfWidth);right=math.max(right or g.x,g.x+halfWidth)
+        bottom=math.min(bottom or g.y,g.y-halfHeight);top=math.max(top or g.y,g.y+halfHeight)
     end
     return left,bottom,right,top
 end
@@ -131,6 +140,16 @@ local function Templates()
             background={0,0,0,.5},rules=M.Copy(casting),bossEntry="fade"})
     Node("bossCastGlass","施法条玻璃","texture","bossCast",0,0,799,120,1010,
         {internal=true,file=ART.."MangBossFrameGlass",blend="ADD",alpha=.75,rules=M.Copy(casting)})
+    Node("bossCastName","施法名称","text","bossCast",0,-30,720,32,1011,
+        {internal=true,binding="castName",fontSize=24,outline="OUTLINE",justify="CENTER",
+            shadowX=2,shadowY=-2,rules=M.Copy(casting)})
+    Node("bossDebuffs","首领Debuff","group","bossFrames",270,48,2,2,1018,
+        {internal=true,scaleReference=1,debuffCount=8,debuffPerRow=8,onlyPlayerDebuffs=true})
+    Node("bossDebuffIcons","首领Debuff","auras","bossDebuffs",0,0,34,34,1019,
+        {internal=true,visibleUnit="target",filter="HARMFUL",count=8,spacing=5,rules={{test="exists",unit="target"}}})
+    Node("bossDebuffStacks","首领Debuff","text","bossDebuffIcons",4,-4,64,26,1020,
+        {internal=true,owner="bossDebuffIcons",binding="auraStacks",font="Myriad",fontSize=20,
+            justify="CENTER",outline="OUTLINE",text="%s"})
     Node("bossAvatar","首领头像框体","group","bossFrames",-483,19.4,205,205,1012,{bossEntry="bounce"})
     Node("bossAvatarBackground","头像背景","texture","bossAvatar",0,0,205,205,1015,
         {internal=true,file=ART.."CenterBlack",color={0,0,0,1},alpha=.9})
@@ -150,13 +169,21 @@ end
 function M:EnsureBossFramesModule(design)
     -- Remove retired labels from saved designs and shared configs.
     for i=#design.nodes,1,-1 do
-        if design.nodes[i].id=="bossHPValue" or design.nodes[i].id=="bossCastName" then table.remove(design.nodes,i) end
+        if design.nodes[i].id=="bossHPValue" then table.remove(design.nodes,i) end
     end
     local seen={};for _,n in ipairs(design.nodes) do seen[n.id]=n end
     local templates=Templates()
     for _,n in ipairs(templates) do
         if not seen[n.id] then design.nodes[#design.nodes+1]=n;seen[n.id]=n end
     end
+    local debuffs=seen.bossDebuffs
+    debuffs.scale=M.Clamp(tonumber(debuffs.scale) or 1,.5,2)
+    debuffs.x=M.Clamp(tonumber(debuffs.x) or 270,-1000,1000)
+    debuffs.y=M.Clamp(tonumber(debuffs.y) or 48,-1000,1000)
+    for _,field in ipairs({"debuffCount","debuffPerRow"}) do
+        debuffs[field]=M.Clamp(math.floor((tonumber(debuffs[field]) or 8)+.5),1,40)
+    end
+    debuffs.onlyPlayerDebuffs=debuffs.onlyPlayerDebuffs~=false
     local root=seen.bossFrames
     if root.hideAvatar==nil then root.hideAvatar=false end
     if root.bossLayoutRevision~=1 then

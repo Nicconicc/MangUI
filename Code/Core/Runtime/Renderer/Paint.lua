@@ -84,7 +84,7 @@ local function Paint(view,o,animateOnly,visibleHint)
     local bossRoot=o.module and o.module.id=="bossFrames" and view.nodes.bossFrames
     if bossRoot and bossRoot.bossExiting and n.id~="bossFrames" then return end
     local bossCast=bossRoot and view.nodes.bossCast
-    if bossCast and bossCast.bossExiting and n.parent=="bossCast" then return end
+    if bossCast and bossCast.bossExiting and n.parent=="bossCast" and n.id~="bossCastName" then return end
     if o.focusPortraitOnlyHidden then if f:IsShown() then f:Hide() end;return end
     -- Apply hides the entire disabled module outside combat, including unit watches.
     -- Keep previews editable and never re-show a disabled module on later events.
@@ -435,8 +435,9 @@ local function Paint(view,o,animateOnly,visibleHint)
             CachedValue(o,"manaTextureAlpha",o.bar:GetStatusBarTexture(),"SetAlpha",nativeManaFill and 1 or 0)
             CachedValue(o,"manaArtShown",o.nativeArt,"SetShown",not nativeManaFill)
         end
-        if o.healthWarning and (view.preview or s.healthRatio~=nil or n.healthThresholdEnabled~=true or o.classHealthColor or o.tapColorActive) then
+        if o.healthWarning and (view.preview or s.healthRatio~=nil or n.healthThresholdEnabled~=true or o.tapColorActive) then
             o.healthWarning:Hide()
+            if o.healthWarningCap then o.healthWarningCap:Hide() end
         end
     elseif o.texture then
         if n.parent=="centerFire" and n.id=="waa3b4cd2bd6" then

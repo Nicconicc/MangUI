@@ -391,9 +391,15 @@ local function BuildProperties(e)
         if not ChangeHealthThreshold(HealthStyleBar(Selected()),"healthThresholdEnabled",enabled) then M:RefreshProperties() end
     end)
     e.healthThresholdEnabled.whitePropertyLabel=true
-    Row(30,{{e.healthThresholdEnabled,-4,0}},{},"healthThresholdEnabled");y=y-30
+    e.healthThresholdSound=W.Check(content,"播放声音",function(enabled)
+        if not ChangeHealthThreshold(HealthStyleBar(Selected()),"healthThresholdSound",enabled) then M:RefreshProperties() end
+    end)
+    e.healthThresholdSound.whitePropertyLabel=true
+    W.SetControlTooltip(e.healthThresholdSound,"播放声音",function()return M:SettingTooltip("目标低血量播报")end)
+    Row(30,{{e.healthThresholdEnabled,-4,0},{e.healthThresholdSound,280,0}},{},"healthThresholdEnabled");y=y-30
     local thresholdLabel=W.Label(content,"生命值阈值",11)
     e.healthThreshold=W.SpinBox(content,propertyWidth/2,.01,1,.01);e.healthThreshold.isPercent=true
+    e.healthThreshold:SetHoverTooltip("生命值阈值")
     e.healthThreshold:SetScript("OnValueChanged",function(self,value)
         if self.updating then return end
         local bar=HealthStyleBar(Selected());local percent=M.Clamp(math.floor(value*100+.5),1,100)
@@ -401,10 +407,11 @@ local function BuildProperties(e)
     end)
     local thresholdTarget
     e.healthThresholdColor=W.ColorSwatch(content,function(color)ChangeHealthThreshold(thresholdTarget,"healthThresholdColor",color)end)
+    W.SetControlTooltip(e.healthThresholdColor,"低生命颜色")
     local thresholdClick=e.healthThresholdColor:GetScript("OnClick")
     e.healthThresholdColor:SetScript("OnClick",function(self)
         thresholdTarget=HealthStyleBar(Selected())
-        if thresholdTarget and thresholdTarget.id=="wa385c615b2a" then thresholdClick(self) end
+        if M.DisplayModes.IsTargetHealthBar(thresholdTarget) then thresholdClick(self) end
     end)
     local thresholdColorLabel=W.Label(content,"低生命颜色",11);thresholdColorLabel.whitePropertyLabel=true
     Row(53,{{thresholdLabel,0,-3},{e.healthThreshold,0,-22},{e.healthThresholdColor,280,-17},{thresholdColorLabel,0,0,e.healthThresholdColor}},{},"healthThreshold");y=y-53

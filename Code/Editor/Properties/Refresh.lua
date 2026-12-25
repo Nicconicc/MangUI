@@ -266,6 +266,14 @@ local function RefreshProperties(self)
         end
     end
     if n.compound=="bossFrames" then
+        local debuffs=M.byID.bossDebuffs
+        if debuffs and e.bossDebuffFields then
+            for field,slider in pairs(e.bossDebuffFields) do
+                slider.updating=true;slider:SetValue(debuffs[field]);slider.updating=false
+            end
+            e.bossDebuffOnlyPlayer:SetChecked(debuffs.onlyPlayerDebuffs==true)
+            e.bossDebuffHidden:SetChecked(debuffs.enabled==false)
+        end
         local hp,percent,cast=M.byID.bossHPFill,M.byID.bossHPPercent,M.byID.bossCast
         e.bossHideAvatar:SetChecked(n.hideAvatar==true)
         e.bossMaterialButton:SetMedia(hp.materialName or "MangUI",hp.materialPath)
@@ -423,7 +431,8 @@ local function RefreshProperties(self)
         e.healthStartColor:SetColor(start)
         e.healthEndColor:SetColor(healthBar.healthGradientEnd or start)
         SetGradientEndState(e.healthEndColor,e.healthEndLabel,healthBar.healthGradient==true)
-        if healthBar.id=="wa385c615b2a" then
+        if M.DisplayModes.IsTargetHealthBar(healthBar) then
+            e.healthThresholdSound:SetChecked(healthBar.healthThresholdSound~=false)
             e.healthThresholdEnabled:SetChecked(healthBar.healthThresholdEnabled==true)
             e.healthThreshold.updating=true;e.healthThreshold:SetValue((healthBar.healthThreshold or 25)/100);e.healthThreshold.updating=false
             e.healthThresholdColor:SetColor(healthBar.healthThresholdColor or {1,0,0,1})
@@ -592,7 +601,6 @@ local function RefreshProperties(self)
         end
         if MainBarPart(n) then visible=row.key=="x" or row.key=="hpMaterial" end
         if row.key=="healthGradient" or row.key=="healthColors" then visible=healthBar~=nil end
-        if row.key=="healthThresholdEnabled" or row.key=="healthThreshold" then visible=n.id=="waf465575a72" end
         if MainTextElement(n) then
             visible=row.key=="x" or row.key=="y" or row.key=="fontSize" or row.key=="nameFont"
                 or (M.DisplayModes.CanHideHealthText(n) and row.key=="playerHealthPercentHidden")
@@ -636,6 +644,9 @@ local function RefreshProperties(self)
                 or (M.DisplayModes.TargetBarReference(n.id) and row.key=="minimalTargetBarHidden")
                 or (n.id=="minimalThirdResourceFill" and (row.key=="x" or row.key=="y"))
         end
+        if row.key=="healthThresholdEnabled" or row.key=="healthThreshold" then
+            visible=M.DisplayModes.IsTargetHealthBar(healthBar)
+        end
         rows[#rows+1]={row=row,visible=visible}
     end
     OrganizePropertyRows(n,rows)
@@ -672,7 +683,7 @@ local function RefreshProperties(self)
     local offsetPairs={}
     if n.compound~="partyFrames"then
         for _,keys in ipairs({{"skillMonitorHideWithoutTarget","raidBuffsOnlyRaid"},{"skillMonitorHideWithoutTarget","receivedBuffRaidOnly"},{"x","y"},{"nameX","nameY"},{"bossPercentX","bossPercentY"},
-            {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"},{"totDebuffX","totDebuffY"}})do
+            {"castX","castY"},{"castWidth","castHeight"},{"distanceX","distanceY"},{"totDebuffX","totDebuffY"},{"bossDebuffX","bossDebuffY"}})do
             local left,right=byKey[keys[1]],byKey[keys[2]]
             if left and right and left.visible and right.visible then
                 right.inlineHidden=true;offsetPairs[#offsetPairs+1]={left.row.controls,right.row.controls}

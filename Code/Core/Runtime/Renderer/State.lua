@@ -93,12 +93,6 @@ local function Appearance(view,n,s,o,powerFromDisplayUnit)
         local start=n.healthColor or n.color or healthGreen
         tint[1],tint[2],tint[3],tint[4]=start[1],start[2],start[3],start[4] or 1;col=tint
     end
-    o.healthThresholdActive=o.targetHealthThreshold and n.healthThresholdEnabled==true and not o.classHealthColor
-        and s.healthRatio~=nil and s.healthRatio<(n.healthThreshold or 25)/100 or false
-    if o.healthThresholdActive then
-        local warning=n.healthThresholdColor or {1,0,0,1}
-        tint[1],tint[2],tint[3],tint[4]=warning[1],warning[2],warning[3],warning[4] or 1;col=tint
-    end
     if o.classHealthColor then
         local class=s.isPlayer and s.classColor
         if s.nativeClassTint then
@@ -111,6 +105,12 @@ local function Appearance(view,n,s,o,powerFromDisplayUnit)
             tint[1],tint[2],tint[3],tint[4]=healthGreen[1],healthGreen[2],healthGreen[3],col[4] or 1
             col=tint
         end
+    end
+    o.healthThresholdActive=o.targetHealthThreshold and n.healthThresholdEnabled==true
+        and s.healthRatio~=nil and s.healthRatio<(n.healthThreshold or 25)/100 or false
+    if o.healthThresholdActive then
+        local warning=n.healthThresholdColor or {1,0,0,1}
+        tint[1],tint[2],tint[3],tint[4]=warning[1],warning[2],warning[3],warning[4] or 1;col=tint
     end
     -- Creature ownership takes priority over configured health colors. Forever
     -- may use the mainline project id, but must follow the Classic tap rule.
@@ -193,7 +193,7 @@ local function RestrictedHealthColor(o,s)
 end
 local function RestrictedHealthThreshold(o,s,col)
     local n=o.spec
-    if not (o.targetHealthThreshold and n.healthThresholdEnabled==true and not o.classHealthColor and not o.tapColorActive
+    if not (o.targetHealthThreshold and n.healthThresholdEnabled==true and not o.tapColorActive
         and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor and UnitHealthPercent
         and Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step) then return end
     -- Gradient APIs cannot receive secret curve colors. Preserve the configured
@@ -214,6 +214,10 @@ local function RestrictedHealthThreshold(o,s,col)
     local _,_,_,alpha=color:GetRGBA()
     overlay:SetVertexColor(unpack(n.healthThresholdColor or {1,0,0,1}))
     overlay:SetAlpha(alpha);overlay:Show()
+    if o.healthWarningCap then
+        o.healthWarningCap:SetVertexColor(unpack(n.healthThresholdColor or {1,0,0,1}))
+        o.healthWarningCap:SetAlpha(alpha);o.healthWarningCap:Show()
+    end
 end
 -- These four absolute values have independent display units. Percentages and
 -- the central non-mana resource number deliberately keep their existing format.

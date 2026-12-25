@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1278,"2026/12/25",table.concat({
+    "Minimal mode now supports target low-health colors. Both layouts have an optional execute callout, enabled by default.~Boss frames now show debuffs and the spell name below the cast bar.~Fixed stretched status bar texture previews in settings.",
+    "极简模式新增目标低血量变色。两种模式均支持斩杀语音，默认开启。~首领框体新增减益图标，施法条下方显示施法名称。~修复设置窗口进度条材质预览纵向拉伸。",
+    "極簡模式新增目標低血量變色。兩種模式均支援斬殺語音，預設開啟。~首領框體新增減益圖示，施法條下方顯示施法名稱。~修正設定視窗進度條材質預覽垂直拉伸。",
+    "Der Minimalmodus unterstützt die Farbe für niedrige Zielgesundheit. Beide Layouts haben einen standardmäßig aktiven Sprachhinweis.~Bossrahmen zeigen Schwächungen und den Zaubernamen unter der Zauberleiste.~Verzerrte Texturvorschauen wurden korrigiert.",
+    "Le mode minimal permet de colorer la vie faible de la cible. Les deux modes proposent une annonce vocale activée par défaut.~Les cadres de boss affichent les affaiblissements et le nom du sort sous la barre d’incantation.~Correction des aperçus de textures étirés.",
+    "El modo mínimo cambia el color con poca salud. Ambos diseños incluyen un aviso de voz activado por defecto.~Los marcos de jefe muestran perjuicios y el nombre del hechizo bajo la barra de lanzamiento.~Se corrigió el estiramiento de las texturas en los ajustes.",
+    "La modalità minima supporta il colore di salute bassa. Entrambi i layout offrono un avviso vocale attivo per impostazione predefinita.~I riquadri dei boss mostrano i malus e il nome dell’incantesimo sotto la barra di lancio.~Corrette le anteprime delle texture allungate.",
+    "O modo mínimo oferece uma cor para vida baixa do alvo. Os dois layouts têm aviso de voz ativo por padrão.~Os quadros de chefe mostram efeitos negativos e o nome do feitiço sob a barra de lançamento.~Corrigidas as prévias de textura esticadas.",
+    "В минимальном режиме добавлен цвет низкого здоровья цели. В обоих режимах по умолчанию включена голосовая подсказка.~Рамки боссов показывают ослабления и название заклинания под полосой применения.~Исправлено растяжение текстур в настройках.",
+    "최소 모드에 대상의 낮은 생명력 색상을 추가했습니다. 두 모드 모두 마무리 음성이 기본으로 켜집니다.~우두머리 프레임에 약화 효과와 시전 바 아래 주문 이름을 표시합니다.~설정 창에서 진행 바 텍스처가 늘어나는 문제를 수정했습니다."
+ },"|")},
 {1277,"2026/12/25",table.concat({
     "Added male gnome and draenei voices in English and Chinese for boss and class alerts on Forever. Choose a voice independently for each module.",
     "无限服首领预警和职业语音新增侏儒男声与德莱尼男声，支持中英文。两个模块可独立选择音色。",
@@ -274,6 +286,18 @@ local releases={
 }
 local modules={
     Frames={
+{1273,"2026/12/25",table.concat({
+    "Minimal mode now supports target low-health colors. Both layouts have an optional execute callout, enabled by default.~Boss frames now show debuffs and the spell name below the cast bar.",
+    "极简模式新增目标低血量变色。两种模式均支持斩杀语音，默认开启。~首领框体新增减益图标，施法条下方显示施法名称。",
+    "極簡模式新增目標低血量變色。兩種模式均支援斬殺語音，預設開啟。~首領框體新增減益圖示，施法條下方顯示施法名稱。",
+    "Der Minimalmodus unterstützt die Farbe für niedrige Zielgesundheit. Beide Layouts haben einen standardmäßig aktiven Sprachhinweis.~Bossrahmen zeigen Schwächungen und den Zaubernamen unter der Zauberleiste.",
+    "Le mode minimal permet de colorer la vie faible de la cible. Les deux modes proposent une annonce vocale activée par défaut.~Les cadres de boss affichent les affaiblissements et le nom du sort sous la barre d’incantation.",
+    "El modo mínimo cambia el color con poca salud. Ambos diseños incluyen un aviso de voz activado por defecto.~Los marcos de jefe muestran perjuicios y el nombre del hechizo bajo la barra de lanzamiento.",
+    "La modalità minima supporta il colore di salute bassa. Entrambi i layout offrono un avviso vocale attivo per impostazione predefinita.~I riquadri dei boss mostrano i malus e il nome dell’incantesimo sotto la barra di lancio.",
+    "O modo mínimo oferece uma cor para vida baixa do alvo. Os dois layouts têm aviso de voz ativo por padrão.~Os quadros de chefe mostram efeitos negativos e o nome do feitiço sob a barra de lançamento.",
+    "В минимальном режиме добавлен цвет низкого здоровья цели. В обоих режимах по умолчанию включена голосовая подсказка.~Рамки боссов показывают ослабления и название заклинания под полосой применения.",
+    "최소 모드에 대상의 낮은 생명력 색상을 추가했습니다. 두 모드 모두 마무리 음성이 기본으로 켜집니다.~우두머리 프레임에 약화 효과와 시전 바 아래 주문 이름을 표시합니다."
+ },"|")},
 {1272,"2026/12/25",table.concat({
     "Target of target now shows debuffs with adjustable scale, count, rows and offsets.~Fixed truncated target health in Minimal mode and missing or thin boss health bars when health data is restricted.",
     "目标的目标新增减益图标，可调缩放、数量、每行数量和偏移。~修复极简模式目标生命值截断，以及血量受限时首领血条消失或过细的问题。",

@@ -43,6 +43,10 @@ function D.IsHealthBar(node)
     return D.IsBar(node) and node.binding=="health"
 end
 
+function D.IsTargetHealthBar(node)
+    return node and (node.id=="wa385c615b2a" or node.id=="minimalTargetHealth")
+end
+
 function D.TargetBarReference(id)
     if id=="minimalTargetHealth" then return "minimalHealth" end
     if id=="minimalTargetPower" then return "minimalPower" end
@@ -147,6 +151,12 @@ function D.Ensure(design)
     buffs.scale=M.Clamp(buffs.scale or targetBuffScale,targetBuffScale*.5,targetBuffScale*1.5)
     local targetHealth,targetValue=present.minimalTargetHealth,present.minimalTargetHealthValue
     targetValue.autoWidth=true
+    if targetHealth.healthThresholdEnabled==nil then targetHealth.healthThresholdEnabled=true end
+    targetHealth.healthThreshold=M.Clamp(math.floor(tonumber(targetHealth.healthThreshold) or 25),1,100)
+    targetHealth.healthThresholdColor=targetHealth.healthThresholdColor or {1,.55686277,.96078438,1}
+    if targetHealth.healthThresholdSound==nil then targetHealth.healthThresholdSound=true end
+    local standard=present.wa385c615b2a
+    if standard and standard.healthThresholdSound==nil then standard.healthThresholdSound=true end
     if main.minimalTargetHidden==nil then
         main.minimalTargetHidden=targetHealth.enabled==false
         if main.minimalTargetHidden then targetHealth.enabled=true end
@@ -332,7 +342,9 @@ local minimalDefaults={
     minimalHealthPercent={x=-348,y=-248,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1,enabled=true},
     minimalPowerValue={x=-236,y=-285,fontName="Myriad",fontPath=fontPath,fontSize=23.333333333333,mainScaleFactor=1},
     minimalPowerPercent={x=-290,y=-280,fontName="Myriad",fontPath=fontPath,fontSize=20,mainScaleFactor=1},
-    minimalTargetHealth={height=16,healthColor={0.8392156958580017,1,0.3294117748737335,1}},
+    minimalTargetHealth={height=16,healthColor={0.8392156958580017,1,0.3294117748737335,1},
+        healthThresholdEnabled=true,healthThreshold=25,healthThresholdColor={1,.55686277,.96078438,1},
+        healthThresholdSound=true},
     minimalTargetPower={x=12,y=2},
     minimalTargetHealthValue={x=56,y=6},
     minimalTargetHealthPercent={x=85,y=-27},

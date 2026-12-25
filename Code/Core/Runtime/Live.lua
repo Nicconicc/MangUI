@@ -431,6 +431,7 @@ function M:StartLive()
         if M.ExperienceBar and xpEvents[event] then Dispatch("experienceBar",M.ExperienceBar.Event,M.live,event,unit,...) end
         if M.TargetDistance and distanceEvents[event] then Dispatch("targetDistance",M.TargetDistance.Event,M.live,event) end
         if event=="PLAYER_TARGET_CHANGED" then
+            M.live.targetHealthBelow=nil
             M.live.resourceTargetChanged=true
             M.live.effectTargetPulse=(M.live.effectTargetPulse or 0)+1
             -- Refresh during the event, before the next rendered frame. The secure

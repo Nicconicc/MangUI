@@ -433,7 +433,7 @@ local visualFields={x=true,y=true,width=true,height=true,scale=true,scaleReferen
     file=true,materialPath=true,materialName=true,blend=true,desaturate=true,
     rotation=true,mirror=true,mirrorY=true,cropX=true,cropY=true,
     healthColor=true,healthGradient=true,healthGradientEnd=true,barBackgroundColor=true,
-    healthThresholdEnabled=true,healthThreshold=true,healthThresholdColor=true}
+    healthThresholdEnabled=true,healthThreshold=true,healthThresholdColor=true,healthThresholdSound=true}
 local function SameDependencies(a,b)
     if not a then return false end
     for key,value in pairs(a) do
@@ -833,11 +833,17 @@ function R.Apply(view,design,unchanged)
                     local target=o.nativeArt or t
                     if not o.healthWarning then o.healthWarning=(o.nativeArtFrame or o.bar):CreateTexture(nil,"OVERLAY") end
                     local warningMaterial=material~="Interface\\Buttons\\WHITE8X8" and material or nil
-                    o.healthWarning:SetTexture(M:TextureFile(warningMaterial or n.file))
-                    o.healthWarning:SetAllPoints(target);TextureCoords(o.healthWarning,n)
-                    o.healthWarning:SetBlendMode(n.blend or "BLEND")
-                    if o.nativeMask and not o.warningMasked then
-                        o.healthWarning:AddMaskTexture(o.nativeMask);o.warningMasked=true
+                    if n.id=="minimalTargetHealth" then
+                        if not o.healthWarningCap then o.healthWarningCap=o.nativeArtFrame:CreateTexture(nil,"OVERLAY") end
+                        MinimalSlices(o,o.nativeArtFrame,o.healthWarning,o.healthWarningCap,n,n.file,warningMaterial,o.nativeMask,o.nativeCapMask)
+                        o.healthWarningCap:Hide()
+                    else
+                        o.healthWarning:SetTexture(M:TextureFile(warningMaterial or n.file))
+                        o.healthWarning:SetAllPoints(target);TextureCoords(o.healthWarning,n)
+                        o.healthWarning:SetBlendMode(n.blend or "BLEND")
+                        if o.nativeMask and not o.warningMasked then
+                            o.healthWarning:AddMaskTexture(o.nativeMask);o.warningMasked=true
+                        end
                     end
                     o.healthWarning:Hide()
                 end

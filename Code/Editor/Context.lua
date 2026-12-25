@@ -138,7 +138,9 @@ local propertyCategories={
         {"petBuffTitle","petBuff1","petBuff2","petBuff3","petBuff4","petBuff5"},
         {"totDebuffTitle","totDebuffScale","totDebuffX","totDebuffY"},{"totDebuffCount","totDebuffPerRow"},{"totDebuffHidden"}},
     bossFrames={{"scale"},{"bossHPMaterial","bossHPColor"},
-        {"bossPercentX","bossPercentY","bossFont","bossPercentSize"},{"bossCastY","bossCastColor"},{"bossHideAvatar","combatSound"}},
+        {"bossPercentX","bossPercentY","bossFont","bossPercentSize"},{"bossCastY","bossCastColor"},{"bossHideAvatar","combatSound"},
+        {"bossDebuffTitle","bossDebuffScale","bossDebuffX","bossDebuffY"},
+        {"bossDebuffCount","bossDebuffPerRow"},{"bossDebuffOnlyPlayer","bossDebuffHidden"}},
     partyFrames={{"scale","partySpacing","partyPlayerX"},{"partyMaterial","partyHealthColor","partyHealthEndColor"},
         {"partyFont","partyNameSize","partyBuffScale","partyDebuffScale"},
         {"partyHideInRaid","partyHideNumbers","partyHidePlayer","partyShowHealth","partyShowHealthPercent","partyBuffsTimedOnly","partyBuffsOnlyPlayer"},{"partyMouseoverCast"}},
@@ -246,7 +248,7 @@ local function ChangeHealthStyle(bar,key,value)
     M:Commit();return true
 end
 local function ChangeHealthThreshold(bar,key,value)
-    if not bar or bar.id~="wa385c615b2a" or M.byID[bar.id]~=bar or not M:CanEdit() then return false end
+    if not M.DisplayModes.IsTargetHealthBar(bar) or M.byID[bar.id]~=bar or not M:CanEdit() then return false end
     bar[key]=type(value)=="table" and M.Copy(value) or value
     M:Commit();return true
 end
