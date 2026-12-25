@@ -2,6 +2,30 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1283,"2026/12/25",table.concat({
+    "Target health alerts can use available missing health data. Recent detection and playback results are saved locally.",
+    "目标低血量提示可使用已损失生命值判断阈值，并在本地记录最近的检测和播放结果。",
+    "目標低血量提示可使用已損失生命值判斷門檻，並在本機記錄最近的偵測和播放結果。",
+    "Zielwarnungen können fehlende Gesundheit nutzen. Die letzten Prüfungen und Wiedergabeergebnisse werden lokal gespeichert.",
+    "Les alertes de cible peuvent utiliser les points de vie manquants. Les derniers résultats de détection et de lecture sont conservés localement.",
+    "Las alertas pueden usar la salud que le falta al objetivo. Los últimos resultados de detección y reproducción se guardan localmente.",
+    "Gli avvisi possono usare la salute mancante del bersaglio. Gli ultimi risultati di rilevamento e riproduzione vengono salvati localmente.",
+    "Os alertas podem usar a vida perdida do alvo. Os resultados recentes de detecção e reprodução são salvos localmente.",
+    "Для оповещения можно использовать недостающее здоровье цели. Последние результаты проверки и воспроизведения сохраняются локально.",
+    "대상의 잃은 생명력으로도 알림 기준을 확인하며 최근 감지 및 재생 결과를 로컬에 저장합니다."
+ },"|")},
+{1282,"2026/12/25",table.concat({
+    "Target health alerts now play once per selection when current health is below the threshold, including when you select a target already below it.",
+    "目标当前生命值低于阈值时播报，每次选中目标只播一次。选中时已低于阈值也会播报。",
+    "目標目前生命值低於門檻時播報，每次選取目標只播一次。選取時已低於門檻也會播報。",
+    "Der Hinweis ertönt pro Zielauswahl einmal, sobald die Gesundheit unter dem Schwellenwert liegt, auch wenn sie bereits bei der Auswahl darunter liegt.",
+    "Une seule annonce est jouée par sélection lorsque la vie de la cible est sous le seuil, même si elle est déjà basse à la sélection.",
+    "El aviso se reproduce una vez por selección si la salud del objetivo está por debajo del umbral, incluso al seleccionarlo.",
+    "L’avviso viene riprodotto una volta per selezione se la salute del bersaglio è sotto la soglia, anche al momento della selezione.",
+    "O alerta toca uma vez por seleção quando a vida do alvo está abaixo do limite, inclusive se já estiver baixa ao selecioná-lo.",
+    "Сигнал звучит один раз за выбор цели, если её здоровье ниже порога, в том числе в момент выбора.",
+    "대상의 생명력이 기준보다 낮으면 대상 선택당 한 번만 알립니다. 선택할 때 이미 기준보다 낮아도 알립니다."
+ },"|")},
 {1281,"2026/12/25",table.concat({
     "Improved target low-health voice alerts in both layouts when a readable health percentage is available.",
     "改进标准和极简模式的目标低血量语音检测，在可读取血量百分比时按阈值播报。",
@@ -322,6 +346,30 @@ local releases={
 }
 local modules={
     Frames={
+{1277,"2026/12/25",table.concat({
+    "Target health alerts can use available missing health data. Recent detection and playback results are saved locally.",
+    "目标低血量提示可使用已损失生命值判断阈值，并在本地记录最近的检测和播放结果。",
+    "目標低血量提示可使用已損失生命值判斷門檻，並在本機記錄最近的偵測和播放結果。",
+    "Zielwarnungen können fehlende Gesundheit nutzen. Die letzten Prüfungen und Wiedergabeergebnisse werden lokal gespeichert.",
+    "Les alertes de cible peuvent utiliser les points de vie manquants. Les derniers résultats de détection et de lecture sont conservés localement.",
+    "Las alertas pueden usar la salud que le falta al objetivo. Los últimos resultados de detección y reproducción se guardan localmente.",
+    "Gli avvisi possono usare la salute mancante del bersaglio. Gli ultimi risultati di rilevamento e riproduzione vengono salvati localmente.",
+    "Os alertas podem usar a vida perdida do alvo. Os resultados recentes de detecção e reprodução são salvos localmente.",
+    "Для оповещения можно использовать недостающее здоровье цели. Последние результаты проверки и воспроизведения сохраняются локально.",
+    "대상의 잃은 생명력으로도 알림 기준을 확인하며 최근 감지 및 재생 결과를 로컬에 저장합니다."
+ },"|")},
+{1276,"2026/12/25",table.concat({
+    "Target health alerts now play once per selection when current health is below the threshold, including when you select a target already below it.",
+    "目标当前生命值低于阈值时播报，每次选中目标只播一次。选中时已低于阈值也会播报。",
+    "目標目前生命值低於門檻時播報，每次選取目標只播一次。選取時已低於門檻也會播報。",
+    "Der Hinweis ertönt pro Zielauswahl einmal, sobald die Gesundheit unter dem Schwellenwert liegt, auch wenn sie bereits bei der Auswahl darunter liegt.",
+    "Une seule annonce est jouée par sélection lorsque la vie de la cible est sous le seuil, même si elle est déjà basse à la sélection.",
+    "El aviso se reproduce una vez por selección si la salud del objetivo está por debajo del umbral, incluso al seleccionarlo.",
+    "L’avviso viene riprodotto una volta per selezione se la salute del bersaglio è sotto la soglia, anche al momento della selezione.",
+    "O alerta toca uma vez por seleção quando a vida do alvo está abaixo do limite, inclusive se já estiver baixa ao selecioná-lo.",
+    "Сигнал звучит один раз за выбор цели, если её здоровье ниже порога, в том числе в момент выбора.",
+    "대상의 생명력이 기준보다 낮으면 대상 선택당 한 번만 알립니다. 선택할 때 이미 기준보다 낮아도 알립니다."
+ },"|")},
 {1275,"2026/12/25",table.concat({
     "Improved target low-health voice alerts in both layouts when a readable health percentage is available.",
     "改进标准和极简模式的目标低血量语音检测，在可读取血量百分比时按阈值播报。",

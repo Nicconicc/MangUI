@@ -102,6 +102,7 @@ local function Ratio(value,max)
     if not value or not max then return nil end
     return max>0 and M.Clamp(value/max,0,1) or 0
 end
+C.HealthRatio=Ratio
 local function ClassColorForFile(class)
     if C.Readable(class) and type(class)=="string" then
         return RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
