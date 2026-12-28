@@ -2,6 +2,9 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1293,"2026/12/28",table.concat({
+    "Chat TTS detects the Windows MangUI TTS engine and shows playback status.","聊天TTS支持识别 Windows 版 MangUI TTS 引擎并显示播放状态。","聊天TTS支援辨識 Windows 版 MangUI TTS 引擎並顯示播放狀態。","Chat erkennt MangUI TTS für Windows und zeigt den Wiedergabestatus.","Le chat détecte MangUI TTS sous Windows et indique l’état de lecture.","El chat detecta MangUI TTS para Windows y muestra el estado de reproducción.","La chat rileva MangUI TTS per Windows e mostra lo stato audio.","O chat detecta MangUI TTS no Windows e mostra o estado de reprodução.","Чат определяет MangUI TTS для Windows и показывает статус воспроизведения.","Windows용 MangUI TTS를 감지하고 재생 상태를 표시합니다."
+ },"|")},
 {1292,"2026/12/28",table.concat({
     "Chat TTS now defaults to Current race. Skyborne shares Blood Elf voices on Forever.","聊天TTS默认选择「当前种族」。无限服 Skyborne 与血精灵共用男女音色。","聊天TTS預設選擇「目前種族」。無限服 Skyborne 與血精靈共用男女音色。","Die Chat-Sprachausgabe verwendet standardmäßig das aktuelle Volk. Skyborne nutzen auf Forever Blutelfenstimmen.","La lecture du chat utilise la race actuelle par défaut. Les Skyborne partagent les voix des elfes de sang sur Forever.","La lectura del chat usa la raza actual por defecto. Los Skyborne comparten las voces de elfo de sangre en Forever.","La lettura della chat usa la razza attuale. Su Forever gli Skyborne usano le voci degli Elfi del Sangue.","A leitura do chat usa a raça atual por padrão. Skyborne usam as vozes dos elfos sangrentos no Forever.","По умолчанию чат использует текущую расу. На Forever Skyborne используют голоса эльфов крови.","채팅 음성 변환의 기본값은 현재 종족입니다. Forever에서 Skyborne은 블러드 엘프 음성을 사용합니다."
  },"|")},
@@ -764,6 +767,9 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1271,"2026/12/28",table.concat({
+    "Chat TTS detects the Windows MangUI TTS engine and shows playback status.","聊天TTS支持识别 Windows 版 MangUI TTS 引擎并显示播放状态。","聊天TTS支援辨識 Windows 版 MangUI TTS 引擎並顯示播放狀態。","Chat erkennt MangUI TTS für Windows und zeigt den Wiedergabestatus.","Le chat détecte MangUI TTS sous Windows et indique l’état de lecture.","El chat detecta MangUI TTS para Windows y muestra el estado de reproducción.","La chat rileva MangUI TTS per Windows e mostra lo stato audio.","O chat detecta MangUI TTS no Windows e mostra o estado de reprodução.","Чат определяет MangUI TTS для Windows и показывает статус воспроизведения.","Windows용 MangUI TTS를 감지하고 재생 상태를 표시합니다."
+ },"|")},
 {1270,"2026/12/28",table.concat({
     "Chat TTS now defaults to Current race. Skyborne shares Blood Elf voices on Forever.","聊天TTS默认选择「当前种族」。无限服 Skyborne 与血精灵共用男女音色。","聊天TTS預設選擇「目前種族」。無限服 Skyborne 與血精靈共用男女音色。","Die Chat-Sprachausgabe verwendet standardmäßig das aktuelle Volk. Skyborne nutzen auf Forever Blutelfenstimmen.","La lecture du chat utilise la race actuelle par défaut. Les Skyborne partagent les voix des elfes de sang sur Forever.","La lectura del chat usa la raza actual por defecto. Los Skyborne comparten las voces de elfo de sangre en Forever.","La lettura della chat usa la razza attuale. Su Forever gli Skyborne usano le voci degli Elfi del Sangue.","A leitura do chat usa a raça atual por padrão. Skyborne usam as vozes dos elfos sangrentos no Forever.","По умолчанию чат использует текущую расу. На Forever Skyborne используют голоса эльфов крови.","채팅 음성 변환의 기본값은 현재 종족입니다. Forever에서 Skyborne은 블러드 엘프 음성을 사용합니다."
  },"|")},
