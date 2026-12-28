@@ -52,7 +52,8 @@ V.chatChannels={
 local function ensureChat(node)
     node.chatEnabled=node.chatEnabled~=false
     node.chatRate=math.max(.8,math.min(1.5,tonumber(node.chatRate) or 1))
-    node.chatFallback=type(node.chatFallback)=="string" and node.chatFallback or "Gnome:3"
+    if type(node.chatVoice)~="string" then node.chatVoice="current" end
+    node.chatFallback=nil
     for _,item in ipairs(V.chatChannels) do
         local key="chatRead"..item[1]
         node[key]=node[key]~=false

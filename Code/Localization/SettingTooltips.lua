@@ -1,6 +1,11 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+    {"当前种族","Current race","Aktuelles Volk","Race actuelle","Raza actual","Razza attuale","Raça atual","Текущая раса","현재 종족","目前種族"},
+    {"选择当前种族时，优先匹配发言者，无法识别时使用自己的种族音色。","Current race uses the speaker’s voice when known and your character’s voice otherwise.","Aktuelles Volk verwendet die Stimme des Absenders, sonst die des eigenen Charakters.","Race actuelle utilise la voix de la personne qui parle ou, à défaut, celle de votre personnage.","Raza actual usa la voz del remitente o la de tu personaje si se desconoce.","Razza attuale usa la voce di chi parla o quella del tuo personaggio se sconosciuta.","Raça atual usa a voz do remetente ou a do seu personagem se não for identificada.","Текущая раса использует голос отправителя или голос вашего персонажа, если отправитель неизвестен.","현재 종족은 발신자 음성을 우선 사용하고 확인할 수 없으면 내 캐릭터의 음성을 사용합니다.","選擇目前種族時，優先配對發言者，無法辨識時使用自己角色的種族音色。"},
+    {"使用此音色朗读已启用的聊天频道。","Read enabled chat channels in this voice.","Aktive Chatkanäle mit dieser Stimme vorlesen.","Lire les canaux activés avec cette voix.","Lee los canales activos con esta voz.","Leggi i canali attivi con questa voce.","Ler os canais ativos com esta voz.","Читать включённые каналы этим голосом.","활성 채널의 메시지를 이 음성으로 읽습니다.","以此音色朗讀已啟用的聊天頻道。"},
+    {"试听所选音色和当前语速。","Preview the selected voice at the current speed.","Gewählte Stimme im aktuellen Tempo anhören.","Écouter la voix choisie au débit actuel.","Prueba la voz elegida a la velocidad actual.","Ascolta la voce scelta alla velocità attuale.","Ouvir a voz selecionada na velocidade atual.","Прослушать выбранный голос на текущей скорости.","선택한 음성을 현재 속도로 듣습니다.","試聽所選音色和目前語速。"},
+
 {"聊天TTS","Chat TTS","Chat-Sprachausgabe","Lecture du chat","Voz del chat","Lettura chat","Leitura do chat","Озвучка чата","채팅 음성 변환","聊天TTS"},
 {"说话","Say","Sagen","Dire","Decir","Dici","Dizer","Сказать","일반 대화","說話"},
 {"公会聊天","Guild Chat","Gildenchat","Guilde","Hermandad","Gilda","Guilda","Гильдия","길드","公會聊天"},
