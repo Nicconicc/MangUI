@@ -2,17 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
-{1286,"2026/12/25",table.concat({
-    "Removed target low-health audio alerts while keeping the threshold and customizable color.",
-    "移除目标低血量声音，保留生命值阈值和自定义颜色。",
-    "移除目標低生命值音效，保留生命值門檻及自訂顏色。",
-    "Entfernt den Zielton bei wenig Gesundheit. Schwelle und Farbe bleiben einstellbar.",
-    "Suppression du son de vie basse de la cible. Le seuil et la couleur restent réglables.",
-    "Se elimina el aviso sonoro de salud baja del objetivo. Se conservan el umbral y el color.",
-    "Rimosso il suono di salute bassa del bersaglio. Soglia e colore restano configurabili.",
-    "Removido o alerta sonoro de vida baixa do alvo. O limite e a cor continuam configuráveis.",
-    "Звуковое предупреждение о низком здоровье цели удалено. Порог и цвет можно настроить.",
-    "대상의 낮은 생명력 소리 알림을 제거했습니다. 기준값과 색상은 계속 설정할 수 있습니다." },"|")},
+{1286,"2026/12/28",table.concat({
+    "Added low-health color, threshold and color selection to the minimal target frame.~Fixed oversized status bar texture previews in settings.~Added English and Chinese male gnome and draenei voices for Forever boss and class alerts, with independent selection.~Fixed general buff voice alerts missing during combat on Forever and delayed announcements after combat.~Removed target low-health voice alerts while retaining the threshold and custom color.",
+    "极简目标框体新增低生命值变色、阈值和颜色设置。~修复设置窗口进度条材质预览过高。~无限服首领和职业语音新增中英文侏儒男声与德莱尼男声，可分别选择音色。~修复无限服战斗中通用增益语音漏播及脱战后补播。~移除目标低生命值语音，保留阈值和自定义颜色。",
+    "極簡目標框架新增低生命值變色、門檻和顏色設定。~修正設定視窗進度條材質預覽過高。~無限服首領和職業語音新增中英文地精男聲與德萊尼男聲，可分別選擇音色。~修正無限服戰鬥中通用增益語音漏播及脫戰後補播。~移除目標低生命值語音，保留門檻和自訂顏色。",
+    "Für das minimale Zielbild wurden Einstellungen für niedrige Gesundheit, Schwelle und Farbe ergänzt.~Zu hohe Texturvorschauen in den Einstellungen korrigiert.~Auf Forever stehen männliche Gnomen- und Draeneistimmen auf Englisch und Chinesisch für Boss und Klasse separat zur Wahl.~Allgemeine Stärkungswarnungen im Kampf und verspätete Meldungen behoben.~Zielwarnung bei niedriger Gesundheit entfernt, Schwelle und Farbe bleiben erhalten.",
+    "Ajout des réglages de couleur et de seuil de vie basse pour la cible en mode minimal.~Correction des aperçus de texture trop hauts dans les réglages.~Sur Forever, ajout de voix masculines de gnome et draeneï en anglais et chinois, sélectionnables séparément pour les boss et les classes.~Correction des alertes vocales de bonus en combat et des annonces tardives.~Suppression de la voix de vie basse de la cible, avec conservation du seuil et de la couleur.",
+    "Se añadieron ajustes de color y umbral de salud baja para el objetivo en modo mínimo.~Se corrigieron las vistas previas de textura demasiado altas.~En Forever se añadieron voces masculinas de gnomo y draenei en inglés y chino para jefes y clases, con selección independiente.~Se corrigieron avisos de beneficios en combate y anuncios tardíos.~Se eliminó la voz de salud baja del objetivo y se conservaron el umbral y el color.",
+    "Aggiunte impostazioni di colore e soglia per la salute bassa del bersaglio in modalità minima.~Corrette le anteprime delle texture troppo alte.~Su Forever sono disponibili voci maschili di gnomo e draenei in inglese e cinese, selezionabili separatamente per boss e classi.~Corretti gli avvisi dei benefici in combattimento e quelli tardivi.~Rimosso il suono di salute bassa del bersaglio, mantenendo soglia e colore.",
+    "Adicionadas configurações de cor e limite de vida baixa para o alvo no modo mínimo.~Corrigidas prévias de textura altas demais nas configurações.~No Forever foram adicionadas vozes masculinas de gnomo e draenei em inglês e chinês, selecionáveis separadamente para chefes e classes.~Corrigidos alertas de benefícios em combate e anúncios atrasados.~Removida a voz de vida baixa do alvo, mantendo limite e cor.",
+    "Для минимальной рамки цели добавлены настройки цвета и порога низкого здоровья.~Исправлен слишком высокий предпросмотр текстур в настройках.~На Forever добавлены мужские голоса гнома и дренея на английском и китайском с отдельным выбором для боссов и классов.~Исправлены пропущенные в бою и запоздалые голосовые уведомления об эффектах.~Голосовое предупреждение о низком здоровье цели удалено, порог и цвет сохранены.",
+    "최소 모드 대상 프레임에 낮은 생명력 색상과 기준값 설정을 추가했습니다.~설정 창의 진행 바 텍스처 미리보기가 지나치게 높게 표시되던 문제를 수정했습니다.~Forever 우두머리와 직업 알림에 영어와 중국어 노움 및 드레나이 남성 음성을 추가하고 개별 선택을 지원합니다.~전투 중 강화 효과 알림 누락과 전투 종료 후 늦은 재생을 수정했습니다.~대상 낮은 생명력 음성을 제거하고 기준값과 색상은 유지했습니다."
+ },"|")},
 {1285,"2026/12/25",table.concat({
     "Try the client health calculator for low target health alerts when direct readings are unavailable.",
     "目标血量不可读时，尝试通过客户端生命值计算器判断低血量语音。",
