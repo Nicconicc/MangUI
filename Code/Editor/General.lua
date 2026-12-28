@@ -165,7 +165,7 @@ function M:OpenGeneral()
             if M.configDialog then M.configDialog:Hide() end
             editor.activate(editor.section or "overview")
             if not editor.section then editor.modePanel:Show();return end
-            if editor.section=="ClassVoice" then M.ClassVoice.Open(editor);return end
+            if editor.section=="ClassVoice" then M.EditorInternals.OpenVoicePanel(editor);return end
             editor.canvas:Show();editor.left:Show();editor.right:Show();editor.status:Show()
             M:RefreshEditor()
         end)

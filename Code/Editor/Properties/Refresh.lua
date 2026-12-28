@@ -231,14 +231,6 @@ local function RefreshProperties(self)
         e.menuCornerSocial:SetChecked(n.menuCornerSocial~=false)
     end
     if n.compound=="experienceBar" then e.experienceHoverTop:SetChecked(n.experienceHoverTop==true) end
-    if n.compound=="attackVoice" then
-        e.attackVoiceSelect:SetMedia(M.AttackVoice.SelectedVoiceLabel(),nil)
-        local voiceLanguage=M.AttackVoice.DialogueLanguage(n)
-        e.attackVoiceLanguage:SetMedia(M:T(voiceLanguage=="zhCN" and "中文" or "英文"),nil)
-        for stage,dropdown in pairs(e.attackVoiceChannels) do
-            dropdown:SetValue(M.AttackVoice.Channel(n,stage))
-        end
-    end
     if n.compound=="combatNotices" then e.combatNoticeHold:SetChecked(n.showDuringCombat==true) end
     if n.compound=="combatNotices" or n.compound=="bossFrames" then e.combatSound:SetChecked(n.soundEnabled~=false) end
     if n.compound=="partyFrames" then
@@ -561,11 +553,6 @@ local function RefreshProperties(self)
                 visible=row.key=="scale" or row.key=="combatSound" or (row.key and row.key:find("^boss")~=nil)
             elseif n.compound=="partyFrames" then
                 visible=row.key=="scale" or (row.key and row.key:find("^party")~=nil)
-            elseif n.compound=="attackVoice" then
-                visible=row.key=="attackVoiceSelect" or row.key=="attackVoiceChance"
-                    or (row.key=="attackVoicePackNotice" and not M.AttackVoice.HasVoicePack())
-                    or row.key=="attackVoiceDialogueTarget" or row.key=="attackVoiceDialogueCombat"
-                    or row.key=="attackVoiceDialogueCast" or row.key=="attackVoiceDialogueAfter" or row.key=="attackVoiceDialogueDeath"
             elseif n.compound=="combatNotices" then
                 visible=row.key=="scale" or row.key=="combatNoticeHold" or row.key=="combatSound"
             elseif n.compound=="raidAlerts" then

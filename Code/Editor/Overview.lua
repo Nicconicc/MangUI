@@ -119,7 +119,7 @@ function M.EditorInternals.BuildOverview(e)
     W.SetControlTooltip(lock,"解锁移动模式",MoveTip)
     W.SetControlTooltip(e.unlockMove,"解锁移动模式",MoveTip)
 
-    local labels={"MangUI 核心","框体模块","监控模块","辅助模块","首领模块","职业语音模块"}
+    local labels={"MangUI 核心","框体模块","监控模块","辅助模块","首领模块","语音模块"}
     local rowHeight=39
     local top=hasModules and 284 or 33
     Heading(panel,"功能模块",top)

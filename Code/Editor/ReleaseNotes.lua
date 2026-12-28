@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1289,"2026/12/28",table.concat({
+    "Moved Voice Enhancement from Utilities to Voice and renamed the overview row to Voice module. Existing voice settings are retained.",
+    "人声增强由辅助移至语音。总览改为「语音模块」，保留原有人声设置。",
+    "人聲增強由輔助移至語音。總覽改為「語音模組」，保留原有人聲設定。",
+    "Die Kampfsprachen wurden von den Hilfsfunktionen zu Stimmen verschoben. Einstellungen bleiben erhalten.",
+    "Les voix de combat passent des utilitaires au module vocal. Les réglages sont conservés.",
+    "Las voces de combate pasan de Utilidades a Voz. Los ajustes se conservan.",
+    "Le voci di combattimento passano da Utilità a Voce. Le impostazioni vengono conservate.",
+    "As vozes de combate passam de Utilitários para Voz. As configurações são preservadas.",
+    "Боевые голоса перенесены из утилит в модуль озвучки. Настройки сохранены.",
+    "전투 음성 강화가 보조에서 음성으로 이동합니다. 기존 설정은 유지됩니다."
+ },"|")},
 {1288,"2026/12/28",table.concat({
     "The overview displays each module’s add-on name.~Download guidance appears when any module is not loaded, and module changes apply after reloading.",
     "总览显示各模块的插件名。~任一模块未加载时显示手动下载提示，模块开关在重载界面后生效。",
@@ -601,6 +613,18 @@ local modules={
  },"|")}
     },
     Utilities={
+{1219,"2026/12/28",table.concat({
+    "Moved Voice Enhancement from Utilities to Voice and renamed the overview row to Voice module. Existing voice settings are retained.",
+    "人声增强由辅助移至语音。总览改为「语音模块」，保留原有人声设置。",
+    "人聲增強由輔助移至語音。總覽改為「語音模組」，保留原有人聲設定。",
+    "Die Kampfsprachen wurden von den Hilfsfunktionen zu Stimmen verschoben. Einstellungen bleiben erhalten.",
+    "Les voix de combat passent des utilitaires au module vocal. Les réglages sont conservés.",
+    "Las voces de combate pasan de Utilidades a Voz. Los ajustes se conservan.",
+    "Le voci di combattimento passano da Utilità a Voce. Le impostazioni vengono conservate.",
+    "As vozes de combate passam de Utilitários para Voz. As configurações são preservadas.",
+    "Боевые голоса перенесены из утилит в модуль озвучки. Настройки сохранены.",
+    "전투 음성 강화가 보조에서 음성으로 이동합니다. 기존 설정은 유지됩니다."
+ },"|")},
 {1218,"2026/12/25",table.concat({
     "Utilities now have a separate add-on for chat buttons, system menus, experience, mouse tools, combat notices and enhanced voices.",
     "辅助模块独立安装，包含聊天按钮、系统菜单、经验条、鼠标功能、战斗提示和人声增强。",
@@ -713,6 +737,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1267,"2026/12/28",table.concat({
+    "Moved Voice Enhancement from Utilities to Voice and renamed the overview row to Voice module. Existing voice settings are retained.",
+    "人声增强由辅助移至语音。总览改为「语音模块」，保留原有人声设置。",
+    "人聲增強由輔助移至語音。總覽改為「語音模組」，保留原有人聲設定。",
+    "Die Kampfsprachen wurden von den Hilfsfunktionen zu Stimmen verschoben. Einstellungen bleiben erhalten.",
+    "Les voix de combat passent des utilitaires au module vocal. Les réglages sont conservés.",
+    "Las voces de combate pasan de Utilidades a Voz. Los ajustes se conservan.",
+    "Le voci di combattimento passano da Utilità a Voce. Le impostazioni vengono conservate.",
+    "As vozes de combate passam de Utilitários para Voz. As configurações são preservadas.",
+    "Боевые голоса перенесены из утилит в модуль озвучки. Настройки сохранены.",
+    "전투 음성 강화가 보조에서 음성으로 이동합니다. 기존 설정은 유지됩니다."
+ },"|")},
 {1266,"2026/12/25",table.concat({
     "Fixed general buff voice alerts in combat on Forever and prevented delayed announcements after combat.",
     "修复无限服战斗中通用增益语音漏播，避免脱战后补播。",

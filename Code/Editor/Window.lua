@@ -27,6 +27,11 @@ local function BindPreviewWheel(input,canvas,preview,onZoom)
     end)
 end
 
+function private.OpenVoicePanel(editor)
+    local open=M.OpenVoicePanel or (M.ClassVoice and M.ClassVoice.Open)
+    if open then open(editor) end
+end
+
 function M:OpenDesigner()
     if self.moveMode then self:StopFrameMoveMode(true);return end
     if self.editor then
@@ -69,7 +74,7 @@ function M:OpenDesigner()
             e.sectionIndex=index
             Activate(group.key)
             e.left:Hide();e.canvas:Hide();e.right:Hide()
-            M.ClassVoice.Open(e)
+            private.OpenVoicePanel(e)
             return
         end
         local id=e.lastSelection[group.key]
