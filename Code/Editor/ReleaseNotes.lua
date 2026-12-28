@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1287,"2026/12/28",table.concat({
+    "The overview shows add-on names and explains how to download missing modules and apply changes.",
+    "总览显示各模块的插件名，并补充手动下载与重载提示。",
+    "總覽顯示各模組的插件名稱，並補充手動下載與重載提示。",
+    "Die Übersicht zeigt Add-on-Namen und Hinweise zum Download und Neuladen.",
+    "La vue d’ensemble affiche les noms des extensions et les indications de téléchargement et de rechargement.",
+    "El resumen muestra los nombres de los complementos y las indicaciones de descarga y recarga.",
+    "La panoramica mostra i nomi degli add-on e le indicazioni per scaricarli e ricaricare l’interfaccia.",
+    "A visão geral mostra os nomes dos addons e orientações de download e recarga.",
+    "В обзоре показаны названия дополнений и подсказки по загрузке и перезагрузке.",
+    "개요에 애드온 이름과 다운로드 및 UI 다시 불러오기 안내를 표시합니다."
+ },"|")},
 {1286,"2026/12/28",table.concat({
     "Added low-health color, threshold and color selection to the minimal target frame.~Fixed oversized status bar texture previews in settings.~Added English and Chinese male gnome and draenei voices for Forever boss and class alerts, with independent selection.~Fixed general buff voice alerts missing during combat on Forever and delayed announcements after combat.~Removed target low-health voice alerts while retaining the threshold and custom color.",
     "极简目标框体新增低生命值变色、阈值和颜色设置。~修复设置窗口进度条材质预览过高。~无限服首领和职业语音新增中英文侏儒男声与德莱尼男声，可分别选择音色。~修复无限服战斗中通用增益语音漏播及脱战后补播。~移除目标低生命值语音，保留阈值和自定义颜色。",
