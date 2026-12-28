@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1291,"2026/12/28",table.concat({
+    "Fixed overlapping text in the Chat TTS fallback voice dropdown.",
+    "修复聊天TTS中「备用音色」标题与选中音色文字重叠的问题。",
+    "修正聊天TTS中「備用音色」標題與所選音色文字重疊的問題。",
+    "Überlappenden Text bei der Ersatzstimme der Chat-Sprachausgabe korrigiert.",
+    "Correction du chevauchement du texte dans le menu de la voix de secours du chat.",
+    "Se corrigió el texto superpuesto en el selector de voz alternativa del chat.",
+    "Corretto il testo sovrapposto nel menu della voce di riserva della chat.",
+    "Corrigida a sobreposição de texto no seletor de voz alternativa do chat.",
+    "Исправлено наложение текста в меню выбора запасного голоса для чата.",
+    "채팅 음성 변환의 기본 음성 메뉴에서 글자가 겹치는 문제를 수정했습니다."
+ },"|")},
 {1290,"2026/12/28",table.concat({
     "Chat TTS reads 12 channels with 30 local voices. Adjust speed from 0.8 to 1.5. Requires MangUI Chat TTS.",
     "新增聊天TTS，默认朗读 12 个频道，支持 30 种本地音色和 0.8 至 1.5 倍语速。需运行 MangUI Chat TTS 服务。",
@@ -749,6 +761,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1269,"2026/12/28",table.concat({
+    "Fixed overlapping text in the Chat TTS fallback voice dropdown.",
+    "修复聊天TTS中「备用音色」标题与选中音色文字重叠的问题。",
+    "修正聊天TTS中「備用音色」標題與所選音色文字重疊的問題。",
+    "Überlappenden Text bei der Ersatzstimme der Chat-Sprachausgabe korrigiert.",
+    "Correction du chevauchement du texte dans le menu de la voix de secours du chat.",
+    "Se corrigió el texto superpuesto en el selector de voz alternativa del chat.",
+    "Corretto il testo sovrapposto nel menu della voce di riserva della chat.",
+    "Corrigida a sobreposição de texto no seletor de voz alternativa do chat.",
+    "Исправлено наложение текста в меню выбора запасного голоса для чата.",
+    "채팅 음성 변환의 기본 음성 메뉴에서 글자가 겹치는 문제를 수정했습니다."
+ },"|")},
 {1268,"2026/12/28",table.concat({
     "Chat TTS reads 12 channels with 30 local voices. Adjust speed from 0.8 to 1.5. Requires MangUI Chat TTS.",
     "新增聊天TTS，默认朗读 12 个频道，支持 30 种本地音色和 0.8 至 1.5 倍语速。需运行 MangUI Chat TTS 服务。",
