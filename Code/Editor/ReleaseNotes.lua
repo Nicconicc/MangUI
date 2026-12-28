@@ -3,16 +3,16 @@ local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ru
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
 {1288,"2026/12/28",table.concat({
-    "The overview shows download guidance only when a module is not loaded. Add-on display names use spaces.",
-    "总览仅在有模块未加载时显示手动下载提示，插件显示名改用空格。",
-    "總覽僅在有模組未載入時顯示手動下載提示，插件顯示名稱改用空格。",
-    "Downloadhinweise erscheinen nur bei nicht geladenen Modulen. Anzeigenamen verwenden Leerzeichen.",
-    "Les indications de téléchargement s’affichent uniquement si un module est absent du chargement. Les noms affichés utilisent des espaces.",
-    "La indicación de descarga solo aparece si algún módulo no está cargado. Los nombres visibles usan espacios.",
-    "Le istruzioni di download compaiono solo se un modulo non è caricato. I nomi visualizzati usano spazi.",
-    "A orientação de download só aparece se um módulo não estiver carregado. Os nomes exibidos usam espaços.",
-    "Подсказка по загрузке показывается только при незагруженном модуле. В отображаемых названиях используются пробелы.",
-    "모듈이 로드되지 않은 경우에만 다운로드 안내를 표시합니다. 애드온 표시 이름에는 공백을 사용합니다."
+    "The overview displays each module’s add-on name.~Download guidance appears when any module is not loaded, and module changes apply after reloading.",
+    "总览显示各模块的插件名。~任一模块未加载时显示手动下载提示，模块开关在重载界面后生效。",
+    "總覽顯示各模組的插件名稱。~任一模組未載入時顯示手動下載提示，模組開關在重載介面後生效。",
+    "Die Übersicht zeigt die Add-on-Namen aller Module.~Downloadhinweise erscheinen bei nicht geladenen Modulen. Änderungen gelten nach dem Neuladen.",
+    "La vue d’ensemble affiche le nom de chaque extension.~Une indication de téléchargement apparaît si un module n’est pas chargé. Rechargez pour appliquer les changements.",
+    "El resumen muestra el nombre de cada complemento.~Si algún módulo no está cargado se indica cómo descargarlo. Recarga la interfaz para aplicar cambios.",
+    "La panoramica mostra i nomi degli add-on.~Se un modulo non è caricato viene mostrata l’indicazione per scaricarlo. Ricarica per applicare le modifiche.",
+    "A visão geral mostra os nomes dos addons.~Se algum módulo não estiver carregado, uma orientação de download será exibida. Recarregue para aplicar as alterações.",
+    "В обзоре отображаются названия дополнений.~Если модуль не загружен, показывается подсказка по загрузке. Изменения применяются после перезагрузки.",
+    "개요에 각 모듈의 애드온 이름을 표시합니다.~모듈이 로드되지 않으면 다운로드 안내가 표시되며, 변경 사항은 UI를 다시 불러온 후 적용됩니다."
  },"|")},
 {1287,"2026/12/28",table.concat({
     "The overview shows add-on names and explains how to download missing modules and apply changes.",
