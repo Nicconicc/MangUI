@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1288,"2026/12/28",table.concat({
+    "The overview shows download guidance only when a module is not loaded. Add-on display names use spaces.",
+    "总览仅在有模块未加载时显示手动下载提示，插件显示名改用空格。",
+    "總覽僅在有模組未載入時顯示手動下載提示，插件顯示名稱改用空格。",
+    "Downloadhinweise erscheinen nur bei nicht geladenen Modulen. Anzeigenamen verwenden Leerzeichen.",
+    "Les indications de téléchargement s’affichent uniquement si un module est absent du chargement. Les noms affichés utilisent des espaces.",
+    "La indicación de descarga solo aparece si algún módulo no está cargado. Los nombres visibles usan espacios.",
+    "Le istruzioni di download compaiono solo se un modulo non è caricato. I nomi visualizzati usano spazi.",
+    "A orientação de download só aparece se um módulo não estiver carregado. Os nomes exibidos usam espaços.",
+    "Подсказка по загрузке показывается только при незагруженном модуле. В отображаемых названиях используются пробелы.",
+    "모듈이 로드되지 않은 경우에만 다운로드 안내를 표시합니다. 애드온 표시 이름에는 공백을 사용합니다."
+ },"|")},
 {1287,"2026/12/28",table.concat({
     "The overview shows add-on names and explains how to download missing modules and apply changes.",
     "总览显示各模块的插件名，并补充手动下载与重载提示。",

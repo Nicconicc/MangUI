@@ -93,7 +93,7 @@ local function ReadPackage(row)
     row.toggle:SetAlpha(row.change and 1 or .55)
     row:SetEnabled(row.change~=nil)
     row:SetAlpha(found and 1 or .62)
-    return pending
+    return pending, found and active and not incompatible
 end
 
 function M.EditorInternals.BuildOverview(e)
@@ -127,7 +127,9 @@ function M.EditorInternals.BuildOverview(e)
     box:SetPoint("TOPLEFT",24,-top-35)
     box:SetPoint("TOPRIGHT",-24,-top-35)
     box:SetHeight(#labels*rowHeight)
-    local note=W.Label(panel,"如果以上模块未能正确加载，请前往插件平台手动下载；模块开关将在重载界面后生效",12)
+    local reloadHint="模块开关将在重载界面后生效"
+    local downloadHint="如果以上模块未能正确加载，请前往插件平台手动下载；模块开关将在重载界面后生效"
+    local note=W.Label(panel,reloadHint,12)
     note:SetPoint("TOPLEFT",box,"BOTTOMLEFT",0,-17)
     note:SetTextColor(unpack(Skin.muted))
     note:SetJustifyH("LEFT")
@@ -144,10 +146,13 @@ function M.EditorInternals.BuildOverview(e)
     local rows={}
     e.packageRows=rows
     local function Refresh()
-        local pending=false
+        local pending, allLoaded=false,true
         for _,row in ipairs(rows) do
-            if ReadPackage(row) then pending=true end
+            local rowPending, loaded=ReadPackage(row)
+            pending=pending or rowPending
+            allLoaded=allLoaded and loaded
         end
+        note:SetText(allLoaded and reloadHint or downloadHint)
         reload:SetEnabled(pending)
         reload:SetAlpha(pending and 1 or .55)
     end
@@ -176,7 +181,8 @@ function M.EditorInternals.BuildOverview(e)
         local name=W.Label(row,title,13)
         name:SetPoint("LEFT",40,0)
         M:FitLocaleText(name,117,10)
-        local addonName=W.Label(row,row.addon,12)
+        local displayName=row.addon:gsub("_"," ")
+        local addonName=W.Label(row,displayName,12)
         addonName:SetPoint("LEFT",170,0)
         addonName:SetJustifyH("LEFT")
         addonName:SetTextColor(unpack(Skin.muted))
