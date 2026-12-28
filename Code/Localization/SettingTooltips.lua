@@ -1,6 +1,28 @@
 local _, M = ...
 local columns = {zhCN=1,enUS=2,deDE=3,frFR=4,esES=5,esMX=5,itIT=6,ptBR=7,ruRU=8,koKR=9,zhTW=10}
 local labels={
+{"聊天TTS","Chat TTS","Chat-Sprachausgabe","Lecture du chat","Voz del chat","Lettura chat","Leitura do chat","Озвучка чата","채팅 음성 변환","聊天TTS"},
+{"说话","Say","Sagen","Dire","Decir","Dici","Dizer","Сказать","일반 대화","說話"},
+{"公会聊天","Guild Chat","Gildenchat","Guilde","Hermandad","Gilda","Guilda","Гильдия","길드","公會聊天"},
+{"官员聊天","Officer Chat","Offizierschat","Officiers","Oficiales","Ufficiali","Oficiais","Офицеры","길드관리자","幹部聊天"},
+{"密语","Whisper","Flüstern","Chuchotement","Susurro","Sussurro","Sussurro","Шёпот","귓속말","密語"},
+{"战网密语","Blizzard Whispers","Battle.net-Flüstern","Messages Battle.net","Susurros de Battle.net","Sussurri Battle.net","Sussurros Battle.net","Шёпот Battle.net","Battle.net 귓속말","戰網密語"},
+{"小队聊天","Party","Gruppe","Groupe","Grupo","Gruppo","Grupo","Группа","파티","隊伍聊天"},
+{"小队队长","Party Leader","Gruppenleiter","Chef de groupe","Líder del grupo","Capogruppo","Líder do grupo","Лидер группы","파티장","隊長"},
+{"团队聊天","Raid","Schlachtzug","Raid","Banda","Incursione","Raide","Рейд","공격대","團隊聊天"},
+{"团队领袖","Raid Leader","Schlachtzugsleiter","Chef de raid","Líder de banda","Capoincursione","Líder do raide","Лидер рейда","공격대장","團隊隊長"},
+{"团队警告","Raid Warning","Schlachtzugswarnung","Alerte de raid","Aviso de banda","Avviso incursione","Aviso de raide","Объявление рейду","공격대 경보","團隊警告"},
+{"副本聊天","Instance","Instanz","Instance","Estancia","Istanza","Instância","Подземелье","인스턴스","副本聊天"},
+{"副本队长","Instance Leader","Instanzleiter","Chef d’instance","Líder de estancia","Capo istanza","Líder da instância","Лидер подземелья","인스턴스장","副本隊長"},
+{"备用音色","Fallback voice","Ersatzstimme","Voix de secours","Voz alternativa","Voce di riserva","Voz alternativa","Запасной голос","기본 음성","備用音色"},
+{"语音速度","Speech speed","Sprechtempo","Débit vocal","Velocidad de voz","Velocità voce","Velocidade da fala","Скорость речи","음성 속도","語音速度"},
+{"朗读此频道收到的消息。","Read incoming messages in this channel aloud.","Nachrichten dieses Kanals vorlesen.","Lire les messages reçus sur ce canal.","Leer los mensajes de este canal.","Leggi i messaggi di questo canale.","Ler mensagens deste canal.","Читать сообщения этого канала вслух.","이 채널의 메시지를 읽습니다.","朗讀此頻道收到的訊息。"},
+{"无法识别发言者时使用此音色。","Use this voice for unknown speakers.","Stimme für unbekannte Sprecher.","Voix des auteurs inconnus.","Voz para remitentes desconocidos.","Voce per mittenti sconosciuti.","Voz para remetentes desconhecidos.","Голос для неизвестных отправителей.","발신자를 모를 때 사용할 음성입니다.","無法識別發言者時使用此音色。"},
+{"调整聊天朗读速度，1 为原速。","Set the reading speed. 1 is normal.","Lesetempo einstellen. 1 ist normal.","Régler le débit. 1 est la vitesse normale.","Ajusta la velocidad. 1 es normal.","Regola la velocità. 1 è normale.","Ajuste a velocidade. 1 é normal.","Скорость чтения. 1 — обычная.","읽기 속도입니다. 1이 기본값입니다.","調整聊天朗讀速度，1 為原速。"},
+{"试听备用音色和当前语速。","Preview the fallback voice at the current speed.","Ersatzstimme im aktuellen Tempo anhören.","Écouter la voix de secours au débit actuel.","Probar la voz alternativa a la velocidad actual.","Ascolta la voce di riserva alla velocità attuale.","Ouvir a voz alternativa na velocidade atual.","Прослушать запасной голос на текущей скорости.","현재 속도로 기본 음성을 듣습니다.","試聽備用音色和目前語速。"},
+{"按发言者种族和性别朗读，无法识别时使用备用音色。","Read chat by sender race and gender. Unknown senders use the fallback voice.","Stimme nach Volk und Geschlecht wählen, sonst Ersatzstimme verwenden.","Voix selon la race et le sexe de l’auteur, sinon voix de secours.","Voz según raza y sexo del remitente o la voz alternativa.","Voce per razza e sesso del mittente, altrimenti voce di riserva.","Voz por raça e sexo do remetente ou voz alternativa.","Голос по расе и полу отправителя, иначе запасной.","발신자의 종족과 성별에 따라 읽고 알 수 없으면 기본 음성을 씁니다.","依發言者種族和性別朗讀，無法識別時使用備用音色。"},
+{"需要本机运行 MangUI Chat TTS 服务。","Run MangUI Chat TTS on this PC.","MangUI Chat TTS lokal starten.","Lancez MangUI Chat TTS sur ce PC.","Ejecuta MangUI Chat TTS en este equipo.","Avvia MangUI Chat TTS sul PC.","Execute MangUI Chat TTS neste PC.","Запустите MangUI Chat TTS на компьютере.","PC에서 MangUI Chat TTS를 실행하세요.","需要本機執行 MangUI Chat TTS 服務。"},
+
     {"首领Debuff","Boss debuffs","Boss-Schwächungen","Affaiblissements du boss","Perjuicios del jefe","Penalità del boss","Penalidades do chefe","Ослабления босса","우두머리 약화 효과","首領Debuff"},
     {"预览文字","Preview text","Textvorschau","Aperçu du texte","Vista previa del texto","Anteprima del testo","Prévia do texto","Предпросмотр текста","문구 미리 보기","預覽文字"},
     {"音色选择","Voice selection","Stimmenauswahl","Choix de la voix","Selección de voz","Selezione della voce","Seleção de voz","Выбор голоса","음성 선택","音色選擇"},
@@ -125,6 +147,8 @@ for code,index in pairs(columns) do
 end
 M:RebuildLocaleKeys()
 local descriptions = {
+    ["聊天TTS"]={"按发言者种族和性别朗读，无法识别时使用备用音色。","Read chat by sender race and gender. Unknown senders use the fallback voice.","Stimme nach Volk und Geschlecht wählen, sonst Ersatzstimme verwenden.","Voix selon la race et le sexe de l’auteur, sinon voix de secours.","Voz según raza y sexo del remitente o la voz alternativa.","Voce per razza e sesso del mittente, altrimenti voce di riserva.","Voz por raça e sexo do remetente ou voz alternativa.","Голос по расе и полу отправителя, иначе запасной.","발신자의 종족과 성별에 따라 읽고 알 수 없으면 기본 음성을 씁니다.","依發言者種族和性別朗讀，無法識別時使用備用音色。"},
+
 
     ["低生命值变色"]={"目标生命值低于阈值时使用低生命颜色。","Use the low health color below the target health threshold.","Verwendet unterhalb der Schwelle die Farbe für niedrige Gesundheit.","Utilise la couleur de vie faible sous le seuil de santé de la cible.","Usa el color de salud baja por debajo del umbral del objetivo.","Usa il colore di salute bassa sotto la soglia del bersaglio.","Usa a cor de vida baixa abaixo do limite do alvo.","При здоровье цели ниже порога применяется цвет низкого здоровья.","대상 생명력이 기준 미만이면 낮은 생명력 색상을 사용합니다.","目標生命值低於門檻時使用低生命顏色。"},
     ["生命值阈值"]={"设置目标变色和语音提醒的生命值百分比。","Set the target health percentage for color and voice alerts.","Legt den Prozentsatz für Farbwechsel und Sprachhinweise fest.","Définit le pourcentage de vie de la cible pour la couleur et l’annonce vocale.","Define el porcentaje de salud del objetivo para el color y el aviso de voz.","Imposta la percentuale di salute del bersaglio per colore e avviso vocale.","Define a porcentagem de vida do alvo para a cor e o aviso de voz.","Задаёт процент здоровья цели для изменения цвета и голосового сигнала.","대상 색상 변경과 음성 알림의 생명력 비율을 설정합니다.","設定目標變色和語音提醒的生命值百分比。"},

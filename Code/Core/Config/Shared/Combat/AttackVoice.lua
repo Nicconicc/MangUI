@@ -42,9 +42,27 @@ function V.RestoreDefaultChances(node)
     end
 end
 
+V.chatChannels={
+    {"SAY","说话"},{"GUILD","公会聊天"},{"OFFICER","官员聊天"},{"WHISPER","密语"},
+    {"BN_WHISPER","战网密语"},{"PARTY","小队聊天"},{"PARTY_LEADER","小队队长"},
+    {"RAID","团队聊天"},{"RAID_LEADER","团队领袖"},{"RAID_WARNING","团队警告"},
+    {"INSTANCE_CHAT","副本聊天"},{"INSTANCE_CHAT_LEADER","副本队长"},
+}
+
+local function ensureChat(node)
+    node.chatEnabled=node.chatEnabled~=false
+    node.chatRate=math.max(.8,math.min(1.5,tonumber(node.chatRate) or 1))
+    node.chatFallback=type(node.chatFallback)=="string" and node.chatFallback or "Gnome:3"
+    for _,item in ipairs(V.chatChannels) do
+        local key="chatRead"..item[1]
+        node[key]=node[key]~=false
+    end
+end
+
 function M:EnsureAttackVoiceModule(design)
     for _,node in ipairs(design.nodes) do
         if node.id==MODULE then
+            ensureChat(node)
             node.label="人声增强"
             if node.attackVoiceEnabled~=nil then
                 node.enabled=node.enabled~=false and node.attackVoiceEnabled==true
@@ -67,6 +85,7 @@ function M:EnsureAttackVoiceModule(design)
         enabled=true,attackVoiceChannelAttack="SFX",attackVoiceLanguage=defaultDialogueLanguage,
         layer=500,rules={},conditions={},
     }
+    ensureChat(node)
     V.RestoreDefaultChances(node)
     for _,stage in ipairs(dialogueStages) do
         node["attackVoiceChannel"..stage]=V.Channel(node,stage)

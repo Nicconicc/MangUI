@@ -555,6 +555,10 @@ function M:ResetPreviewModule(moduleID)
         -- Imported and older reset baselines can contain custom probabilities.
         local voiceDefaults=self.Copy(defaultsByID[moduleID])
         self.AttackVoice.RestoreDefaultChances(voiceDefaults)
+        -- The enhancement reset must not change independent chat preferences.
+        for key,value in pairs(currentByID[moduleID] or {}) do
+            if type(key)=="string" and key:match("^chat") then voiceDefaults[key]=value end
+        end
         voiceDefaults.enabled=true
         defaultsByID[moduleID]=voiceDefaults
     end

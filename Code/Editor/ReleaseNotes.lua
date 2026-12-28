@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1290,"2026/12/28",table.concat({
+    "Chat TTS reads 12 channels with 30 local voices. Adjust speed from 0.8 to 1.5. Requires MangUI Chat TTS.",
+    "新增聊天TTS，默认朗读 12 个频道，支持 30 种本地音色和 0.8 至 1.5 倍语速。需运行 MangUI Chat TTS 服务。",
+    "新增聊天TTS，預設朗讀 12 個頻道，支援 30 種本機音色和 0.8 至 1.5 倍語速。需執行 MangUI Chat TTS。",
+    "Chat-Sprachausgabe für 12 Kanäle mit 30 Stimmen und Tempo 0,8 bis 1,5. Benötigt MangUI Chat TTS.",
+    "Lecture de 12 canaux avec 30 voix et un débit de 0,8 à 1,5. Nécessite MangUI Chat TTS.",
+    "Lectura de 12 canales con 30 voces y velocidad de 0,8 a 1,5. Requiere MangUI Chat TTS.",
+    "Lettura di 12 canali con 30 voci e velocità da 0,8 a 1,5. Richiede MangUI Chat TTS.",
+    "Leitura de 12 canais com 30 vozes e velocidade de 0,8 a 1,5. Requer MangUI Chat TTS.",
+    "Озвучка 12 каналов, 30 голосов, скорость от 0,8 до 1,5. Требуется MangUI Chat TTS.",
+    "채팅 12개 채널과 음성 30종, 속도 0.8~1.5배를 지원합니다. MangUI Chat TTS가 필요합니다."
+ },"|")},
 {1289,"2026/12/28",table.concat({
     "Moved Voice Enhancement from Utilities to Voice and renamed the overview row to Voice module. Existing voice settings are retained.",
     "人声增强由辅助移至语音。总览改为「语音模块」，保留原有人声设置。",
@@ -737,6 +749,18 @@ local modules={
  },"|")}
     },
     ClassVoice={
+{1268,"2026/12/28",table.concat({
+    "Chat TTS reads 12 channels with 30 local voices. Adjust speed from 0.8 to 1.5. Requires MangUI Chat TTS.",
+    "新增聊天TTS，默认朗读 12 个频道，支持 30 种本地音色和 0.8 至 1.5 倍语速。需运行 MangUI Chat TTS 服务。",
+    "新增聊天TTS，預設朗讀 12 個頻道，支援 30 種本機音色和 0.8 至 1.5 倍語速。需執行 MangUI Chat TTS。",
+    "Chat-Sprachausgabe für 12 Kanäle mit 30 Stimmen und Tempo 0,8 bis 1,5. Benötigt MangUI Chat TTS.",
+    "Lecture de 12 canaux avec 30 voix et un débit de 0,8 à 1,5. Nécessite MangUI Chat TTS.",
+    "Lectura de 12 canales con 30 voces y velocidad de 0,8 a 1,5. Requiere MangUI Chat TTS.",
+    "Lettura di 12 canali con 30 voci e velocità da 0,8 a 1,5. Richiede MangUI Chat TTS.",
+    "Leitura de 12 canais com 30 vozes e velocidade de 0,8 a 1,5. Requer MangUI Chat TTS.",
+    "Озвучка 12 каналов, 30 голосов, скорость от 0,8 до 1,5. Требуется MangUI Chat TTS.",
+    "채팅 12개 채널과 음성 30종, 속도 0.8~1.5배를 지원합니다. MangUI Chat TTS가 필요합니다."
+ },"|")},
 {1267,"2026/12/28",table.concat({
     "Moved Voice Enhancement from Utilities to Voice and renamed the overview row to Voice module. Existing voice settings are retained.",
     "人声增强由辅助移至语音。总览改为「语音模块」，保留原有人声设置。",
