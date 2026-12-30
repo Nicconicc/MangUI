@@ -2,6 +2,18 @@ local _,M=...
 local locales={enUS=1,zhCN=2,zhTW=3,deDE=4,frFR=5,esES=6,esMX=6,itIT=7,ptBR=8,ruRU=9,koKR=10}
 local titles={"Release notes","更新日志","更新日誌","Versionshinweise","Notes de version","Notas de versión","Note di versione","Notas da versão","Примечания к версиям","업데이트 내역"}
 local releases={
+{1294,"2026/12/30",table.concat({
+    "Fixed target of target debuff stacks. Counts now match target debuffs and appear above the cooldown overlay.",
+    "修复目标的目标 Debuff 层数显示，数字样式与目标 Debuff 一致，显示在冷却遮罩上方。",
+    "修正目標的目標 Debuff 層數顯示，數字樣式與目標 Debuff 一致，顯示在冷卻遮罩上方。",
+    "Die Stapel der Schwächungen des Zielziels erscheinen wie beim Ziel über der Abklinganzeige.",
+    "Les cumuls des affaiblissements de la cible de la cible s’affichent au-dessus du temps de recharge, comme pour la cible.",
+    "Las acumulaciones del objetivo de tu objetivo se muestran sobre la recarga igual que las de tu objetivo.",
+    "Le cariche dei debuff del bersaglio del bersaglio appaiono sopra la ricarica come per il bersaglio.",
+    "As pilhas dos efeitos negativos do alvo do alvo aparecem sobre a recarga como no alvo.",
+    "Количество эффектов на цели цели отображается поверх индикатора восстановления в стиле цели.",
+    "대상의 대상 약화 효과 중첩이 대상과 같은 모양으로 재사용 대기시간 표시 위에 나타납니다."
+ },"|")},
 {1293,"2026/12/28",table.concat({
     "Chat TTS detects the Windows MangUI TTS engine and shows playback status.","聊天TTS支持识别 Windows 版 MangUI TTS 引擎并显示播放状态。","聊天TTS支援辨識 Windows 版 MangUI TTS 引擎並顯示播放狀態。","Chat erkennt MangUI TTS für Windows und zeigt den Wiedergabestatus.","Le chat détecte MangUI TTS sous Windows et indique l’état de lecture.","El chat detecta MangUI TTS para Windows y muestra el estado de reproducción.","La chat rileva MangUI TTS per Windows e mostra lo stato audio.","O chat detecta MangUI TTS no Windows e mostra o estado de reprodução.","Чат определяет MangUI TTS для Windows и показывает статус воспроизведения.","Windows용 MangUI TTS를 감지하고 재생 상태를 표시합니다."
  },"|")},
@@ -447,6 +459,18 @@ local releases={
 }
 local modules={
     Frames={
+{1281,"2026/12/30",table.concat({
+    "Fixed target of target debuff stacks. Counts now match target debuffs and appear above the cooldown overlay.",
+    "修复目标的目标 Debuff 层数显示，数字样式与目标 Debuff 一致，显示在冷却遮罩上方。",
+    "修正目標的目標 Debuff 層數顯示，數字樣式與目標 Debuff 一致，顯示在冷卻遮罩上方。",
+    "Die Stapel der Schwächungen des Zielziels erscheinen wie beim Ziel über der Abklinganzeige.",
+    "Les cumuls des affaiblissements de la cible de la cible s’affichent au-dessus du temps de recharge, comme pour la cible.",
+    "Las acumulaciones del objetivo de tu objetivo se muestran sobre la recarga igual que las de tu objetivo.",
+    "Le cariche dei debuff del bersaglio del bersaglio appaiono sopra la ricarica come per il bersaglio.",
+    "As pilhas dos efeitos negativos do alvo do alvo aparecem sobre a recarga como no alvo.",
+    "Количество эффектов на цели цели отображается поверх индикатора восстановления в стиле цели.",
+    "대상의 대상 약화 효과 중첩이 대상과 같은 모양으로 재사용 대기시간 표시 위에 나타납니다."
+ },"|")},
 {1280,"2026/12/25",table.concat({
     "Removed target low-health audio alerts while keeping the threshold and customizable color.",
     "移除目标低血量声音，保留生命值阈值和自定义颜色。",

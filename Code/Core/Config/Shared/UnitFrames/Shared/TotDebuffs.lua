@@ -43,6 +43,21 @@ function M:EnsureTotDebuffs(design)
             node.x,node.y=template.x,template.y
         end
     end
+    -- Use the target's stack style at the target-of-target icon size.
+    local stack=index[stackID]
+    local target=index.wadde9035c6asub3
+    local targetIcons=index.wadde9035c6a
+    local width=targetIcons and tonumber(targetIcons.width) or 20
+    local ratio=templates[2].width/(width>0 and width or 20)
+    stack.enabled=true
+    stack.binding,stack.owner="auraStacks",iconID
+    if target then
+        stack.font,stack.fontPath=target.font,target.fontPath
+        stack.fontSize=(target.fontSize or 12)*ratio
+        stack.x,stack.y=(target.x or 2)*ratio,(target.y or -2)*ratio
+        stack.color=self.Copy(target.color or templates[3].color)
+        stack.justify,stack.outline=target.justify,target.outline
+    end
     local group=index[groupID]
     group.scale=self.Clamp(tonumber(group.scale) or 1,.5,2)
     group.scaleReference=1
